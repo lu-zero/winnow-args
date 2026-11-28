@@ -4210,6 +4210,34 @@ fn partition_fields<'a>(
     })
 }
 
+/// A flag that holds one value, or a switch: one that can be said to have
+/// been given.
+fn given_once(f: &Field) -> bool {
+    !(f.keywords
+        || f.tristate
+        || !matches!(f.role, Role::Flag { .. })
+        || !matches!(f.kind, Kind::Switch | Kind::Optional(_) | Kind::Required(_)))
+}
+
+/// What such a flag given twice does.
+fn repeat_of(f: &Field, override_self: Option<OverrideSelf>) -> OverrideSelf {
+    match f.override_self.or(override_self).unwrap_or_default() {
+        _ if !given_once(f) => OverrideSelf::Last,
+        mode => mode,
+    }
+}
+
+/// Whether the flag's own occurrence is recorded: for `override_self`, and
+/// for `args_conflicts_with_subcommands` where it must be told from a default.
+fn remembers(
+    f: &Field,
+    override_self: Option<OverrideSelf>,
+    args_conflicts_with_subcommands: bool,
+) -> bool {
+    repeat_of(f, override_self) != OverrideSelf::Last
+        || args_conflicts_with_subcommands && given_once(f) && !f.is_global()
+}
+
 fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
     let Data::Struct(data) = &input.data else {
         return Err(syn::Error::new(
@@ -4369,24 +4397,6 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
     let name = &input.ident;
     let (impl_generics, ty_generics, where_clause) = input.generics.split_for_impl();
 
-    // A flag that holds one value, or a switch: one that can be said to have been given.
-    let given_once = |f: &Field| {
-        !(f.keywords
-            || f.tristate
-            || !matches!(f.role, Role::Flag { .. })
-            || !matches!(f.kind, Kind::Switch | Kind::Optional(_) | Kind::Required(_)))
-    };
-    // What such a flag given twice does.
-    let repeat_of = |f: &Field| match f.override_self.or(override_self).unwrap_or_default() {
-        _ if !given_once(f) => OverrideSelf::Last,
-        mode => mode,
-    };
-    // Whether the flag's own occurrence is recorded: for `override_self`, and
-    // for `args_conflicts_with_subcommands` where it must be told from a default.
-    let remembers = |f: &Field| {
-        repeat_of(f) != OverrideSelf::Last
-            || args_conflicts_with_subcommands && given_once(f) && !f.is_global()
-    };
     let sub_type = fields
         .iter()
         .find(|f| matches!(f.role, Role::Subcommand))
@@ -4418,7 +4428,7 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
     slot_parts.extend(
         fields
             .iter()
-            .filter(|f| remembers(f))
+            .filter(|f| remembers(f, override_self, args_conflicts_with_subcommands))
             .map(|f| (seen_flag(&f.ident), quote!(bool), quote!(false))),
     );
     let slots = slot_parts
@@ -4429,8 +4439,10 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
     let guard = |f: &Field, stored: TokenStream2| {
         let ident = slot(&f.ident);
         let seen = seen_flag(&f.ident);
-        match repeat_of(f) {
-            OverrideSelf::Last if remembers(f) => quote!(#seen = true; #stored),
+        match repeat_of(f, override_self) {
+            OverrideSelf::Last if remembers(f, override_self, args_conflicts_with_subcommands) => {
+                quote!(#seen = true; #stored)
+            }
             OverrideSelf::Last => stored,
             OverrideSelf::Error => quote! {
                 if #seen {
@@ -4979,7 +4991,7 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                 .filter(|f| !f.is_global() && !f.keywords)
                 .filter(|f| matches!(f.role, Role::Flag { .. } | Role::Positional { .. }))
                 .map(|f| {
-                    let given = if remembers(f) {
+                    let given = if remembers(f, override_self, args_conflicts_with_subcommands) {
                         let seen = seen_flag(&f.ident);
                         quote!(#seen)
                     } else {
