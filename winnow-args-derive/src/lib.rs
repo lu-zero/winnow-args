@@ -7853,365 +7853,167 @@ impl syn::parse::Parse for Choice {
     }
 }
 
+/// What one field's `#[arg(...)]` options say, gathered by [`arg_option`]
+/// before `field` derives the `Kind`, `Shape` and `Role` and checks the combinations.
+#[derive(Default)]
+struct FieldAttrs {
+    short: Option<char>,
+    long: Option<String>,
+    positional: bool,
+    count: bool,
+    subcommand: bool,
+    global: bool,
+    alias: Vec<String>,
+    delimiter: Option<u8>,
+    choices: Option<Vec<String>>,
+    choice_help: Vec<String>,
+    hide_choices: bool,
+    choices_open: bool,
+    help_expr: Option<TokenStream2>,
+    long_help_expr: Option<TokenStream2>,
+    deprecation: Option<DeprecationDoc>,
+    env_fallback: Vec<String>,
+    deprecated_env: Vec<String>,
+    env: Option<String>,
+    defaults: Vec<String>,
+    double_dash: Option<DoubleDash>,
+    default_missing: Option<String>,
+    negative_numbers: bool,
+    hyphen_values: bool,
+    require_equals: bool,
+    keep_equals: bool,
+    detached_only: bool,
+    two_dashes: bool,
+    prefix: bool,
+    values: usize,
+    values_max: Option<usize>,
+    value_terminator: Option<String>,
+    default_fn: Option<syn::ExprPath>,
+    default_note: Option<Said>,
+    default_ifs: Vec<(String, Option<String>, String)>,
+    default_from: Option<(Vec<Ident>, syn::Expr)>,
+    stop_flags: bool,
+    plus: Option<char>,
+    keywords: bool,
+    short_aliases: Vec<char>,
+    visible: Vec<String>,
+    negate: Option<Option<String>>,
+    help: Option<String>,
+    long_help: Option<String>,
+    heading: Option<String>,
+    hide: bool,
+    surface: Option<String>,
+    available_if: Vec<String>,
+    admonitions: Vec<(Admonition, Said)>,
+    hide_default_value: bool,
+    hide_env: bool,
+    display_order: Option<usize>,
+    from_str: bool,
+    parse_with: Option<syn::Expr>,
+    bool_value: bool,
+    value_names: Vec<String>,
+    effect: Option<String>,
+    conflicts: Vec<(String, Option<String>)>,
+    overrides: Vec<String>,
+    requires: Vec<(String, Option<String>)>,
+    override_self: Option<OverrideSelf>,
+    required: bool,
+    required_unless: Vec<String>,
+    group: Option<String>,
+    required_unless_all: Vec<String>,
+    required_ifs: Vec<(String, Option<String>)>,
+    required_if_all: Vec<(String, Option<String>)>,
+    requires_ifs: Vec<(String, String)>,
+    exclusive: bool,
+    value_name: Option<String>,
+    hint: Option<syn::Ident>,
+    complete: Option<syn::Path>,
+}
+
 fn field(f: &syn::Field) -> syn::Result<Field> {
     let ident = f.ident.clone().expect("named field");
     let bare = ident.to_string().trim_start_matches("r#").to_owned();
-
-    let mut short = None;
-    let mut long = None;
-    let mut positional = false;
-    let mut count = false;
-    let mut subcommand = false;
-    let mut global = false;
-    let mut alias = Vec::new();
-    let mut delimiter = None;
-    let mut choices = None;
-    let mut choice_help = Vec::new();
-    let mut hide_choices = false;
-    let mut choices_open = false;
-    let (mut help_expr, mut long_help_expr) = (None, None);
-    let mut deprecation = None;
-    let mut env_fallback = Vec::new();
-    let mut deprecated_env = Vec::new();
-    let mut env = None;
-    let mut defaults = Vec::new();
-    let mut double_dash = None;
-    let mut default_missing = None;
-    let mut negative_numbers = false;
-    let mut hyphen_values = false;
-    let mut require_equals = false;
-    let mut keep_equals = false;
-    let mut detached_only = false;
-    let (mut two_dashes, mut prefix) = (false, false);
-    let mut values = 1;
-    let (mut values_max, mut value_terminator) = (None, None);
-    let (mut default_fn, mut default_note, mut default_ifs) = (None, None, Vec::new());
-    let mut default_from = None;
-    let mut stop_flags = false;
-    let mut plus: Option<char> = None;
-    let mut keywords = false;
-    let mut short_aliases = Vec::new();
-    let mut visible = Vec::new();
-    let mut negate: Option<Option<String>> = None;
+    let mut opt = FieldAttrs {
+        values: 1,
+        ..FieldAttrs::default()
+    };
     let (doc_help, doc_long_help) = docs(&f.attrs)?;
-    let (mut help, mut long_help, mut heading, mut hide) = (None, None, None, false);
-    let (mut surface, mut available_if) = (None, Vec::new());
-    let mut admonitions = Vec::new();
-    let (mut hide_default_value, mut hide_env, mut display_order) = (false, false, None);
-    let mut from_str = false;
-    let mut parse_with = None;
-    let mut bool_value = false;
-    let mut value_names = Vec::new();
-    let mut effect = None;
-    let (mut conflicts, mut overrides, mut requires) = (Vec::new(), Vec::new(), Vec::new());
-    let mut override_self = None;
-    let (mut required, mut required_unless, mut group) = (false, Vec::new(), None);
-    let (mut required_unless_all, mut required_ifs) = (Vec::new(), Vec::new());
-    let mut required_if_all = Vec::new();
-    let (mut requires_ifs, mut exclusive) = (Vec::new(), false);
-    let mut value_name = None;
-    let (mut hint, mut complete) = (None, None);
     for attr in f.attrs.iter().filter(|a| is_ours(a)) {
-        attr.parse_nested_meta(|meta| {
-            if meta.path.is_ident("hint") {
-                let name = lit_text(meta.value()?)?;
-                let variant = match name.value().as_str() {
-                    "file" => "Files",
-                    "dir" => "Dirs",
-                    "command" => "Commands",
-                    "none" => "Nothing",
-                    _ => {
-                        return Err(syn::Error::new(
-                            name.span(),
-                            "a hint is \"file\", \"dir\", \"command\" or \"none\"",
-                        ));
-                    }
-                };
-                hint = Some(syn::Ident::new(variant, name.span()));
-            } else if meta.path.is_ident("complete") {
-                complete = Some(meta.value()?.parse::<syn::Path>()?);
-            } else if meta.path.is_ident("short") {
-                let c = if meta.input.peek(syn::Token![=]) {
-                    meta.value()?.parse::<LitChar>()?.value()
-                } else {
-                    bare.chars()
-                        .next()
-                        .ok_or_else(|| meta.error("cannot infer a short name"))?
-                };
-                // A second `short` is another letter, as `long` is another name.
-                match short {
-                    None => short = Some(c),
-                    Some(_) => short_aliases.push(c),
-                }
-            } else if meta.path.is_ident("long") {
-                let name = if meta.input.peek(syn::Token![=]) {
-                    lit_text(meta.value()?)?.value()
-                } else {
-                    bare.replace('_', "-")
-                };
-                // A second `long` is another spelling.
-                match long {
-                    None => long = Some(name),
-                    Some(_) => alias.push(name),
-                }
-            } else if meta.path.is_ident("positional") {
-                positional = true;
-            } else if meta.path.is_ident("count") {
-                count = true;
-            } else if meta.path.is_ident("subcommand") {
-                subcommand = true;
-            } else if meta.path.is_ident("global") {
-                global = true;
-            } else if meta.path.is_ident("alias") {
-                alias.extend(aliases(&meta)?);
-            } else if meta.path.is_ident("visible_alias") {
-                visible.extend(aliases(&meta)?);
-            } else if meta.path.is_ident("help") {
-                match const_text(meta.value()?)? {
-                    (_, Some(text)) => help = Some(text),
-                    (expr, None) => help_expr = Some(expr),
-                }
-            } else if meta.path.is_ident("long_help") {
-                match const_text(meta.value()?)? {
-                    (_, Some(text)) => long_help = Some(text),
-                    (expr, None) => long_help_expr = Some(expr),
-                }
-            } else if meta.path.is_ident("help_heading") {
-                heading = Some(lit_text(meta.value()?)?.value());
-            } else if meta.path.is_ident("surface") {
-                surface = Some(lit_text(meta.value()?)?.value());
-            } else if meta.path.is_ident("available_if") {
-                available_if.extend(aliases(&meta)?);
-            } else if meta.path.is_ident("hide") {
-                hide = true;
-            } else if meta.path.is_ident("hide_choices") {
-                hide_choices = true;
-            } else if meta.path.is_ident("choices_strict") {
-                choices_open = !meta.value()?.parse::<syn::LitBool>()?.value;
-            } else if DeprecationDoc::option(&meta, &mut deprecation)? {
-            } else if meta.path.is_ident("env_fallback") {
-                env_fallback.extend(aliases(&meta)?);
-            } else if meta.path.is_ident("deprecated_env") {
-                deprecated_env.extend(aliases(&meta)?);
-            } else if meta.path.is_ident("from_str") {
-                from_str = true;
-            } else if meta.path.is_ident("parse_with") {
-                parse_with = Some(meta.value()?.parse::<syn::Expr>()?);
-            } else if meta.path.is_ident("hide_default_value") {
-                hide_default_value = true;
-            } else if meta.path.is_ident("hide_env") {
-                hide_env = true;
-            } else if meta.path.is_ident("display_order") {
-                display_order = Some(meta.value()?.parse::<syn::LitInt>()?.base10_parse::<usize>()?);
-            } else if meta.path.is_ident("note") {
-                admonitions.push((Admonition::Note, Said::read(meta.value()?)?));
-            } else if meta.path.is_ident("warning") {
-                admonitions.push((Admonition::Warning, Said::read(meta.value()?)?));
-            } else if meta.path.is_ident("effect") {
-                effect = Some(effect_name(&meta)?);
-            } else if meta.path.is_ident("negate") {
-                negate = Some(if meta.input.peek(syn::Token![=]) {
-                    let name = lit_text(meta.value()?)?.value();
-                    // A leading `--` is not part of the name.
-                    Some(name.strip_prefix("--").unwrap_or(&name).to_owned())
-                } else {
-                    None
-                });
-            } else if meta.path.is_ident("keywords") {
-                keywords = true;
-            } else if skip_spec(&meta)? || meta.path.is_ident("verbatim_doc_comment") {
-            } else if meta.path.is_ident("short_alias") {
-                short_aliases.extend(letters(&meta)?);
-            } else if meta.path.is_ident("plus") {
-                plus = Some(meta.value()?.parse::<LitChar>()?.value());
-            } else if meta.path.is_ident("stop_flags") {
-                stop_flags = true;
-            } else if meta.path.is_ident("values") {
-                let count = meta.value()?.parse::<syn::Expr>()?;
-                (values, values_max) = value_count(&count)?;
-            } else if meta.path.is_ident("value_terminator") {
-                value_terminator = Some(lit_text(meta.value()?)?.value());
-            } else if meta.path.is_ident("default_from") {
-                let content;
-                syn::parenthesized!(content in meta.input);
-                let mut list: Vec<syn::Expr> =
-                    syn::punctuated::Punctuated::<syn::Expr, syn::Token![,]>::parse_terminated(&content)?
-                        .into_iter()
-                        .collect();
-                let (Some(function), false) = (list.pop(), list.is_empty()) else {
-                    return Err(meta.error(
-                        "expected `default_from(field, …, function)`: the fields it is made from, then a function or a closure",
-                    ));
-                };
-                let names = list
-                    .iter()
-                    .map(|name| match name {
-                        syn::Expr::Path(path) if path.path.get_ident().is_some() => {
-                            Ok(path.path.get_ident().expect("checked").clone())
-                        }
-                        other => Err(syn::Error::new(other.span(), "expected the name of a field")),
-                    })
-                    .collect::<syn::Result<Vec<_>>>()?;
-                default_from = Some((names, function));
-            } else if meta.path.is_ident("default_fn") {
-                default_fn = Some(meta.value()?.parse::<syn::ExprPath>()?);
-            } else if meta.path.is_ident("default_note") {
-                default_note = Some(Said::read(meta.value()?)?);
-            } else if meta.path.is_ident("default_if") {
-                let content;
-                syn::parenthesized!(content in meta.input);
-                let list =
-                    syn::punctuated::Punctuated::<LitStr, syn::Token![,]>::parse_terminated_with(&content, lit_text)?;
-                let mut words = list.iter().map(LitStr::value);
-                default_ifs.push(match (words.next(), words.next(), words.next(), words.next()) {
-                    (Some(selector), Some(value), None, _) => (selector, None, value),
-                    (Some(selector), Some(equals), Some(value), None) => {
-                        (selector, Some(equals), value)
-                    }
-                    _ => {
-                        return Err(meta.error(
-                            "expected `default_if(\"--flag\", \"value\")` or \
-                             `default_if(\"--flag\", \"its value\", \"value\")`",
-                        ));
-                    }
-                });
-            } else if meta.path.is_ident("two_dashes") {
-                two_dashes = true;
-            } else if meta.path.is_ident("prefix") {
-                prefix = true;
-            } else if meta.path.is_ident("require_equals") {
-                require_equals = true;
-            } else if meta.path.is_ident("keep_equals") {
-                keep_equals = true;
-            } else if meta.path.is_ident("detached_only") {
-                detached_only = true;
-            } else if meta.path.is_ident("allow_hyphen_values") {
-                hyphen_values = true;
-            } else if meta.path.is_ident("allow_negative_numbers") {
-                negative_numbers = true;
-            } else if meta.path.is_ident("default_missing") {
-                default_missing = Some(lit_text(meta.value()?)?.value());
-            } else if meta.path.is_ident("double_dash") {
-                let mode = lit_text(meta.value()?)?;
-                double_dash = Some(match mode.value().as_str() {
-                    "required" => DoubleDash::Required,
-                    "automatic" => DoubleDash::Automatic,
-                    "optional" => DoubleDash::Optional,
-                    "preserve" => DoubleDash::Preserve,
-                    _ => {
-                        return Err(syn::Error::new(
-                            mode.span(),
-                            "expected \"required\", \"automatic\", \"optional\" or \"preserve\"",
-                        ));
-                    }
-                });
-            } else if meta.path.is_ident("conflicts") {
-                conflicts.extend(related(&meta)?);
-            } else if meta.path.is_ident("override_self") {
-                override_self = Some(OverrideSelf::parse(&meta)?);
-            } else if meta.path.is_ident("overrides") {
-                overrides.extend(aliases(&meta)?);
-            } else if meta.path.is_ident("requires") {
-                requires.extend(related(&meta)?);
-            } else if meta.path.is_ident("required_unless")
-                || meta.path.is_ident("required_unless_all")
-            {
-                let others = aliases(&meta)?;
-                if others.is_empty() {
-                    return Err(meta.error("name the fields it depends on"));
-                }
-                if meta.path.is_ident("required_unless") {
-                    required_unless.extend(others);
-                } else {
-                    required_unless_all.extend(others);
-                }
-            } else if meta.path.is_ident("required_if") || meta.path.is_ident("required_if_all") {
-                let all = meta.path.is_ident("required_if_all");
-                let content;
-                syn::parenthesized!(content in meta.input);
-                let list =
-                    syn::punctuated::Punctuated::<LitStr, syn::Token![,]>::parse_terminated_with(&content, lit_text)?;
-                let mut words = list.iter().map(LitStr::value);
-                let condition = match (words.next(), words.next(), words.next()) {
-                    (Some(selector), equals, None) => (selector, equals),
-                    _ => {
-                        let key = if all { "required_if_all" } else { "required_if" };
-                        return Err(meta.error(format!(
-                            "expected `{key}(\"--flag\")` or `{key}(\"--flag\", \"its value\")`",
-                        )));
-                    }
-                };
-                if all {
-                    required_if_all.push(condition);
-                } else {
-                    required_ifs.push(condition);
-                }
-            } else if meta.path.is_ident("requires_if") {
-                let content;
-                syn::parenthesized!(content in meta.input);
-                let list =
-                    syn::punctuated::Punctuated::<LitStr, syn::Token![,]>::parse_terminated_with(&content, lit_text)?;
-                let mut words = list.iter().map(LitStr::value);
-                requires_ifs.push(match (words.next(), words.next(), words.next()) {
-                    (Some(equals), Some(selector), None) => (equals, selector),
-                    _ => {
-                        return Err(meta.error(
-                            "expected `requires_if(\"this field's value\", \"--flag\")`",
-                        ));
-                    }
-                });
-            } else if meta.path.is_ident("value_names") {
-                value_names.extend(aliases(&meta)?);
-            } else if meta.path.is_ident("bool_value") {
-                bool_value = true;
-            } else if meta.path.is_ident("exclusive") {
-                exclusive = true;
-            } else if meta.path.is_ident("required") {
-                required = true;
-            } else if meta.path.is_ident("group") {
-                group = Some(lit_text(meta.value()?)?.value());
-            } else if meta.path.is_ident("env") {
-                env = Some(if meta.input.peek(syn::Token![=]) {
-                    lit_text(meta.value()?)?.value()
-                } else {
-                    bare.to_uppercase()
-                });
-            } else if meta.path.is_ident("default") {
-                defaults.push(lit_text(meta.value()?)?.value());
-            } else if meta.path.is_ident("choices") {
-                let content;
-                syn::parenthesized!(content in meta.input);
-                let list =
-                    syn::punctuated::Punctuated::<Choice, syn::Token![,]>::parse_terminated(&content)?;
-                choices = Some(list.iter().map(|choice| choice.name.value()).collect());
-                if list.iter().any(|choice| choice.help.is_some()) {
-                    choice_help = list
-                        .iter()
-                        .map(|choice| choice.help.as_ref().map(LitStr::value).unwrap_or_default())
-                        .collect();
-                }
-            } else if meta.path.is_ident("delimiter") {
-                let c = meta.value()?.parse::<LitChar>()?;
-                if !c.value().is_ascii() {
-                    return Err(syn::Error::new(c.span(), "a delimiter is one ASCII character"));
-                }
-                delimiter = Some(c.value() as u8);
-            } else if meta.path.is_ident("value_name") {
-                value_name = Some(lit_text(meta.value()?)?.value());
-            } else {
-                return Err(meta.error(
-                    "unknown `arg` option; expected one of `short`, `long`, `alias`, `visible_alias`, `global`, `count`, \
-                     `positional`, `value_name`, `double_dash`, `subcommand`, `flatten`, `sequence`, `unknown`, `skip`, \
-                     `delimiter`, `choices`, `choices_strict`, `hide_choices`, `env`, `env_fallback`, `deprecated_env`, `default`, `default_missing`, `allow_negative_numbers`, \
-                     `allow_hyphen_values`, `require_equals`, `keep_equals`, `detached_only`, `negate`, `bool_value`, `two_dashes`, `prefix`, `values`, `value_names`, \
-                     `value_terminator`, `default_fn`, `default_from`, `default_note`, `default_if`, `from_str`, `parse_with`, \
-                     `stop_flags`, `plus`, `keywords`, `conflicts`, `overrides`, `override_self`, `requires`, `required`, `required_unless`, `required_unless_all`, `required_if`, `required_if_all`, `requires_if`, `exclusive`, \
-                     `group`, `help`, `long_help`, `verbatim_doc_comment`, `help_heading`, `surface`, `available_if`, `note`, `warning`, `effect`, `hide`, `hide_default_value`, `hide_env`, `display_order`, `deprecated`, `deprecated_warn_at`, `deprecated_remove_at`, `hint`, `complete`",
-                ));
-            }
-            Ok(())
-        })?;
+        attr.parse_nested_meta(|meta| arg_option(&mut opt, &meta, &bare))?;
     }
+    let FieldAttrs {
+        short,
+        mut long,
+        positional,
+        count,
+        subcommand,
+        global,
+        alias,
+        delimiter,
+        choices,
+        choice_help,
+        hide_choices,
+        choices_open,
+        help_expr,
+        long_help_expr,
+        deprecation,
+        mut env_fallback,
+        deprecated_env,
+        mut env,
+        defaults,
+        double_dash,
+        default_missing,
+        negative_numbers,
+        hyphen_values,
+        require_equals,
+        keep_equals,
+        detached_only,
+        two_dashes,
+        prefix,
+        mut values,
+        values_max,
+        value_terminator,
+        default_fn,
+        default_note,
+        default_ifs,
+        default_from,
+        stop_flags,
+        plus,
+        keywords,
+        short_aliases,
+        visible,
+        negate,
+        help,
+        long_help,
+        heading,
+        hide,
+        surface,
+        available_if,
+        admonitions,
+        hide_default_value,
+        hide_env,
+        display_order,
+        from_str,
+        parse_with,
+        bool_value,
+        value_names,
+        effect,
+        conflicts,
+        overrides,
+        requires,
+        override_self,
+        required,
+        required_unless,
+        group,
+        required_unless_all,
+        required_ifs,
+        required_if_all,
+        requires_ifs,
+        exclusive,
+        value_name,
+        hint,
+        complete,
+    } = opt;
 
     let error = |msg: String| Err(syn::Error::new(f.span(), msg));
     let kind = if count {
@@ -8681,6 +8483,332 @@ fn field(f: &syn::Field) -> syn::Result<Field> {
         visible_aliases: visible,
         value_names,
     })
+}
+
+/// One option of a field's `#[arg(...)]`, parsed into `opt`. `bare` is the
+/// field's name without `r#`, for the names inferred from it.
+fn arg_option(
+    opt: &mut FieldAttrs,
+    meta: &syn::meta::ParseNestedMeta<'_>,
+    bare: &str,
+) -> syn::Result<()> {
+    if meta.path.is_ident("hint") {
+        let name = lit_text(meta.value()?)?;
+        let variant = match name.value().as_str() {
+            "file" => "Files",
+            "dir" => "Dirs",
+            "command" => "Commands",
+            "none" => "Nothing",
+            _ => {
+                return Err(syn::Error::new(
+                    name.span(),
+                    "a hint is \"file\", \"dir\", \"command\" or \"none\"",
+                ));
+            }
+        };
+        opt.hint = Some(syn::Ident::new(variant, name.span()));
+    } else if meta.path.is_ident("complete") {
+        opt.complete = Some(meta.value()?.parse::<syn::Path>()?);
+    } else if meta.path.is_ident("short") {
+        let c = if meta.input.peek(syn::Token![=]) {
+            meta.value()?.parse::<LitChar>()?.value()
+        } else {
+            bare.chars()
+                .next()
+                .ok_or_else(|| meta.error("cannot infer a short name"))?
+        };
+        // A second `short` is another letter, as `long` is another name.
+        match opt.short {
+            None => opt.short = Some(c),
+            Some(_) => opt.short_aliases.push(c),
+        }
+    } else if meta.path.is_ident("long") {
+        let name = if meta.input.peek(syn::Token![=]) {
+            lit_text(meta.value()?)?.value()
+        } else {
+            bare.replace('_', "-")
+        };
+        // A second `long` is another spelling.
+        match opt.long {
+            None => opt.long = Some(name),
+            Some(_) => opt.alias.push(name),
+        }
+    } else if meta.path.is_ident("positional") {
+        opt.positional = true;
+    } else if meta.path.is_ident("count") {
+        opt.count = true;
+    } else if meta.path.is_ident("subcommand") {
+        opt.subcommand = true;
+    } else if meta.path.is_ident("global") {
+        opt.global = true;
+    } else if meta.path.is_ident("alias") {
+        opt.alias.extend(aliases(meta)?);
+    } else if meta.path.is_ident("visible_alias") {
+        opt.visible.extend(aliases(meta)?);
+    } else if meta.path.is_ident("help") {
+        match const_text(meta.value()?)? {
+            (_, Some(text)) => opt.help = Some(text),
+            (expr, None) => opt.help_expr = Some(expr),
+        }
+    } else if meta.path.is_ident("long_help") {
+        match const_text(meta.value()?)? {
+            (_, Some(text)) => opt.long_help = Some(text),
+            (expr, None) => opt.long_help_expr = Some(expr),
+        }
+    } else if meta.path.is_ident("help_heading") {
+        opt.heading = Some(lit_text(meta.value()?)?.value());
+    } else if meta.path.is_ident("surface") {
+        opt.surface = Some(lit_text(meta.value()?)?.value());
+    } else if meta.path.is_ident("available_if") {
+        opt.available_if.extend(aliases(meta)?);
+    } else if meta.path.is_ident("hide") {
+        opt.hide = true;
+    } else if meta.path.is_ident("hide_choices") {
+        opt.hide_choices = true;
+    } else if meta.path.is_ident("choices_strict") {
+        opt.choices_open = !meta.value()?.parse::<syn::LitBool>()?.value;
+    } else if DeprecationDoc::option(meta, &mut opt.deprecation)? {
+    } else if meta.path.is_ident("env_fallback") {
+        opt.env_fallback.extend(aliases(meta)?);
+    } else if meta.path.is_ident("deprecated_env") {
+        opt.deprecated_env.extend(aliases(meta)?);
+    } else if meta.path.is_ident("from_str") {
+        opt.from_str = true;
+    } else if meta.path.is_ident("parse_with") {
+        opt.parse_with = Some(meta.value()?.parse::<syn::Expr>()?);
+    } else if meta.path.is_ident("hide_default_value") {
+        opt.hide_default_value = true;
+    } else if meta.path.is_ident("hide_env") {
+        opt.hide_env = true;
+    } else if meta.path.is_ident("display_order") {
+        opt.display_order = Some(
+            meta.value()?
+                .parse::<syn::LitInt>()?
+                .base10_parse::<usize>()?,
+        );
+    } else if meta.path.is_ident("note") {
+        opt.admonitions
+            .push((Admonition::Note, Said::read(meta.value()?)?));
+    } else if meta.path.is_ident("warning") {
+        opt.admonitions
+            .push((Admonition::Warning, Said::read(meta.value()?)?));
+    } else if meta.path.is_ident("effect") {
+        opt.effect = Some(effect_name(meta)?);
+    } else if meta.path.is_ident("negate") {
+        opt.negate = Some(if meta.input.peek(syn::Token![=]) {
+            let name = lit_text(meta.value()?)?.value();
+            // A leading `--` is not part of the name.
+            Some(name.strip_prefix("--").unwrap_or(&name).to_owned())
+        } else {
+            None
+        });
+    } else if meta.path.is_ident("keywords") {
+        opt.keywords = true;
+    } else if skip_spec(meta)? || meta.path.is_ident("verbatim_doc_comment") {
+    } else if meta.path.is_ident("short_alias") {
+        opt.short_aliases.extend(letters(meta)?);
+    } else if meta.path.is_ident("plus") {
+        opt.plus = Some(meta.value()?.parse::<LitChar>()?.value());
+    } else if meta.path.is_ident("stop_flags") {
+        opt.stop_flags = true;
+    } else if meta.path.is_ident("values") {
+        let n = meta.value()?.parse::<syn::Expr>()?;
+        (opt.values, opt.values_max) = value_count(&n)?;
+    } else if meta.path.is_ident("value_terminator") {
+        opt.value_terminator = Some(lit_text(meta.value()?)?.value());
+    } else if meta.path.is_ident("default_from") {
+        let content;
+        syn::parenthesized!(content in meta.input);
+        let mut list: Vec<syn::Expr> =
+            syn::punctuated::Punctuated::<syn::Expr, syn::Token![,]>::parse_terminated(&content)?
+                .into_iter()
+                .collect();
+        let (Some(function), false) = (list.pop(), list.is_empty()) else {
+            return Err(meta.error(
+                    "expected `default_from(field, …, function)`: the fields it is made from, then a function or a closure",
+                ));
+        };
+        let names = list
+            .iter()
+            .map(|name| match name {
+                syn::Expr::Path(path) if path.path.get_ident().is_some() => {
+                    Ok(path.path.get_ident().expect("checked").clone())
+                }
+                other => Err(syn::Error::new(
+                    other.span(),
+                    "expected the name of a field",
+                )),
+            })
+            .collect::<syn::Result<Vec<_>>>()?;
+        opt.default_from = Some((names, function));
+    } else if meta.path.is_ident("default_fn") {
+        opt.default_fn = Some(meta.value()?.parse::<syn::ExprPath>()?);
+    } else if meta.path.is_ident("default_note") {
+        opt.default_note = Some(Said::read(meta.value()?)?);
+    } else if meta.path.is_ident("default_if") {
+        let content;
+        syn::parenthesized!(content in meta.input);
+        let list = syn::punctuated::Punctuated::<LitStr, syn::Token![,]>::parse_terminated_with(
+            &content, lit_text,
+        )?;
+        let mut words = list.iter().map(LitStr::value);
+        opt.default_ifs.push(
+            match (words.next(), words.next(), words.next(), words.next()) {
+                (Some(selector), Some(value), None, _) => (selector, None, value),
+                (Some(selector), Some(equals), Some(value), None) => {
+                    (selector, Some(equals), value)
+                }
+                _ => {
+                    return Err(meta.error(
+                        "expected `default_if(\"--flag\", \"value\")` or \
+                         `default_if(\"--flag\", \"its value\", \"value\")`",
+                    ));
+                }
+            },
+        );
+    } else if meta.path.is_ident("two_dashes") {
+        opt.two_dashes = true;
+    } else if meta.path.is_ident("prefix") {
+        opt.prefix = true;
+    } else if meta.path.is_ident("require_equals") {
+        opt.require_equals = true;
+    } else if meta.path.is_ident("keep_equals") {
+        opt.keep_equals = true;
+    } else if meta.path.is_ident("detached_only") {
+        opt.detached_only = true;
+    } else if meta.path.is_ident("allow_hyphen_values") {
+        opt.hyphen_values = true;
+    } else if meta.path.is_ident("allow_negative_numbers") {
+        opt.negative_numbers = true;
+    } else if meta.path.is_ident("default_missing") {
+        opt.default_missing = Some(lit_text(meta.value()?)?.value());
+    } else if meta.path.is_ident("double_dash") {
+        let mode = lit_text(meta.value()?)?;
+        opt.double_dash = Some(match mode.value().as_str() {
+            "required" => DoubleDash::Required,
+            "automatic" => DoubleDash::Automatic,
+            "optional" => DoubleDash::Optional,
+            "preserve" => DoubleDash::Preserve,
+            _ => {
+                return Err(syn::Error::new(
+                    mode.span(),
+                    "expected \"opt.required\", \"automatic\", \"optional\" or \"preserve\"",
+                ));
+            }
+        });
+    } else if meta.path.is_ident("conflicts") {
+        opt.conflicts.extend(related(meta)?);
+    } else if meta.path.is_ident("override_self") {
+        opt.override_self = Some(OverrideSelf::parse(meta)?);
+    } else if meta.path.is_ident("overrides") {
+        opt.overrides.extend(aliases(meta)?);
+    } else if meta.path.is_ident("requires") {
+        opt.requires.extend(related(meta)?);
+    } else if meta.path.is_ident("required_unless") || meta.path.is_ident("required_unless_all") {
+        let others = aliases(meta)?;
+        if others.is_empty() {
+            return Err(meta.error("name the fields it depends on"));
+        }
+        if meta.path.is_ident("required_unless") {
+            opt.required_unless.extend(others);
+        } else {
+            opt.required_unless_all.extend(others);
+        }
+    } else if meta.path.is_ident("required_if") || meta.path.is_ident("required_if_all") {
+        let all = meta.path.is_ident("required_if_all");
+        let content;
+        syn::parenthesized!(content in meta.input);
+        let list = syn::punctuated::Punctuated::<LitStr, syn::Token![,]>::parse_terminated_with(
+            &content, lit_text,
+        )?;
+        let mut words = list.iter().map(LitStr::value);
+        let condition = match (words.next(), words.next(), words.next()) {
+            (Some(selector), equals, None) => (selector, equals),
+            _ => {
+                let key = if all {
+                    "required_if_all"
+                } else {
+                    "required_if"
+                };
+                return Err(meta.error(format!(
+                    "expected `{key}(\"--flag\")` or `{key}(\"--flag\", \"its value\")`",
+                )));
+            }
+        };
+        if all {
+            opt.required_if_all.push(condition);
+        } else {
+            opt.required_ifs.push(condition);
+        }
+    } else if meta.path.is_ident("requires_if") {
+        let content;
+        syn::parenthesized!(content in meta.input);
+        let list = syn::punctuated::Punctuated::<LitStr, syn::Token![,]>::parse_terminated_with(
+            &content, lit_text,
+        )?;
+        let mut words = list.iter().map(LitStr::value);
+        opt.requires_ifs
+            .push(match (words.next(), words.next(), words.next()) {
+                (Some(equals), Some(selector), None) => (equals, selector),
+                _ => {
+                    return Err(
+                        meta.error("expected `requires_if(\"this field's value\", \"--flag\")`")
+                    );
+                }
+            });
+    } else if meta.path.is_ident("value_names") {
+        opt.value_names.extend(aliases(meta)?);
+    } else if meta.path.is_ident("bool_value") {
+        opt.bool_value = true;
+    } else if meta.path.is_ident("exclusive") {
+        opt.exclusive = true;
+    } else if meta.path.is_ident("required") {
+        opt.required = true;
+    } else if meta.path.is_ident("group") {
+        opt.group = Some(lit_text(meta.value()?)?.value());
+    } else if meta.path.is_ident("env") {
+        opt.env = Some(if meta.input.peek(syn::Token![=]) {
+            lit_text(meta.value()?)?.value()
+        } else {
+            bare.to_uppercase()
+        });
+    } else if meta.path.is_ident("default") {
+        opt.defaults.push(lit_text(meta.value()?)?.value());
+    } else if meta.path.is_ident("choices") {
+        let content;
+        syn::parenthesized!(content in meta.input);
+        let list =
+            syn::punctuated::Punctuated::<Choice, syn::Token![,]>::parse_terminated(&content)?;
+        opt.choices = Some(list.iter().map(|choice| choice.name.value()).collect());
+        if list.iter().any(|choice| choice.help.is_some()) {
+            opt.choice_help = list
+                .iter()
+                .map(|choice| choice.help.as_ref().map(LitStr::value).unwrap_or_default())
+                .collect();
+        }
+    } else if meta.path.is_ident("delimiter") {
+        let c = meta.value()?.parse::<LitChar>()?;
+        if !c.value().is_ascii() {
+            return Err(syn::Error::new(
+                c.span(),
+                "a delimiter is one ASCII character",
+            ));
+        }
+        opt.delimiter = Some(c.value() as u8);
+    } else if meta.path.is_ident("value_name") {
+        opt.value_name = Some(lit_text(meta.value()?)?.value());
+    } else {
+        return Err(meta.error(
+                "unknown `arg` option; expected one of `short`, `long`, `alias`, `visible_alias`, `global`, `count`, \
+                 `positional`, `value_name`, `double_dash`, `subcommand`, `flatten`, `sequence`, `unknown`, `skip`, \
+                 `delimiter`, `choices`, `choices_strict`, `hide_choices`, `env`, `env_fallback`, `deprecated_env`, `default`, `default_missing`, `allow_negative_numbers`, \
+                 `allow_hyphen_values`, `require_equals`, `keep_equals`, `detached_only`, `negate`, `bool_value`, `two_dashes`, `prefix`, `values`, `value_names`, \
+                 `value_terminator`, `default_fn`, `default_from`, `default_note`, `default_if`, `from_str`, `parse_with`, \
+                 `stop_flags`, `plus`, `keywords`, `conflicts`, `overrides`, `override_self`, `requires`, `required`, `required_unless`, `required_unless_all`, `required_if`, `required_if_all`, `requires_if`, `exclusive`, \
+                 `group`, `help`, `long_help`, `verbatim_doc_comment`, `help_heading`, `surface`, `available_if`, `note`, `warning`, `effect`, `hide`, `hide_default_value`, `hide_env`, `display_order`, `deprecated`, `deprecated_warn_at`, `deprecated_remove_at`, `hint`, `complete`",
+            ));
+    }
+    Ok(())
 }
 
 fn is_bool_word(word: &str) -> bool {
