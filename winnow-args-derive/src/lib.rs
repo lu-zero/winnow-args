@@ -439,6 +439,12 @@ mod spec;
 ///   struct by `--long` or `-s`, at any depth. Only the parent declares the
 ///   relation; aliases resolve to the flag's canonical name. The other rules,
 ///   including `overrides` and the value-comparing ones, stay local.
+/// - `conflicts(global("--flag"))` and `requires(global("--flag"))` name a
+///   `global` flag of an ancestor subcommand (own or of a struct it flattens)
+///   by `--long` or `-s`, checked after the parse: the ancestor's given
+///   flags, `env` and defaults count. A spelling naming no global anywhere
+///   is a runtime error; any other selector that names nothing stays a
+///   compile error.
 /// - `exclusive`: given on the command line or by `env`, no other field of
 ///   this struct may be given with it. Defaults do not count, and neither do
 ///   the flags of a flattened struct, of a `sequence` or of an `unknown` field.
@@ -3066,6 +3072,10 @@ fn letters(meta: &syn::meta::ParseNestedMeta<'_>) -> syn::Result<Vec<char>> {
 
 /// `key("a", "b", message = "…")` or `key = "a"`: each selector, with the
 /// message said in place of the default one, `{0}` this field and `{1}` the other.
+/// Marks a selector written `global("--flag")`: it names an ancestor's global
+/// flag, resolved at runtime, not a field of this struct.
+const GLOBAL_MARK: char = '\u{0}';
+
 fn related(meta: &syn::meta::ParseNestedMeta<'_>) -> syn::Result<Vec<(String, Option<String>)>> {
     if meta.input.peek(syn::Token![=]) {
         return Ok(vec![(lit_text(meta.value()?)?.value(), None)]);
@@ -3078,14 +3088,20 @@ fn related(meta: &syn::meta::ParseNestedMeta<'_>) -> syn::Result<Vec<(String, Op
             names.push(lit_text(&content)?.value());
         } else {
             let key = content.parse::<Ident>()?;
-            if key != "message" {
+            if key == "global" && content.peek(syn::token::Paren) {
+                let inner;
+                syn::parenthesized!(inner in content);
+                let lit = lit_text(&inner)?;
+                names.push(format!("{GLOBAL_MARK}{}", lit.value()));
+            } else if key != "message" {
                 return Err(syn::Error::new(
                     key.span(),
-                    "expected a selector or `message`",
+                    "expected a selector, `global(\"--flag\")`, or `message`",
                 ));
+            } else {
+                content.parse::<syn::Token![=]>()?;
+                message = Some(lit_text(&content)?.value());
             }
-            content.parse::<syn::Token![=]>()?;
-            message = Some(lit_text(&content)?.value());
         }
         if !content.is_empty() {
             content.parse::<syn::Token![,]>()?;
@@ -4362,6 +4378,64 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
     // Usage is shown without the `help-text` feature too.
     let usage_text = usage.page("");
     let usage = usage.constant.unwrap_or_else(|| quote!(#usage_text));
+    // This struct's own global flags, as a table a subcommand's rules can ask
+    // about, and the record of which were given on this command line.
+    let has_globals = fields.iter().any(Field::is_global);
+    // The given bits are a u128: one per `global` field of this struct.
+    let global_cap = has_globals.then(|| {
+        let n =
+            proc_macro2::Literal::usize_unsuffixed(fields.iter().filter(|f| f.is_global()).count());
+        quote!(
+            const _: () = assert!(#n <= 128, "a struct cannot have more than 128 `global` flags");
+        )
+    });
+    let specs_const = (has_globals || !flattens.is_empty()).then(|| {
+        let specs = fields.iter().filter(|f| f.is_global()).map(|f| {
+            let longs = f
+                .every_long()
+                .into_iter()
+                .map(|l| LitStr::new(l, Span::call_site()));
+            let shorts = f
+                .shorts()
+                .into_iter()
+                .map(|c| LitChar::new(c, Span::call_site()));
+            let name = LitStr::new(&f.display(), Span::call_site());
+            let envs = f
+                .env
+                .iter()
+                .chain(&f.env_fallback)
+                .chain(&f.deprecated_env)
+                .map(|n| LitStr::new(n, Span::call_site()));
+            let env_truthy = matches!(f.kind, Kind::Switch);
+            let has_default =
+                !f.defaults.is_empty() || f.default_fn.is_some() || f.default_from.is_some();
+            quote! {
+                __wa::GlobalSpec {
+                    longs: &[#(#longs),*],
+                    shorts: &[#(#shorts),*],
+                    name: #name,
+                    env: &[#(#envs),*],
+                    env_truthy: #env_truthy,
+                    has_default: #has_default,
+                }
+            }
+        });
+        quote!(const __SPECS: &[__wa::GlobalSpec] = &[#(#specs),*];)
+    });
+    let given_decl = (has_globals || !flattens.is_empty())
+        .then(|| quote!(let __given = ::core::cell::Cell::new(0u128);));
+    // A global flag given sets the bit of its place in `__SPECS`: no heap.
+    let record_given = |f: &Field| -> TokenStream2 {
+        let Some(bit) = fields
+            .iter()
+            .filter(|f| f.is_global())
+            .position(|g| g.ident == f.ident)
+        else {
+            return quote!();
+        };
+        let bit = proc_macro2::Literal::usize_unsuffixed(bit);
+        quote!(__given.set(__given.get() | (1u128 << #bit));)
+    };
     let rules = Rules::new(&fields, &groups, &flattens)?;
     // A selector no local field answers must name a flag of a flatten.
     let mut cross_checks = Vec::new();
@@ -4693,7 +4767,7 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
     // The long (negations last), short and `+` arms of the fields `keep`
     // selects, each body ending in `tail`.
     type Part<'a> = &'a dyn Fn(&Field) -> Option<(TokenStream2, TokenStream2)>;
-    let arms = |keep: &dyn Fn(&Field) -> bool, tail: TokenStream2| {
+    let arms = |keep: &dyn Fn(&Field) -> bool, tail: &dyn Fn(&Field) -> TokenStream2| {
         let of = |part: Part<'_>| -> Vec<TokenStream2> {
             fields
                 .iter()
@@ -4702,6 +4776,7 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                     let (pattern, body) = part(f)?;
                     let record =
                         DeprecationDoc::record_argument(f.deprecation.as_ref(), &f.display());
+                    let tail = tail(f);
                     Some(quote!(#pattern => { #record #body #tail }))
                 })
                 .collect()
@@ -4711,7 +4786,7 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
         let short = of(&|f| Some((f.short_pattern()?, store(f))));
         (long, short, of(&plus))
     };
-    let (long_arms, short_arms, plus_arms) = arms(&|_| true, quote!());
+    let (long_arms, short_arms, plus_arms) = arms(&|_| true, &record_given);
 
     let unexpected = quote!(return ::core::result::Result::Err(__arg.unexpected()));
     let subcommands: Vec<&Field> = fields
@@ -4932,17 +5007,26 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
         let ident = slot(&f.ident);
         let ty = subcommand_type(f);
         let not_filled = track_filled.then(|| quote!(!__filled &&));
-        let (global_longs, global_shorts, global_plus) = arms(
-            &Field::is_global,
-            quote!(return ::core::result::Result::Ok(true);),
-        );
+        let (global_longs, global_shorts, global_plus) = arms(&Field::is_global, &|f| {
+            let record = record_given(f);
+            quote!(#record return ::core::result::Result::Ok(__wa::GlobalAns::Bound(true));)
+        });
         // The subcommand sees this struct's globals first, those of the structs
         // it flattens, then its ancestors'.
         let flat_globals = flattens.iter().map(|(ident, ty)| {
             let slot = format_ident!("__flat_{}", ident);
             quote! {
                 if <#ty as __wa::Flatten>::bind_global(&mut #slot, __arg, __input)? {
-                    return ::core::result::Result::Ok(true);
+                    return ::core::result::Result::Ok(__wa::GlobalAns::Bound(true));
+                }
+            }
+        });
+        let flat_lookups = flattens.iter().map(|(ident, ty)| {
+            let slot = format_ident!("__flat_{}", ident);
+            quote! {
+                let __found = <#ty as __wa::Flatten>::global_supplied(&#slot, __long, __short);
+                if !__found.name.is_empty() {
+                    return ::core::result::Result::Ok(__wa::GlobalAns::Found(__found));
                 }
             }
         });
@@ -4957,30 +5041,48 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                     quote!((#c, #takes_value))
                 })
             });
+            // One closure owns the `&mut` to the flattened slots: it binds
+            // forwarded flags and answers rule lookups, so the two never
+            // borrow a slot at once.
             let setup = quote! {
                 let mut __inherit = __wa::inherit(
                     &[#(#shorts),*],
                     |__c| ::core::option::Option::<bool>::None #(#flat_shorts)*,
                     __globals,
-                    |__arg, __input, __parent| {
-                    match __arg {
-                        __wa::Arg::Long(__flag) => match __flag.name {
-                            #(#global_longs)*
-                            _ => {}
-                        },
-                        __wa::Arg::Short(__flag) if __flag.plus => match __flag.letter {
-                            #(#global_plus)*
-                            _ => {}
-                        },
-                        __wa::Arg::Short(__flag) => match __flag.letter {
-                            #(#global_shorts)*
-                            _ => {}
-                        },
-                        _ => {}
-                    }
-                    #(#flat_globals)*
-                    __parent.bind(__arg, __input)
-                });
+                    |__req, __parent| {
+                        match __req {
+                            __wa::GlobalReq::Bind(__arg, __input) => {
+                                match __arg {
+                                    __wa::Arg::Long(__flag) => match __flag.name {
+                                        #(#global_longs)*
+                                        _ => {}
+                                    },
+                                    __wa::Arg::Short(__flag) if __flag.plus => match __flag.letter {
+                                        #(#global_plus)*
+                                        _ => {}
+                                    },
+                                    __wa::Arg::Short(__flag) => match __flag.letter {
+                                        #(#global_shorts)*
+                                        _ => {}
+                                    },
+                                    _ => {}
+                                }
+                                #(#flat_globals)*
+                                ::core::result::Result::Ok(
+                                    __wa::GlobalAns::Bound(__parent.bind(__arg, __input)?),
+                                )
+                            }
+                            __wa::GlobalReq::Lookup(__long, __short) => {
+                                #(#flat_lookups)*
+                                ::core::result::Result::Ok(
+                                    __wa::GlobalAns::Found(__wa::Supplied::default()),
+                                )
+                            }
+                        }
+                    },
+                    __SPECS,
+                    &__given,
+                );
             };
             (setup, quote!(&mut __inherit))
         } else {
@@ -5274,7 +5376,7 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
         .collect();
     let flatten_build = flattens.iter().map(|(ident, ty)| {
         let slot = flat_slot(ident);
-        quote!(#ident: <#ty as __wa::Flatten>::finish(#slot, __input)?,)
+        quote!(#ident: <#ty as __wa::Flatten>::finish(#slot, __input, __globals)?,)
     });
     let flatten_shorts: Vec<TokenStream2> = flattens
         .iter()
@@ -5794,16 +5896,16 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
             .collect();
         let names: Vec<TokenStream2> = all.iter().map(|ident| quote!(#ident,)).collect();
         let mutable: Vec<TokenStream2> = all.iter().map(|ident| quote!(mut #ident,)).collect();
-        let nested_decls = nested
-            .iter()
-            .map(|(n, ty)| quote!(#n: <#ty as ::winnow_args::__private::Flatten>::Slots,));
-        let nested_inits = nested
-            .iter()
-            .map(|(n, _)| quote!(#n: ::core::default::Default::default(),));
-        let (bind_long, bind_short, bind_plus) = arms(&|_| true, quote!(true));
+        let nested_decls = nested.iter().map(|(n, ty)| {
+            quote!(#n: <#ty as ::winnow_args::__private::Flatten>::Slots,)
+        });
+        let nested_inits = nested.iter().map(
+            |(n, _)| quote!(#n: ::core::default::Default::default(),),
+        );
+        let (bind_long, bind_short, bind_plus) = arms(&|_| true, &|_| quote!(true));
         // The same for the `global` ones alone: what a subcommand of the
         // struct that flattens these is offered.
-        let (global_long, global_short, global_plus) = arms(&Field::is_global, quote!(true));
+        let (global_long, global_short, global_plus) = arms(&Field::is_global, &|_| quote!(true));
         let global_nested: TokenStream2 = nested
             .iter()
             .map(|(n, ty)| {
@@ -5844,7 +5946,10 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
         let nested_prefixes = nested
             .iter()
             .map(|(_, ty)| quote!(|| <#ty as __wa::Flatten>::is_prefix(__c)));
-        let supplied_method = flatten_supplied(&fields, &flattens, &slots_name, &rules);
+        let supplied_method = flatten_supplied(&fields, &flattens, &slots_name, &rules, false);
+        let global_supplied_method = (has_globals || !flattens.is_empty()).then(|| {
+            flatten_supplied(&fields, &flattens, &slots_name, &rules, true)
+        });
         quote! {
             #[doc(hidden)]
             #[allow(non_camel_case_types)]
@@ -5878,6 +5983,7 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                 type Slots = #slots_name;
 
                 #supplied_method
+                #global_supplied_method
 
                 fn bind<'__i>(
                     __slots: &mut #slots_name,
@@ -5961,6 +6067,7 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                 fn finish(
                     __slots: #slots_name,
                     __input: &::winnow_args::Argv<'_>,
+                    __globals: &mut dyn ::winnow_args::Globals,
                 ) -> ::core::result::Result<Self, ::winnow_args::Error> {
                     use ::winnow_args::__private as __wa;
                     let #slots_name { #(#mutable)* } = __slots;
@@ -6231,6 +6338,9 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                 __globals: &mut dyn ::winnow_args::Globals,
             ) -> ::core::result::Result<Self, ::winnow_args::Error> {
                 use ::winnow_args::__private as __wa;
+                #specs_const
+                #global_cap
+                #given_decl
                 #(#slots)*
                 #sequence_slot
                 #unknown_slot
@@ -6742,6 +6852,14 @@ fn cross(selector: &str) -> Option<Cross> {
     }
 }
 
+/// The selector as written, for an error message.
+fn cross_spelling(cross: &Cross) -> String {
+    match cross {
+        Cross::Long(long) => format!("--{long}"),
+        Cross::Short(short) => format!("-{short}"),
+    }
+}
+
 fn cross_tokens(cross: &Cross) -> (TokenStream2, TokenStream2) {
     match cross {
         Cross::Long(long) => (quote!(::core::option::Option::Some(#long)), quote!(None)),
@@ -6768,13 +6886,15 @@ fn cross_query(flattens: &[(Ident, Type)]) -> TokenStream2 {
     }
 }
 
-/// The `Flatten::supplied` method of a derived struct: find a flag by its
-/// spelling and report what its slot holds, then ask each flatten in turn.
+/// The `Flatten::supplied` method of a derived struct, or with `global_only`
+/// its `Flatten::global_supplied`: find a flag by its spelling and report what
+/// its slot holds, then ask each flatten in turn.
 fn flatten_supplied(
     fields: &[Field],
     flattens: &[(Ident, Type)],
     slots_name: &Ident,
     rules: &Rules,
+    global_only: bool,
 ) -> TokenStream2 {
     let names = fields.iter().map(|f| slot(&f.ident));
     let flat_names = flattens
@@ -6788,6 +6908,7 @@ fn flatten_supplied(
     let checks = fields
         .iter()
         .filter(|f| matches!(f.role, Role::Flag { .. }))
+        .filter(|f| !global_only || f.is_global())
         .filter_map(|f| {
             let longs: Vec<_> = f
                 .every_long()
@@ -6853,17 +6974,22 @@ fn flatten_supplied(
                 }
             })
         });
+    let method = if global_only {
+        quote!(global_supplied)
+    } else {
+        quote!(supplied)
+    };
     let nested = flattens.iter().map(|(ident, ty)| {
         let slot = format_ident!("__flat_{}", ident);
         quote! {
-            let child = <#ty as __wa::Flatten>::supplied(&#slot, __long, __short);
+            let child = <#ty as __wa::Flatten>::#method(&#slot, __long, __short);
             if child.given || child.satisfied {
                 return child;
             }
         }
     });
     quote! {
-        fn supplied(
+        fn #method(
             __slots: &Self::Slots,
             __long: Option<&str>,
             __short: Option<char>,
@@ -6896,6 +7022,9 @@ enum Need {
     Field(FieldId),
     Group(GroupId),
     Flattened(Cross),
+    /// A flag of an ancestor, declared `global` there: resolved at runtime
+    /// through the `Globals` the parent hands down.
+    Global(Cross),
 }
 
 /// A field given, or given this value.
@@ -6912,6 +7041,9 @@ struct Rules {
     requires: Vec<(FieldId, Need, Option<String>)>,
     /// `(field, flattened flag, message)`: `field` conflicts with that flag.
     cross_conflicts: Vec<(FieldId, Cross, Option<String>)>,
+    /// `(field, an ancestor's global flag, message)`: `field` conflicts with
+    /// that flag, asked of the globals at runtime.
+    global_conflicts: Vec<(FieldId, Cross, Option<String>)>,
     /// `(field, others)`: `field` needs a value unless one of `others` has one.
     required_unless: Vec<(FieldId, Vec<FieldId>)>,
     /// `(field, others)`: `field` needs a value unless every one of `others` has one.
@@ -6985,6 +7117,7 @@ impl Rules {
             beats: vec![Vec::new(); fields.len()],
             requires: Vec::new(),
             cross_conflicts: Vec::new(),
+            global_conflicts: Vec::new(),
             required_unless: Vec::new(),
             required_unless_all: Vec::new(),
             required_ifs: Vec::new(),
@@ -6997,6 +7130,19 @@ impl Rules {
         for (i, f) in fields.iter().enumerate() {
             let i = FieldId(i);
             for (selector, message) in &f.conflicts {
+                if let Some(spelling) = selector.strip_prefix(GLOBAL_MARK) {
+                    let Some(c) = cross(spelling) else {
+                        return Err(syn::Error::new(
+                            f.ident.span(),
+                            format!(
+                                "`global({spelling})` names a `--long` or `-s` spelling \
+                                 of an ancestor's global flag"
+                            ),
+                        ));
+                    };
+                    rules.global_conflicts.push((i, c, message.clone()));
+                    continue;
+                }
                 match resolve(f, selector) {
                     Ok(j) => {
                         let same = |&(a, b, _): &(FieldId, FieldId, _)| {
@@ -7031,6 +7177,19 @@ impl Rules {
                 }
             }
             for (selector, message) in &f.requires {
+                if let Some(spelling) = selector.strip_prefix(GLOBAL_MARK) {
+                    let Some(c) = cross(spelling) else {
+                        return Err(syn::Error::new(
+                            f.ident.span(),
+                            format!(
+                                "`global({spelling})` names a `--long` or `-s` spelling \
+                                 of an ancestor's global flag"
+                            ),
+                        ));
+                    };
+                    rules.requires.push((i, Need::Global(c), message.clone()));
+                    continue;
+                }
                 let need = match resolve(f, selector) {
                     Ok(j) => Need::Field(j),
                     Err(error) => match groups.iter().position(|g| &g.name == selector) {
@@ -7270,7 +7429,31 @@ impl Rules {
                 }
             }}
         });
-        quote!(#(#pairs)* #(#cross)* #(#at_most_one)*)
+        let global = self.global_conflicts.iter().map(|(i, selector, message)| {
+            let f = &fields[i.0];
+            let has = f.has();
+            let name = f.display();
+            let (long, short) = cross_tokens(selector);
+            let unknown = format!(
+                "`{}` names no flag or positional of this struct, nor a global flag of an ancestor",
+                cross_spelling(selector)
+            );
+            let error = worded(
+                quote!(__wa::Error::conflict(__input.offset(), #name, __g.name)),
+                message.as_deref(),
+            );
+            quote! {{
+                let (__long, __short) = (#long, #short);
+                let __g = __globals.supplied(__long, __short);
+                if __g.name.is_empty() {
+                    return ::core::result::Result::Err(__wa::Error::invalid(#unknown));
+                }
+                if #has && __g.given {
+                    return ::core::result::Result::Err(#error);
+                }
+            }}
+        });
+        quote!(#(#pairs)* #(#cross)* #(#global)* #(#at_most_one)*)
     }
 
     /// `default_if`: each condition judged on what was supplied, then the first
@@ -7484,6 +7667,27 @@ impl Rules {
                         let (__long, __short) = (#long, #short);
                         #query
                         if #supplied && !__cross.satisfied {
+                            return ::core::result::Result::Err(#error);
+                        }
+                    }}
+                }
+                Need::Global(selector) => {
+                    let (long, short) = cross_tokens(selector);
+                    let unknown = format!(
+                        "`{}` names no flag or positional of this struct, nor a global flag of an ancestor",
+                        cross_spelling(selector)
+                    );
+                    let error = worded(
+                        quote!(__wa::Error::required_by(__input.offset(), __g.name, #by)),
+                        message.as_deref(),
+                    );
+                    quote! {{
+                        let (__long, __short) = (#long, #short);
+                        let __g = __globals.supplied(__long, __short);
+                        if __g.name.is_empty() {
+                            return ::core::result::Result::Err(__wa::Error::invalid(#unknown));
+                        }
+                        if #supplied && !__g.satisfied {
                             return ::core::result::Result::Err(#error);
                         }
                     }}

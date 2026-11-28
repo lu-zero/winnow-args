@@ -702,6 +702,16 @@ pub trait Globals {
         let _ = letter;
         None
     }
+
+    /// What the global flag named by `long` or `short` holds, for a rule of a
+    /// subcommand that names an ancestor's flag: found (a non-empty `name`)
+    /// and given on the command line or in `env`, or only satisfied by a
+    /// default. The default finds nothing.
+    #[doc(hidden)]
+    fn supplied(&mut self, long: Option<&str>, short: Option<char>) -> crate::__private::Supplied {
+        let _ = (long, short);
+        crate::__private::Supplied::default()
+    }
 }
 
 /// No global flags: what a command line's root is given.
@@ -733,32 +743,46 @@ where
 }
 
 /// [`Globals`] that are `shorts` (letter, takes a value), those `flattened`
-/// answers for, and `bind`, then `parent`'s: what the derive hands a
+/// answers for, and `handle`, then `parent`'s: what the derive hands a
 /// subcommand of a struct with global flags, its own or of a struct it
-/// flattens. Unlike [`globals`], `short` sees those letters.
+/// flattens. Unlike [`globals`], `short` sees those letters. `handle` owns the
+/// `&mut` to the flattened slots, so it both binds forwarded flags and answers
+/// rule lookups; that is why [`Globals::supplied`] takes `&mut self`.
 #[doc(hidden)]
 pub fn inherit<'a, F>(
     shorts: &'static [(char, bool)],
     flattened: fn(char) -> Option<bool>,
     parent: &'a mut dyn Globals,
-    bind: F,
+    handle: F,
+    specs: &'static [crate::__private::GlobalSpec],
+    given: &'a std::cell::Cell<u128>,
 ) -> impl Globals + 'a
 where
-    F: for<'i> FnMut(&Arg<'i>, &mut Argv<'i>, &mut dyn Globals) -> Result<bool, Error> + 'a,
+    F: for<'i> FnMut(
+            crate::__private::GlobalReq<'_, 'i>,
+            &mut dyn Globals,
+        ) -> Result<crate::__private::GlobalAns, Error>
+        + 'a,
 {
+    use crate::__private::{GlobalAns, GlobalReq, Supplied};
     struct Inherit<'a, F> {
         shorts: &'static [(char, bool)],
         flattened: fn(char) -> Option<bool>,
         parent: &'a mut dyn Globals,
-        bind: F,
+        handle: F,
+        specs: &'static [crate::__private::GlobalSpec],
+        given: &'a std::cell::Cell<u128>,
     }
     impl<F> Globals for Inherit<'_, F>
     where
-        F: for<'i> FnMut(&Arg<'i>, &mut Argv<'i>, &mut dyn Globals) -> Result<bool, Error>,
+        F: for<'i> FnMut(GlobalReq<'_, 'i>, &mut dyn Globals) -> Result<GlobalAns, Error>,
     {
         #[inline]
         fn bind<'i>(&mut self, arg: &Arg<'i>, input: &mut Argv<'i>) -> Result<bool, Error> {
-            (self.bind)(arg, input, &mut *self.parent)
+            match (self.handle)(GlobalReq::Bind(arg, input), &mut *self.parent)? {
+                GlobalAns::Bound(bound) => Ok(bound),
+                GlobalAns::Found(_) => Ok(false),
+            }
         }
 
         fn short(&self, letter: char) -> Option<bool> {
@@ -767,12 +791,45 @@ where
                 None => (self.flattened)(letter).or_else(|| self.parent.short(letter)),
             }
         }
+
+        fn supplied(&mut self, long: Option<&str>, short: Option<char>) -> Supplied {
+            for (i, spec) in self.specs.iter().enumerate() {
+                let hit = long.is_some_and(|l| spec.longs.contains(&l))
+                    || short.is_some_and(|c| spec.shorts.contains(&c));
+                if !hit {
+                    continue;
+                }
+                // Probe the `env` chain without applying it: the fallbacks run
+                // after the subcommand returns. The first variable that is set
+                // is the one that applies, as the derive reads the chain.
+                let from_env = spec
+                    .env
+                    .iter()
+                    .find_map(|name| crate::env::var(name))
+                    .is_some_and(|value| !spec.env_truthy || crate::env::truthy(&value));
+                let given = from_env || (self.given.get() >> i) & 1 == 1;
+                return Supplied {
+                    given,
+                    satisfied: given || spec.has_default,
+                    name: spec.name,
+                };
+            }
+            if let Ok(GlobalAns::Found(found)) =
+                (self.handle)(GlobalReq::Lookup(long, short), &mut *self.parent)
+                && !found.name.is_empty()
+            {
+                return found;
+            }
+            self.parent.supplied(long, short)
+        }
     }
     Inherit {
         shorts,
         flattened,
         parent,
-        bind,
+        handle,
+        specs,
+        given,
     }
 }
 
@@ -901,6 +958,20 @@ pub mod __private {
         }
     }
 
+    /// One global flag a struct offers its subcommands, for a rule of a
+    /// subcommand that names it: its spellings, its canonical name, its `env`
+    /// chain, whether an `env` value counts only when truthy (a switch), and
+    /// whether an unconditional default satisfies a requirement.
+    #[derive(Debug, Clone, Copy)]
+    pub struct GlobalSpec {
+        pub longs: &'static [&'static str],
+        pub shorts: &'static [char],
+        pub name: &'static str,
+        pub env: &'static [&'static str],
+        pub env_truthy: bool,
+        pub has_default: bool,
+    }
+
     /// What a flattened flag holds, for a relation declared by its parent.
     #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
     pub struct Supplied {
@@ -910,6 +981,19 @@ pub mod __private {
         pub satisfied: bool,
         /// Its canonical spelling, for an error message.
         pub name: &'static str,
+    }
+
+    /// What a subcommand asks of its ancestors' globals: bind a flag forwarded
+    /// to them, or look one up by spelling for a rule that names it.
+    pub enum GlobalReq<'a, 'i> {
+        Bind(&'a Arg<'i>, &'a mut Argv<'i>),
+        Lookup(Option<&'a str>, Option<char>),
+    }
+
+    /// The answer to a [`GlobalReq`].
+    pub enum GlobalAns {
+        Bound(bool),
+        Found(Supplied),
     }
 
     /// The flags of a struct that another flattens (`#[arg(flatten)]`), derived
@@ -931,6 +1015,17 @@ pub mod __private {
         /// a value once defaults are in. The default finds nothing.
         #[inline]
         fn supplied(_slots: &Self::Slots, _long: Option<&str>, _short: Option<char>) -> Supplied {
+            Supplied::default()
+        }
+
+        /// The same, for the flags that are `global` only: what a subcommand of
+        /// the struct that flattens this one may name in a rule.
+        #[inline]
+        fn global_supplied(
+            _slots: &Self::Slots,
+            _long: Option<&str>,
+            _short: Option<char>,
+        ) -> Supplied {
             Supplied::default()
         }
 
@@ -963,7 +1058,12 @@ pub mod __private {
         fn is_prefix(letter: u8) -> bool;
 
         /// Apply environment variables, defaults and rules, and build the value.
-        fn finish(slots: Self::Slots, input: &Argv<'_>) -> Result<Self, Error>;
+        /// `globals` is the chain of ancestors, for rules naming their flags.
+        fn finish(
+            slots: Self::Slots,
+            input: &Argv<'_>,
+            globals: &mut dyn Globals,
+        ) -> Result<Self, Error>;
     }
 
     /// `help a b …`: the long help of the command the words name, below `root`,

@@ -246,3 +246,227 @@ mod flattened {
         assert_eq!(cli.topology.prefix.as_deref(), Some("/r"));
     }
 }
+
+mod global_selectors {
+    use super::*;
+    use winnow_args::with_env;
+
+    #[derive(Args, Debug, PartialEq)]
+    struct GRoot {
+        #[arg(short, long, global, env = "WA_G_VERBOSE")]
+        verbose: bool,
+        #[arg(long, visible_alias = "colour", global, default = "auto")]
+        color: Option<String>,
+        #[arg(subcommand)]
+        command: Option<GCmd>,
+    }
+
+    #[derive(Subcommand, Debug, PartialEq)]
+    enum GCmd {
+        Run(GRun),
+        Nested(GNested),
+    }
+
+    #[derive(Args, Debug, PartialEq)]
+    struct GRun {
+        #[arg(long, conflicts(global("--verbose")))]
+        quiet: bool,
+        #[arg(long, requires(global("--colour")))]
+        paint: bool,
+    }
+
+    #[derive(Args, Debug, PartialEq)]
+    struct GNested {
+        #[arg(subcommand)]
+        command: Option<GDeep>,
+    }
+
+    #[derive(Subcommand, Debug, PartialEq)]
+    enum GDeep {
+        Go(GGo),
+    }
+
+    #[derive(Args, Debug, PartialEq)]
+    struct GGo {
+        #[arg(short, long, conflicts(global("-v")))]
+        silent: bool,
+        #[arg(long, requires(global("--verbose")))]
+        loud: bool,
+    }
+
+    fn parse(line: &[&str]) -> Result<GRoot, Error> {
+        GRoot::parse_from(line)
+    }
+
+    #[test]
+    fn a_conflict_with_an_ancestors_global_fires_given_before_or_after_the_subcommand() {
+        for line in [
+            &["--verbose", "run", "--quiet"][..],
+            &["run", "--quiet", "--verbose"][..],
+        ] {
+            let e = parse(line).unwrap_err();
+            assert_eq!(e.kind(), ErrorKind::Conflict, "{line:?}");
+        }
+        // Without the global, no conflict.
+        assert!(parse(&["run", "--quiet"]).is_ok());
+    }
+
+    #[test]
+    fn a_conflict_names_a_global_by_its_short_letter_at_any_depth() {
+        let e = parse(&["nested", "go", "--silent", "-v"]).unwrap_err();
+        assert_eq!(e.kind(), ErrorKind::Conflict);
+        assert!(parse(&["nested", "go", "--silent"]).is_ok());
+    }
+
+    #[test]
+    fn a_requirement_of_an_ancestors_global_is_satisfied_by_its_default_or_alias() {
+        // `color` has a default, so `requires(global("--colour"))` (an alias) holds.
+        assert!(parse(&["run", "--paint"]).is_ok());
+        // `verbose` has none: required unless given.
+        let e = parse(&["nested", "go", "--loud"]).unwrap_err();
+        assert_eq!(e.kind(), ErrorKind::MissingRequired);
+        assert!(parse(&["--verbose", "nested", "go", "--loud"]).is_ok());
+    }
+
+    #[test]
+    fn a_global_from_the_environment_counts_as_given() {
+        with_env(&[("WA_G_VERBOSE", "1")], || {
+            let e = parse(&["run", "--quiet"]).unwrap_err();
+            assert_eq!(e.kind(), ErrorKind::Conflict);
+        });
+        // A switch's env value counts only when truthy.
+        with_env(&[("WA_G_VERBOSE", "0")], || {
+            assert!(parse(&["run", "--quiet"]).is_ok());
+        });
+    }
+
+    #[test]
+    fn an_env_fallback_counts_only_when_the_primary_is_unset() {
+        #[derive(Args, Debug)]
+        struct FRoot {
+            #[arg(long, global, env = "WA_G_PRIMARY", env_fallback = "WA_G_FALLBACK")]
+            verbose: bool,
+            #[arg(subcommand)]
+            command: FSub,
+        }
+
+        #[derive(Subcommand, Debug)]
+        enum FSub {
+            Run(FRun),
+        }
+
+        #[derive(Args, Debug)]
+        struct FRun {
+            #[arg(long, conflicts(global("--verbose")))]
+            quiet: bool,
+        }
+
+        let parse = |line: &[&str]| FRoot::parse_from(line);
+        // The primary is set, even to a falsy value: it is the one that
+        // applies, so no conflict.
+        with_env(&[("WA_G_PRIMARY", "0"), ("WA_G_FALLBACK", "1")], || {
+            assert!(parse(&["run", "--quiet"]).is_ok());
+        });
+        // The primary is unset: the fallback applies.
+        with_env(&[("WA_G_FALLBACK", "1")], || {
+            let e = parse(&["run", "--quiet"]).unwrap_err();
+            assert_eq!(e.kind(), ErrorKind::Conflict);
+        });
+        with_env(&[("WA_G_PRIMARY", "1"), ("WA_G_FALLBACK", "0")], || {
+            let e = parse(&["run", "--quiet"]).unwrap_err();
+            assert_eq!(e.kind(), ErrorKind::Conflict);
+        });
+    }
+
+    #[test]
+    fn a_selector_naming_no_global_anywhere_is_a_runtime_error() {
+        #[derive(Args, Debug)]
+        struct Bad {
+            #[arg(long, global)]
+            verbose: bool,
+            #[arg(long, conflicts(global("--nope")))]
+            quiet: bool,
+            #[arg(subcommand)]
+            command: Option<BadCmd>,
+        }
+        #[derive(Subcommand, Debug)]
+        enum BadCmd {
+            X(BadX),
+        }
+        #[derive(Args, Debug)]
+        struct BadX {
+            #[arg(long, conflicts(global("--nope")))]
+            quiet: bool,
+        }
+        let e = Bad::parse_from(["x", "--quiet"]).unwrap_err();
+        assert_eq!(e.kind(), ErrorKind::Invalid);
+        assert!(e.to_string().contains("`--nope`"), "{e}");
+        // At the root there are no ancestors, so its own selector errors too.
+        let e = Bad::parse_from(["--quiet"]).unwrap_err();
+        assert_eq!(e.kind(), ErrorKind::Invalid);
+        assert!(e.to_string().contains("`--nope`"), "{e}");
+    }
+
+    #[test]
+    fn a_selector_names_a_global_of_a_flattened_ancestor() {
+        #[derive(Args, Debug)]
+        struct Flat {
+            #[arg(long, global)]
+            json: bool,
+        }
+        #[derive(Args, Debug)]
+        struct Root {
+            #[arg(flatten)]
+            flat: Flat,
+            #[arg(subcommand)]
+            command: Option<Cmd>,
+        }
+        #[derive(Subcommand, Debug)]
+        enum Cmd {
+            Go(Go),
+        }
+        #[derive(Args, Debug)]
+        struct Go {
+            #[arg(long, conflicts(global("--json")))]
+            quiet: bool,
+        }
+        // Given before or after the subcommand.
+        for line in [
+            &["--json", "go", "--quiet"][..],
+            &["go", "--quiet", "--json"][..],
+        ] {
+            let e = Root::parse_from(line).unwrap_err();
+            assert_eq!(e.kind(), ErrorKind::Conflict, "{line:?}");
+        }
+        assert!(Root::parse_from(["go", "--quiet"]).is_ok());
+    }
+
+    #[test]
+    fn a_global_selector_does_not_match_a_flattened_flag_that_is_not_global() {
+        #[derive(Args, Debug)]
+        struct Flat {
+            #[arg(long)]
+            local: bool,
+        }
+        #[derive(Args, Debug)]
+        struct Root {
+            #[arg(flatten)]
+            flat: Flat,
+            #[arg(subcommand)]
+            command: Option<Cmd>,
+        }
+        #[derive(Subcommand, Debug)]
+        enum Cmd {
+            Go(Go),
+        }
+        #[derive(Args, Debug)]
+        struct Go {
+            #[arg(long, conflicts(global("--local")))]
+            quiet: bool,
+        }
+        // `--local` is not `global`, so the selector names no ancestor's flag.
+        let e = Root::parse_from(["--local", "go", "--quiet"]).unwrap_err();
+        assert_eq!(e.kind(), ErrorKind::Invalid);
+        assert!(e.to_string().contains("`--local`"), "{e}");
+    }
+}

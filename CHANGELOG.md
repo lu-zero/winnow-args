@@ -6,6 +6,11 @@ released together. Versions follow [semver](https://semver.org).
 
 ## Unreleased
 
+- **New**: `conflicts(global("--flag"))` and `requires(global("--flag"))` on
+  a subcommand name a `global` flag of an ancestor (own or of a flattened
+  struct) by `--long` or `-s`, checked after the parse against the ancestors'
+  given flags, `env` and defaults. A spelling naming no global anywhere is a
+  runtime error; any other selector that names nothing stays a compile error.
 - **Fixed**: a flag with `override_self = "first"` that is given again after an
   `overrides` winner displaced it keeps the re-given value, instead of losing
   it: a required flag is no longer reported missing, and a flattened flag no
