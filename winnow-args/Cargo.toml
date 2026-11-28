@@ -65,6 +65,11 @@ path = "../examples/rules.rs"
 required-features = ["derive"]
 
 [[example]]
+name = "overrides"
+path = "../examples/overrides.rs"
+required-features = ["derive"]
+
+[[example]]
 name = "values"
 path = "../examples/values.rs"
 required-features = ["derive"]
