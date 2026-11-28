@@ -4129,6 +4129,87 @@ impl Field {
     }
 }
 
+/// A struct's fields partitioned by role: the ordinary ones parsed into
+/// `Field`s, plus the `sequence`, `unknown` and `flatten` fields' names and
+/// types. `skipped` borrows `named`.
+struct Partitioned<'a> {
+    fields: Vec<Field>,
+    skipped: Vec<&'a Ident>,
+    sequence: Option<(Ident, Type)>,
+    sequence_unknown: bool,
+    unknown: Option<(Ident, Type)>,
+    flattens: Vec<(Ident, Type)>,
+}
+
+fn partition_fields<'a>(
+    named: &'a syn::punctuated::Punctuated<syn::Field, syn::Token![,]>,
+    next_help_heading: &Option<String>,
+    generics: &syn::Generics,
+) -> syn::Result<Partitioned<'a>> {
+    let mut fields: Vec<Field> = named
+        .iter()
+        .filter(|f| !is_skipped(f) && !is_sequence(f) && !is_unknown(f) && !is_flatten(f))
+        .map(field)
+        .collect::<syn::Result<Vec<_>>>()?;
+    for field in fields.iter_mut().filter(|field| field.heading.is_none()) {
+        field.heading.clone_from(next_help_heading);
+    }
+    let skipped: Vec<&Ident> = named
+        .iter()
+        .filter(|f| is_skipped(f) && !is_sequence(f) && !is_unknown(f) && !is_flatten(f))
+        .filter_map(|f| f.ident.as_ref())
+        .collect();
+    // `#[arg(sequence)] items: Vec<T>`: occurrences of `T`'s flags and
+    // positional, in order.
+    let sequences: Vec<&syn::Field> = named.iter().filter(|f| is_sequence(f)).collect();
+    if let Some(extra) = sequences.get(1) {
+        return Err(syn::Error::new(
+            extra.span(),
+            "a struct has at most one `sequence` field",
+        ));
+    }
+    // `#[arg(sequence, unknown)]`: unknown flags join the sequence, through
+    // the enum's `#[arg(unknown)]` variant.
+    let sequence_unknown = sequences.first().is_some_and(|f| has_flag(f, "unknown"));
+    let sequence = vec_field(
+        sequences.first().copied(),
+        "a `sequence` field is a `Vec<T>` of an `Occurrence` enum",
+    )?;
+    // `#[arg(unknown)] unknown: Vec<T>`: flag-like words naming no flag.
+    let unknowns: Vec<&syn::Field> = named.iter().filter(|f| is_unknown(f)).collect();
+    if let Some(extra) = unknowns.get(1) {
+        return Err(syn::Error::new(
+            extra.span(),
+            "a struct has at most one `unknown` field",
+        ));
+    }
+    let unknown = vec_field(
+        unknowns.first().copied(),
+        "an `unknown` field is a `Vec<T>`",
+    )?;
+    // `#[arg(flatten)] common: T`: `T`'s flags, parsed as if declared here.
+    let flattens: Vec<(Ident, Type)> = named
+        .iter()
+        .filter(|f| is_flatten(f))
+        .map(|f| (f.ident.clone().expect("named field"), f.ty.clone()))
+        .collect();
+    if !flattens.is_empty() && !generics.params.is_empty() {
+        return Err(syn::Error::new(
+            generics.span(),
+            "`flatten` in a generic struct is not supported yet",
+        ));
+    }
+    check_duplicates(&fields)?;
+    Ok(Partitioned {
+        fields,
+        skipped,
+        sequence,
+        sequence_unknown,
+        unknown,
+        flattens,
+    })
+}
+
 fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
     let Data::Struct(data) = &input.data else {
         return Err(syn::Error::new(
@@ -4196,62 +4277,15 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
         plus_options,
         multicall,
     } = struct_options(input)?;
-    let mut fields = named
-        .iter()
-        .filter(|f| !is_skipped(f) && !is_sequence(f) && !is_unknown(f) && !is_flatten(f))
-        .map(field)
-        .collect::<syn::Result<Vec<_>>>()?;
-    for field in fields.iter_mut().filter(|field| field.heading.is_none()) {
-        field.heading.clone_from(&next_help_heading);
-    }
-    let fields = fields;
-    let skipped: Vec<&Ident> = named
-        .iter()
-        .filter(|f| is_skipped(f) && !is_sequence(f) && !is_unknown(f) && !is_flatten(f))
-        .filter_map(|f| f.ident.as_ref())
-        .collect();
-    // `#[arg(sequence)] items: Vec<T>`: occurrences of `T`'s flags and
-    // positional, in order.
-    let sequences: Vec<&syn::Field> = named.iter().filter(|f| is_sequence(f)).collect();
-    if let Some(extra) = sequences.get(1) {
-        return Err(syn::Error::new(
-            extra.span(),
-            "a struct has at most one `sequence` field",
-        ));
-    }
-    // `#[arg(sequence, unknown)]`: unknown flags join the sequence, through
-    // the enum's `#[arg(unknown)]` variant.
-    let sequence_unknown = sequences.first().is_some_and(|f| has_flag(f, "unknown"));
-    let sequence = vec_field(
-        sequences.first().copied(),
-        "a `sequence` field is a `Vec<T>` of an `Occurrence` enum",
-    )?;
+    let Partitioned {
+        fields,
+        skipped,
+        sequence,
+        sequence_unknown,
+        unknown,
+        flattens,
+    } = partition_fields(named, &next_help_heading, &input.generics)?;
     let sequence_ty = sequence.as_ref().map(|(_, ty)| ty);
-    // `#[arg(unknown)] unknown: Vec<T>`: flag-like words naming no flag.
-    let unknowns: Vec<&syn::Field> = named.iter().filter(|f| is_unknown(f)).collect();
-    if let Some(extra) = unknowns.get(1) {
-        return Err(syn::Error::new(
-            extra.span(),
-            "a struct has at most one `unknown` field",
-        ));
-    }
-    let unknown = vec_field(
-        unknowns.first().copied(),
-        "an `unknown` field is a `Vec<T>`",
-    )?;
-    // `#[arg(flatten)] common: T`: `T`'s flags, parsed as if declared here.
-    let flattens: Vec<(Ident, Type)> = named
-        .iter()
-        .filter(|f| is_flatten(f))
-        .map(|f| (f.ident.clone().expect("named field"), f.ty.clone()))
-        .collect();
-    if !flattens.is_empty() && !input.generics.params.is_empty() {
-        return Err(syn::Error::new(
-            input.generics.span(),
-            "`flatten` in a generic struct is not supported yet",
-        ));
-    }
-    check_duplicates(&fields)?;
     // A `double_dash = "required"` positional is outside the ordinary sequence:
     // every word after `--` goes to it, and no word before.
     let positionals: Vec<&Field> = fields
