@@ -8,6 +8,12 @@ struct NoSuchFlag {
 }
 
 #[derive(Args)]
+struct GlobalNotASpelling {
+    #[arg(long, conflicts(global("quiet")))]
+    verbose: bool,
+}
+
+#[derive(Args)]
 struct TheNegation {
     #[arg(long, negate)]
     cache: bool,

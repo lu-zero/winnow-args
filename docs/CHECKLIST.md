@@ -235,8 +235,12 @@ Legend: `[x]` done, covered by a test · `[~]` partly · `[ ]` not yet.
 - [x] `env_fallback`, `deprecated_env`
 - [ ] A group as an enum (usage's `ArgGroup`)
 - [x] `validate` expressions: a function or closure, written inline
-- [ ] Selectors naming an ancestor's global flag: ours resolve at compile
-      time, within the struct; usage resolves them at runtime
+- [x] Selectors naming an ancestor's global flag: `global("--long")` /
+      `global("-s")` in `conflicts`/`requires` resolves at runtime against the
+      ancestors' `global` flags, own or of a flattened struct, given on the
+      command line, from `env`, or satisfied by a default; a root parses with
+      no ancestors, so there it is a runtime error. Any other selector that
+      names nothing stays a compile error
 - [x] Relations on positionals within one struct: a positional can name a
       conflict or a requirement
 - [x] Relations across `flatten`: `conflicts` and `requires` on the parent
