@@ -4,6 +4,14 @@ What changed in each release of `winnow-args`, `winnow-args-derive`,
 `winnow-args-spec`, `winnow-args-man` and `winnow-args-markdown`, which are
 released together. Versions follow [semver](https://semver.org).
 
+## Unreleased
+
+- **Fixed**: a flag with `override_self = "first"` that is given again after an
+  `overrides` winner displaced it keeps the re-given value, instead of losing
+  it: a required flag is no longer reported missing, and a flattened flag no
+  longer ends up with no value. `override_self = "error"` still reports the
+  re-given flag as a repeat.
+
 ## 0.6.5 (2026-11-24)
 
 - **Fixed**: a closure written as `validate` on a subcommand variant with

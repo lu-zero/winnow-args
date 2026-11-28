@@ -4463,13 +4463,15 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                 #state.set_given();
                 #stored
             },
-            // Read and checked as any occurrence, then put back.
+            // Read and checked as any occurrence, then put back — unless an
+            // `overrides` winner displaced it, which cleared the value: the
+            // re-given occurrence then stands.
             OverrideSelf::First => quote! {
                 let __given = #state.given();
                 #state.set_given();
                 let __first = ::core::mem::take(&mut #ident);
                 #stored
-                if __given {
+                if __given && !#state.displaced() {
                     #ident = __first;
                 }
             },

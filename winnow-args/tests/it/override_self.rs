@@ -225,3 +225,48 @@ fn a_flattened_struct_has_its_own_setting() {
     let error = parse::<Outer>(&["--mine", "a", "--mine", "b"]).unwrap_err();
     assert_eq!(error.kind(), ErrorKind::RepeatedFlag);
 }
+
+#[test]
+fn a_flag_re_given_after_an_override_displaces_keeps_its_value() {
+    #[derive(Args, Debug, PartialEq)]
+    struct War {
+        #[arg(long, overrides = "--b")]
+        a: Option<u32>,
+        #[arg(long, override_self = "first")]
+        b: u32,
+    }
+    // `a` displaces `b`, then `b` given again stands: the required field is
+    // not reported missing, and the value is the re-given one.
+    let w = parse::<War>(&["--b=1", "--a=2", "--b=3"]).unwrap();
+    assert_eq!((w.a, w.b), (None, 3));
+    // Without the re-give, the displaced flag stays out: `first` keeps the
+    // first of its own occurrences.
+    let w = parse::<War>(&["--a=2", "--b=1", "--b=3"]).unwrap();
+    assert_eq!((w.a, w.b), (None, 1));
+
+    #[derive(Args, Debug, PartialEq)]
+    struct Flat {
+        #[arg(long, overrides = "--json", override_self = "first")]
+        yaml: Option<u32>,
+        #[arg(long, overrides = "--yaml")]
+        json: Option<u32>,
+    }
+    #[derive(Args, Debug, PartialEq)]
+    struct Root {
+        #[arg(flatten)]
+        flat: Flat,
+    }
+    let r = parse::<Root>(&["--yaml=1", "--json=2", "--yaml=3"]).unwrap();
+    assert_eq!((r.flat.yaml, r.flat.json), (Some(3), None));
+
+    // A repeat is a repeat, even across a displacement: `error` still fires.
+    #[derive(Args, Debug, PartialEq)]
+    struct Strict {
+        #[arg(long, overrides = "--b", override_self = "error")]
+        a: Option<u32>,
+        #[arg(long)]
+        b: Option<u32>,
+    }
+    let error = parse::<Strict>(&["--a=1", "--b=2", "--a=3"]).unwrap_err();
+    assert_eq!(error.kind(), ErrorKind::RepeatedFlag);
+}
