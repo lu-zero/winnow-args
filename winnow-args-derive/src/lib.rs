@@ -3913,8 +3913,8 @@ impl Field {
         }
         let has = self.has();
         let not_displaced = displaced.then(|| {
-            let displaced = displaced_flag(&self.ident);
-            quote!(&& !#displaced)
+            let state = state_flag(&self.ident);
+            quote!(&& !#state.displaced())
         });
         quote!(!#has #not_displaced)
     }
@@ -4423,13 +4423,23 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
             (slot(&f.ident), ty, init)
         })
         .collect();
-    // Whether a flag was given, for the fields that act on a second one: the
-    // value cannot say (`--x=false`, a bare `--x=`-only flag, a `--no-x`).
+    // The occurrence state of a flag the fields act on: given, for a second
+    // occurrence (`--x=false`, a bare `--x=`-only flag, a `--no-x` cannot say),
+    // and displaced, for an `overrides` winner.
     slot_parts.extend(
         fields
             .iter()
-            .filter(|f| remembers(f, override_self, args_conflicts_with_subcommands))
-            .map(|f| (seen_flag(&f.ident), quote!(bool), quote!(false))),
+            .filter(|f| {
+                remembers(f, override_self, args_conflicts_with_subcommands)
+                    || rules.is_displaced(&fields, f)
+            })
+            .map(|f| {
+                (
+                    state_flag(&f.ident),
+                    quote!(::winnow_args::__private::FlagState),
+                    quote!(::winnow_args::__private::FlagState::NOT_GIVEN),
+                )
+            }),
     );
     let slots = slot_parts
         .iter()
@@ -4438,25 +4448,25 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
     // `stored`, a flag occurrence, as its field's `override_self` has it.
     let guard = |f: &Field, stored: TokenStream2| {
         let ident = slot(&f.ident);
-        let seen = seen_flag(&f.ident);
+        let state = state_flag(&f.ident);
         match repeat_of(f, override_self) {
             OverrideSelf::Last if remembers(f, override_self, args_conflicts_with_subcommands) => {
-                quote!(#seen = true; #stored)
+                quote!(#state.set_given(); #stored)
             }
             OverrideSelf::Last => stored,
             OverrideSelf::Error => quote! {
-                if #seen {
+                if #state.given() {
                     return ::core::result::Result::Err(
                         __wa::Error::repeated(__arg.offset(), __arg.spelling()),
                     );
                 }
-                #seen = true;
+                #state.set_given();
                 #stored
             },
             // Read and checked as any occurrence, then put back.
             OverrideSelf::First => quote! {
-                let __given = #seen;
-                #seen = true;
+                let __given = #state.given();
+                #state.set_given();
                 let __first = ::core::mem::take(&mut #ident);
                 #stored
                 if __given {
@@ -4992,8 +5002,8 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                 .filter(|f| matches!(f.role, Role::Flag { .. } | Role::Positional { .. }))
                 .map(|f| {
                     let given = if remembers(f, override_self, args_conflicts_with_subcommands) {
-                        let seen = seen_flag(&f.ident);
-                        quote!(#seen)
+                        let state = state_flag(&f.ident);
+                        quote!(#state.given())
                     } else {
                         f.has()
                     };
@@ -5689,7 +5699,7 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
         }
         None => (quote!(&[]), false, quote!(false)),
     };
-    let displaced = rules.displaced_slots(&fields);
+
     let env_fallbacks: Vec<TokenStream2> = fields
         .iter()
         .map(|f| f.fallback(true, rules.is_displaced(&fields, f)))
@@ -5767,11 +5777,6 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
     let flatten_impl = flattenable.then(|| {
         let vis = &input.vis;
         let slots_name = format_ident!("__{}WinnowArgsSlots", name);
-        let displaced_idents: Vec<Ident> = fields
-            .iter()
-            .filter(|f| rules.is_displaced(&fields, f))
-            .map(|f| displaced_flag(&f.ident))
-            .collect();
         let nested: Vec<(Ident, &Type)> = flattens
             .iter()
             .map(|(ident, ty)| (flat_slot(ident), ty))
@@ -5783,13 +5788,10 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
         let all: Vec<&Ident> = slot_parts
             .iter()
             .map(|(ident, _, _)| ident)
-            .chain(&displaced_idents)
             .chain(nested.iter().map(|(n, _)| n))
             .collect();
         let names: Vec<TokenStream2> = all.iter().map(|ident| quote!(#ident,)).collect();
         let mutable: Vec<TokenStream2> = all.iter().map(|ident| quote!(mut #ident,)).collect();
-        let displaced_decls = displaced_idents.iter().map(|d| quote!(#d: bool,));
-        let displaced_inits = displaced_idents.iter().map(|d| quote!(#d: false,));
         let nested_decls = nested
             .iter()
             .map(|(n, ty)| quote!(#n: <#ty as ::winnow_args::__private::Flatten>::Slots,));
@@ -5847,7 +5849,6 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
             #[allow(clippy::all, clippy::pedantic, clippy::nursery, clippy::restriction)]
             #vis struct #slots_name {
                 #(#decls)*
-                #(#displaced_decls)*
                 #(#nested_decls)*
             }
 
@@ -5856,7 +5857,6 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                 fn default() -> Self {
                     Self {
                         #(#inits)*
-                        #(#displaced_inits)*
                         #(#nested_inits)*
                     }
                 }
@@ -6233,7 +6233,6 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                 #sequence_slot
                 #unknown_slot
                 #(#flatten_slots)*
-                #(#displaced)*
                 #position
                 #filled_slot
                 #help_on_empty
@@ -6782,7 +6781,7 @@ fn flatten_supplied(
     let displaced_names: Vec<_> = fields
         .iter()
         .filter(|f| rules.is_displaced(fields, f))
-        .map(|f| displaced_flag(&f.ident))
+        .map(|f| state_flag(&f.ident))
         .collect();
     let checks = fields
         .iter()
@@ -6828,8 +6827,8 @@ fn flatten_supplied(
                 });
                 let env = quote!(::core::option::Option::<bool>::None #(#steps)* .unwrap_or(false));
                 if rules.is_displaced(fields, f) {
-                    let displaced = displaced_flag(&f.ident);
-                    quote!((#env && !#displaced))
+                    let state = state_flag(&f.ident);
+                    quote!((#env && !#state.displaced()))
                 } else {
                     env
                 }
@@ -7180,30 +7179,17 @@ impl Rules {
         !self.beats[index_of(fields, f).0].is_empty()
     }
 
-    /// `let mut __displaced_x = false;` for every field an `overrides` can unset.
-    fn displaced_slots(&self, fields: &[Field]) -> Vec<TokenStream2> {
-        fields
-            .iter()
-            .enumerate()
-            .filter(|(i, _)| !self.beats[*i].is_empty())
-            .map(|(_, f)| {
-                let displaced = displaced_flag(&f.ident);
-                quote!(let mut #displaced = false;)
-            })
-            .collect()
-    }
-
     /// After binding `f`: unset what it beats, and mark `f` as standing.
     fn displace(&self, fields: &[Field], f: &Field) -> TokenStream2 {
         let i = index_of(fields, f);
         if self.beats[i.0].is_empty() {
             return quote!();
         }
-        let standing = displaced_flag(&f.ident);
+        let standing = state_flag(&f.ident);
         let clears = self.beats[i.0].iter().map(|&j| {
             let other = &fields[j.0];
             let slot = slot(&other.ident);
-            let displaced = displaced_flag(&other.ident);
+            let state = state_flag(&other.ident);
             let clear = match &other.kind {
                 _ if other.keywords => quote!(#slot.clear();),
                 Kind::Switch if other.negate.is_some() => {
@@ -7216,9 +7202,9 @@ impl Rules {
                 }
                 Kind::Many(_) => other.clear(),
             };
-            quote!(#clear #displaced = true;)
+            quote!(#clear #state.displace();)
         });
-        quote!(#standing = false; #(#clears)*)
+        quote!(#standing.clear_displaced(); #(#clears)*)
     }
 
     /// Conflicts and at-most-one groups, judged on what was supplied.
@@ -7395,8 +7381,8 @@ impl Rules {
         // A flag another one overrode was given its answer: it is not missing.
         let displaced = |f: &Field| {
             self.is_displaced(fields, f).then(|| {
-                let flag = displaced_flag(&f.ident);
-                quote!(&& !#flag)
+                let state = state_flag(&f.ident);
+                quote!(&& !#state.displaced())
             })
         };
         // Every one left without a value is reported together, a field of a
@@ -7782,12 +7768,8 @@ fn subcommand_type(f: &Field) -> &Type {
     }
 }
 
-fn seen_flag(ident: &Ident) -> Ident {
-    format_ident!("__seen_{}", ident)
-}
-
-fn displaced_flag(ident: &Ident) -> Ident {
-    format_ident!("__displaced_{}", ident)
+fn state_flag(ident: &Ident) -> Ident {
+    format_ident!("__state_{}", ident)
 }
 
 fn index_of(fields: &[Field], f: &Field) -> FieldId {

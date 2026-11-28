@@ -857,6 +857,50 @@ pub mod __private {
         false
     }
 
+    /// A flag's occurrence state in a derived parser: given on the command
+    /// line or in `env`, and displaced when an `overrides` winner cleared it.
+    /// Both in one byte, so a flag tracked for the two keeps one local.
+    #[repr(transparent)]
+    #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+    pub struct FlagState(u8);
+
+    impl FlagState {
+        /// Neither given nor displaced.
+        pub const NOT_GIVEN: Self = Self(0);
+        const GIVEN: u8 = 1;
+        const DISPLACED: u8 = 2;
+
+        /// Whether the flag was given.
+        #[inline]
+        pub fn given(self) -> bool {
+            self.0 & Self::GIVEN != 0
+        }
+
+        /// Record that the flag was given.
+        #[inline]
+        pub fn set_given(&mut self) {
+            self.0 |= Self::GIVEN;
+        }
+
+        /// Whether an `overrides` winner displaced the flag.
+        #[inline]
+        pub fn displaced(self) -> bool {
+            self.0 & Self::DISPLACED != 0
+        }
+
+        /// Record that the flag was displaced.
+        #[inline]
+        pub fn displace(&mut self) {
+            self.0 |= Self::DISPLACED;
+        }
+
+        /// Record that the flag stands again: not displaced.
+        #[inline]
+        pub fn clear_displaced(&mut self) {
+            self.0 &= !Self::DISPLACED;
+        }
+    }
+
     /// What a flattened flag holds, for a relation declared by its parent.
     #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
     pub struct Supplied {
