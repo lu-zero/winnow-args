@@ -6835,48 +6835,57 @@ fn flatten_supplied(
     }
 }
 
+/// A field's place in the struct's `fields`, so a rule's field index cannot
+/// be read as a group's.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+struct FieldId(usize);
+
+/// A group's place in the struct's `groups`.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct GroupId(usize);
+
 #[derive(Clone)]
 enum Need {
-    Field(usize),
-    Group(usize),
+    Field(FieldId),
+    Group(GroupId),
     Flattened(Cross),
 }
 
 /// A field given, or given this value.
-type Condition = (usize, Option<String>);
+type Condition = (FieldId, Option<String>);
 
-/// The relations between fields, resolved to field indices.
+/// The relations between fields, resolved to field and group ids.
 struct Rules {
     /// Pairs `(a, b)` that may not both be supplied, each unordered pair once,
     /// with the message `a` gives in place of the default one.
-    conflicts: Vec<(usize, usize, Option<String>)>,
+    conflicts: Vec<(FieldId, FieldId, Option<String>)>,
     /// For each field, the fields it displaces when bound (symmetric).
-    beats: Vec<Vec<usize>>,
+    beats: Vec<Vec<FieldId>>,
     /// `(field, what it needs, message)`: `field` supplied needs that to have a value.
-    requires: Vec<(usize, Need, Option<String>)>,
+    requires: Vec<(FieldId, Need, Option<String>)>,
     /// `(field, flattened flag, message)`: `field` conflicts with that flag.
-    cross_conflicts: Vec<(usize, Cross, Option<String>)>,
+    cross_conflicts: Vec<(FieldId, Cross, Option<String>)>,
     /// `(field, others)`: `field` needs a value unless one of `others` has one.
-    required_unless: Vec<(usize, Vec<usize>)>,
+    required_unless: Vec<(FieldId, Vec<FieldId>)>,
     /// `(field, others)`: `field` needs a value unless every one of `others` has one.
-    required_unless_all: Vec<(usize, Vec<usize>)>,
+    required_unless_all: Vec<(FieldId, Vec<FieldId>)>,
     /// `(field, other, the value `other` must have)`: `field` needs a value when it holds.
-    required_ifs: Vec<(usize, usize, Option<String>)>,
+    required_ifs: Vec<(FieldId, FieldId, Option<String>)>,
     /// `(field, conditions)`: `field` needs a value when every `(other, value)` holds.
-    required_if_all: Vec<(usize, Vec<Condition>)>,
+    required_if_all: Vec<(FieldId, Vec<Condition>)>,
     /// `(field, its value, target)`: `target` needs a value when `field` was given that one.
-    requires_ifs: Vec<(usize, String, usize)>,
+    requires_ifs: Vec<(FieldId, String, FieldId)>,
     /// Fields given only alone.
-    exclusives: Vec<usize>,
+    exclusives: Vec<FieldId>,
     /// Members of each struct-level group, in `groups` order.
-    members: Vec<Vec<usize>>,
+    members: Vec<Vec<FieldId>>,
     /// `(field, other, the value `other` must have, the field's default then)`.
-    default_ifs: Vec<(usize, usize, Option<String>, String)>,
+    default_ifs: Vec<(FieldId, FieldId, Option<String>, String)>,
 }
 
 impl Rules {
     fn new(fields: &[Field], groups: &[Group], flattens: &[(Ident, Type)]) -> syn::Result<Self> {
-        let resolve = |from: &Field, selector: &str| -> syn::Result<usize> {
+        let resolve = |from: &Field, selector: &str| -> syn::Result<FieldId> {
             fields
                 .iter()
                 .position(
@@ -6894,6 +6903,7 @@ impl Rules {
                         }
                     },
                 )
+                .map(FieldId)
                 .ok_or_else(|| {
                     // A rule is about a flag having a value, whichever way it was spelled.
                     let negated = selector
@@ -6938,11 +6948,13 @@ impl Rules {
             default_ifs: Vec::new(),
         };
         for (i, f) in fields.iter().enumerate() {
+            let i = FieldId(i);
             for (selector, message) in &f.conflicts {
                 match resolve(f, selector) {
                     Ok(j) => {
-                        let same =
-                            |&(a, b, _): &(usize, usize, _)| (a, b) == (i, j) || (a, b) == (j, i);
+                        let same = |&(a, b, _): &(FieldId, FieldId, _)| {
+                            (a, b) == (i, j) || (a, b) == (j, i)
+                        };
                         match rules.conflicts.iter_mut().find(|pair| same(pair)) {
                             Some(pair) if message.is_some() && pair.2.is_none() => {
                                 *pair = (i, j, message.clone());
@@ -6964,18 +6976,18 @@ impl Rules {
             }
             for selector in &f.overrides {
                 let j = resolve(f, selector)?;
-                if !rules.beats[i].contains(&j) {
-                    rules.beats[i].push(j);
+                if !rules.beats[i.0].contains(&j) {
+                    rules.beats[i.0].push(j);
                 }
-                if !rules.beats[j].contains(&i) {
-                    rules.beats[j].push(i);
+                if !rules.beats[j.0].contains(&i) {
+                    rules.beats[j.0].push(i);
                 }
             }
             for (selector, message) in &f.requires {
                 let need = match resolve(f, selector) {
                     Ok(j) => Need::Field(j),
                     Err(error) => match groups.iter().position(|g| &g.name == selector) {
-                        Some(g) => Need::Group(g),
+                        Some(g) => Need::Group(GroupId(g)),
                         None if !selector.starts_with('-') => {
                             return Err(syn::Error::new(
                                 f.ident.span(),
@@ -7007,10 +7019,10 @@ impl Rules {
             };
             let condition = |selector: &str, equals: &Option<String>, instead: &str| {
                 let other = other_than_self(selector)?;
-                let comparable = match &fields[other].kind {
+                let comparable = match &fields[other.0].kind {
                     Kind::Count(_) => false,
                     Kind::Switch => equals.as_deref().is_none_or(is_bool_word),
-                    _ => !fields[other].keywords,
+                    _ => !fields[other.0].keywords,
                 };
                 if equals.is_some() && !comparable {
                     return Err(syn::Error::new(
@@ -7097,10 +7109,10 @@ impl Rules {
                 continue;
             };
             let g = *g;
-            if rules.members[g].is_empty() {
+            if rules.members[g.0].is_empty() {
                 return Err(syn::Error::new(
-                    fields[*i].ident.span(),
-                    format!("group `{}` has no member", groups[g].name),
+                    fields[i.0].ident.span(),
+                    format!("group `{}` has no member", groups[g.0].name),
                 ));
             }
         }
@@ -7119,7 +7131,7 @@ impl Rules {
 
     /// Whether an `overrides` can unset `f`, so its fallbacks must check.
     fn is_displaced(&self, fields: &[Field], f: &Field) -> bool {
-        !self.beats[index_of(fields, f)].is_empty()
+        !self.beats[index_of(fields, f).0].is_empty()
     }
 
     /// `let mut __displaced_x = false;` for every field an `overrides` can unset.
@@ -7138,12 +7150,12 @@ impl Rules {
     /// After binding `f`: unset what it beats, and mark `f` as standing.
     fn displace(&self, fields: &[Field], f: &Field) -> TokenStream2 {
         let i = index_of(fields, f);
-        if self.beats[i].is_empty() {
+        if self.beats[i.0].is_empty() {
             return quote!();
         }
         let standing = displaced_flag(&f.ident);
-        let clears = self.beats[i].iter().map(|&j| {
-            let other = &fields[j];
+        let clears = self.beats[i.0].iter().map(|&j| {
+            let other = &fields[j.0];
             let slot = slot(&other.ident);
             let displaced = displaced_flag(&other.ident);
             let clear = match &other.kind {
@@ -7171,7 +7183,7 @@ impl Rules {
         flattens: &[(Ident, Type)],
     ) -> TokenStream2 {
         let pairs = self.conflicts.iter().map(|(a, b, message)| {
-            let (fa, fb) = (&fields[*a], &fields[*b]);
+            let (fa, fb) = (&fields[a.0], &fields[b.0]);
             let (has_a, has_b) = (fa.has(), fb.has());
             let (name_a, name_b) = (fa.display(), fb.display());
             let error = worded(
@@ -7186,8 +7198,8 @@ impl Rules {
         });
         let at_most_one = groups.iter().zip(&self.members).filter(|(g, _)| !g.multiple).map(|(g, members)| {
             let checks = members.iter().map(|&m| {
-                let has = fields[m].has();
-                let name = fields[m].display();
+                let has = fields[m.0].has();
+                let name = fields[m.0].display();
                 let error = worded(
                     quote!(__wa::Error::conflict(__input.offset(), __first, #name)),
                     g.message.as_deref(),
@@ -7207,7 +7219,7 @@ impl Rules {
             }}
         });
         let cross = self.cross_conflicts.iter().map(|(i, selector, message)| {
-            let f = &fields[*i];
+            let f = &fields[i.0];
             let has = f.has();
             let name = f.display();
             let (long, short) = cross_tokens(selector);
@@ -7235,28 +7247,28 @@ impl Rules {
         // other requirements.
         for (n, (_, other, equals)) in self.required_ifs.iter().enumerate() {
             let holds = format_ident!("__required_if_{n}");
-            let condition = condition(&fields[*other], equals.as_deref());
+            let condition = condition(&fields[other.0], equals.as_deref());
             conditions.push(quote!(let #holds = #condition;));
         }
         for (n, (_, all)) in self.required_if_all.iter().enumerate() {
             let holds = format_ident!("__required_if_all_{n}");
             let each = all
                 .iter()
-                .map(|(other, equals)| condition(&fields[*other], equals.as_deref()));
+                .map(|(other, equals)| condition(&fields[other.0], equals.as_deref()));
             conditions.push(quote!(let #holds = #(#each)&&*;));
         }
         for (n, (field, equals, _)) in self.requires_ifs.iter().enumerate() {
             let holds = format_ident!("__requires_if_{n}");
-            let condition = condition(&fields[*field], Some(equals));
+            let condition = condition(&fields[field.0], Some(equals));
             conditions.push(quote!(let #holds = #condition;));
         }
         // An `exclusive` field given with any other, before defaults fill them.
         for &i in &self.exclusives {
-            let (has, name) = (fields[i].has(), fields[i].display());
+            let (has, name) = (fields[i.0].has(), fields[i.0].display());
             let others = fields
                 .iter()
                 .enumerate()
-                .filter(|&(j, _)| j != i)
+                .filter(|&(j, _)| FieldId(j) != i)
                 .map(|(_, other)| {
                     let (other_has, other_name) = (other.has(), other.display());
                     quote! {
@@ -7270,9 +7282,9 @@ impl Rules {
             conditions.push(quote!(if #has { #(#others)* }));
         }
         for (n, (field, other, equals, value)) in self.default_ifs.iter().enumerate() {
-            let f = &fields[*field];
+            let f = &fields[field.0];
             let holds = format_ident!("__default_if_{n}");
-            let condition = condition(&fields[*other], equals.as_deref());
+            let condition = condition(&fields[other.0], equals.as_deref());
             conditions.push(quote!(let #holds = #condition;));
             let unset = f.unset(self.is_displaced(fields, f));
             let slot = slot(&f.ident);
@@ -7302,8 +7314,8 @@ impl Rules {
                 return None;
             }
             seen.push(i);
-            let supplied = format_ident!("__supplied_{}", fields[i].ident);
-            let has = fields[i].has();
+            let supplied = format_ident!("__supplied_{}", fields[i.0].ident);
+            let has = fields[i.0].has();
             Some(quote!(let #supplied = #has;))
         });
         quote!(#(#snapshots)*)
@@ -7343,11 +7355,11 @@ impl Rules {
         };
         // Every one left without a value is reported together, a field of a
         // type that is not an `Option` included: building it would fail.
-        let conditional = |i: usize| {
+        let conditional = |i: FieldId| {
             let mut unless = self.required_unless.iter().chain(&self.required_unless_all);
             unless.any(|(j, _)| *j == i)
         };
-        let built = |i: usize, f: &Field| {
+        let built = |i: FieldId, f: &Field| {
             matches!(f.kind, Kind::Required(_))
                 && !f.keywords
                 && !matches!(f.role, Role::Subcommand)
@@ -7356,16 +7368,16 @@ impl Rules {
         let plain = fields
             .iter()
             .enumerate()
-            .filter(|&(i, f)| f.required || built(i, f));
+            .filter(|&(i, f)| f.required || built(FieldId(i), f));
         let plain = plain.map(|(_, f)| {
             let (has, displaced) = (f.has(), displaced(f));
             let error = missing(f);
             quote!(if !#has #displaced { __wa::missing(&mut __missing, #error); })
         });
         let unless = self.required_unless.iter().map(|(i, others)| {
-            let (has, displaced) = (fields[*i].has(), displaced(&fields[*i]));
-            let others = others.iter().map(|&j| fields[j].has());
-            let error = missing(&fields[*i]);
+            let (has, displaced) = (fields[i.0].has(), displaced(&fields[i.0]));
+            let others = others.iter().map(|&j| fields[j.0].has());
+            let error = missing(&fields[i.0]);
             quote! {
                 if !#has #displaced #(&& !#others)* {
                     __wa::missing(&mut __missing, #error);
@@ -7378,8 +7390,8 @@ impl Rules {
             .filter(|(g, _)| g.required)
             .map(|(g, members)| {
                 let name = &g.name;
-                let has = members.iter().map(|&m| fields[m].has());
-                let names = members.iter().map(|&m| fields[m].display());
+                let has = members.iter().map(|&m| fields[m.0].has());
+                let names = members.iter().map(|&m| fields[m.0].display());
                 let error = worded(
                     quote!(__wa::Error::missing_one_of(__input.offset(), #name, &[#(#names),*])),
                     g.message.as_deref(),
@@ -7391,16 +7403,16 @@ impl Rules {
                 }
             });
         let requires = self.requires.iter().map(|(i, need, message)| {
-            let supplied = format_ident!("__supplied_{}", fields[*i].ident);
-            let by = fields[*i].display();
+            let supplied = format_ident!("__supplied_{}", fields[i.0].ident);
+            let by = fields[i.0].display();
             match need {
                 Need::Field(j) => {
-                    let target = fields[*j].display();
+                    let target = fields[j.0].display();
                     let error = worded(
                         quote!(__wa::Error::required_by(__input.offset(), #target, #by)),
                         message.as_deref(),
                     );
-                    let satisfied = fields[*j].has();
+                    let satisfied = fields[j.0].has();
                     quote! {
                         if #supplied && !(#satisfied) {
                             return ::core::result::Result::Err(#error);
@@ -7408,10 +7420,10 @@ impl Rules {
                     }
                 }
                 Need::Group(g) => {
-                    let members = &self.members[*g];
-                    let has = members.iter().map(|&m| fields[m].has());
-                    let names = members.iter().map(|&m| fields[m].display());
-                    let group = &groups[*g].name;
+                    let members = &self.members[g.0];
+                    let has = members.iter().map(|&m| fields[m.0].has());
+                    let names = members.iter().map(|&m| fields[m.0].display());
+                    let group = &groups[g.0].name;
                     let error = worded(
                         quote!(__wa::Error::one_of_required_by(
                             __input.offset(),
@@ -7445,9 +7457,9 @@ impl Rules {
             }
         });
         let unless_all = self.required_unless_all.iter().map(|(i, others)| {
-            let (has, displaced) = (fields[*i].has(), displaced(&fields[*i]));
-            let others = others.iter().map(|&j| fields[j].has());
-            let error = missing(&fields[*i]);
+            let (has, displaced) = (fields[i.0].has(), displaced(&fields[i.0]));
+            let others = others.iter().map(|&j| fields[j.0].has());
+            let error = missing(&fields[i.0]);
             quote! {
                 if !#has #displaced && !(#(#others)&&*) {
                     __wa::missing(&mut __missing, #error);
@@ -7470,11 +7482,11 @@ impl Rules {
             .enumerate()
             .map(|(n, (i, j, equals))| {
                 let holds = format_ident!("__required_if_{n}");
-                let (has, displaced) = (fields[*i].has(), displaced(&fields[*i]));
-                let target = fields[*i].display();
+                let (has, displaced) = (fields[i.0].has(), displaced(&fields[i.0]));
+                let target = fields[i.0].display();
                 let by = match equals {
-                    Some(equals) => format!("{}={equals}", fields[*j].display()),
-                    None => fields[*j].display(),
+                    Some(equals) => format!("{}={equals}", fields[j.0].display()),
+                    None => fields[j.0].display(),
                 };
                 quote! {
                     if #holds && !#has #displaced {
@@ -7490,13 +7502,13 @@ impl Rules {
             .enumerate()
             .map(|(n, (i, all))| {
                 let holds = format_ident!("__required_if_all_{n}");
-                let (has, displaced) = (fields[*i].has(), displaced(&fields[*i]));
-                let target = fields[*i].display();
+                let (has, displaced) = (fields[i.0].has(), displaced(&fields[i.0]));
+                let target = fields[i.0].display();
                 let by: Vec<String> = all
                     .iter()
                     .map(|(j, equals)| match equals {
-                        Some(equals) => format!("{}={equals}", fields[*j].display()),
-                        None => fields[*j].display(),
+                        Some(equals) => format!("{}={equals}", fields[j.0].display()),
+                        None => fields[j.0].display(),
                     })
                     .collect();
                 let by = by.join(", ");
@@ -7514,9 +7526,9 @@ impl Rules {
             .enumerate()
             .map(|(n, (i, equals, j))| {
                 let holds = format_ident!("__requires_if_{n}");
-                let has = fields[*j].has();
-                let target = fields[*j].display();
-                let by = format!("{}={equals}", fields[*i].display());
+                let has = fields[j.0].has();
+                let target = fields[j.0].display();
+                let by = format!("{}={equals}", fields[i.0].display());
                 quote! {
                     if #holds && !#has {
                         return ::core::result::Result::Err(
@@ -7732,10 +7744,11 @@ fn displaced_flag(ident: &Ident) -> Ident {
     format_ident!("__displaced_{}", ident)
 }
 
-fn index_of(fields: &[Field], f: &Field) -> usize {
+fn index_of(fields: &[Field], f: &Field) -> FieldId {
     fields
         .iter()
         .position(|g| g.ident == f.ident)
+        .map(FieldId)
         .expect("a field of this struct")
 }
 
