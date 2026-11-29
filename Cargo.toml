@@ -40,7 +40,11 @@ proc-macro2 = "1"
 quote = "1"
 syn = { version = "2", features = ["full"] }
 
-[profile.release]
+# Debug info in a release build, for profiling: `cargo build --profile
+# release-debug`. Kept out of `release` so binaries built or installed from
+# this workspace stay stripped.
+[profile.release-debug]
+inherits = "release"
 debug = 1
 
 # One codegen unit and fat LTO: sizes and instruction counts that do not move
