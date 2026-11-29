@@ -12,7 +12,8 @@ released together. Versions follow [semver](https://semver.org).
   `Option<Mode>` or `Vec<Mode>`. Two different members given together
   conflict unless the field is a `Vec`, which keeps every occurrence in
   command-line order; a bare `Mode` must be given. Relations name the group
-  by its field, and help lists one row per member.
+  by its field, and help lists one row per member, as do the pages a
+  documentation build makes, after the other options.
 - **New**: `conflicts(global("--flag"))` and `requires(global("--flag"))` on
   a subcommand name a `global` flag of an ancestor (own or of a flattened
   struct) by `--long` or `-s`, checked after the parse against the ancestors'

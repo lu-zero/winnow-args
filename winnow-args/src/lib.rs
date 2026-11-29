@@ -675,6 +675,11 @@ pub trait ArgGroup: Sized + 'static {
     /// One help row per variant, spliced into the holding struct's page.
     const ITEMS: &'static [crate::help::Item];
 
+    /// The name the derive files this type under when the documentation is
+    /// built. Empty for an implementation written by hand.
+    #[doc(hidden)]
+    const SPEC: &'static str = "";
+
     /// Which member a long name selects, aliases included.
     fn member_by_long(name: &[u8]) -> Option<usize>;
 

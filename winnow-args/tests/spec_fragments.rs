@@ -11,7 +11,7 @@
 use std::net::IpAddr;
 use std::path::Path;
 
-use winnow_args::{Args, Subcommand, ValueEnum};
+use winnow_args::{ArgGroup, Args, Subcommand, ValueEnum};
 use winnow_args_spec::Catalog;
 
 /// Root.
@@ -28,6 +28,8 @@ struct SpecCli {
     /// say "hi"
     #[arg(positional)]
     names: Vec<String>,
+    #[arg(arg_group)]
+    mode: Option<SpecMode>,
     /// Verbose.
     #[arg(
         short,
@@ -42,6 +44,16 @@ struct SpecCli {
     plain: SpecPlain,
     #[arg(subcommand)]
     command: SpecCommand,
+}
+
+/// A mode held as one enum: its members go where the field stands.
+#[derive(ArgGroup)]
+enum SpecMode {
+    /// Go fast.
+    Fast,
+    /// Go slow, at a when.
+    #[arg(short = 's', long = "slow", value_name = "WHEN")]
+    Slow(SpecWhen),
 }
 
 /// Flags with no rules of their own.
@@ -446,7 +458,10 @@ fn emitted_fragments_stitch() {
         .iter()
         .map(|item| item.value_name.as_deref().or(item.long.as_deref()).unwrap())
         .collect();
-    assert_eq!(labels, ["NAMES", "verbose", "quiet"]);
+    // The group's members go after the own and flattened items, as in `--help`.
+    assert_eq!(labels, ["NAMES", "verbose", "quiet", "fast", "WHEN"]);
+    assert_eq!(command.items[4].short, Some('s'));
+    assert_eq!(command.items[4].choices, ["auto", "always"]);
     assert!(command.items[1].global);
     assert!(command.long_only);
     assert!(command.subcommand_required);
