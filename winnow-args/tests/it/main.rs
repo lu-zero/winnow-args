@@ -24,6 +24,7 @@ mod fallbacks;
 mod flags;
 mod flatten;
 mod globals;
+mod group_enum;
 #[cfg(feature = "help-text")]
 mod help;
 #[cfg(feature = "help-text")]

@@ -1,0 +1,59 @@
+error: `ArgGroup` can only be derived for enums
+ --> tests/ui/group_enum.rs:5:1
+  |
+5 | struct NotAnEnum {
+  | ^^^^^^
+
+error: an `ArgGroup` variant is a switch or holds one value, `Output(PathBuf)`
+  --> tests/ui/group_enum.rs:11:5
+   |
+11 |     A { x: bool },
+   |     ^
+
+error: an `ArgGroup` variant is a switch or holds one value, `Output(PathBuf)`
+  --> tests/ui/group_enum.rs:16:5
+   |
+16 |     A(u32, u32),
+   |     ^
+
+error: `ArgGroup` cannot be derived for a generic enum
+  --> tests/ui/group_enum.rs:20:13
+   |
+20 | enum Generic<T> {
+   |             ^
+
+error: `--same` is already used by `A`
+  --> tests/ui/group_enum.rs:29:5
+   |
+29 |     B,
+   |     ^
+
+error: an `ArgGroup` enum has at least one variant
+  --> tests/ui/group_enum.rs:33:1
+   |
+33 | enum Empty {}
+   | ^^^^
+
+error: an `arg_group` field holds the enum, `Option<enum>` or `Vec<enum>`
+  --> tests/ui/group_enum.rs:37:5
+   |
+37 |     #[arg(arg_group)]
+   |     ^
+
+error: `arg_group` is alone on its field: the enum's variants are the flags, and what they say goes on them
+  --> tests/ui/group_enum.rs:43:5
+   |
+43 |     #[arg(arg_group, positional)]
+   |     ^
+
+error: `arg_group` is alone on its field: the enum's variants are the flags, and what they say goes on them
+  --> tests/ui/group_enum.rs:54:5
+   |
+54 |     #[arg(arg_group, long = "format", help = "x")]
+   |     ^
+
+error: `arg_group` is alone on its field: the enum's variants are the flags, and what they say goes on them
+  --> tests/ui/group_enum.rs:60:5
+   |
+60 |     #[arg(arg_group, env = "WA_FORMAT")]
+   |     ^
