@@ -172,6 +172,46 @@ fn a_relation_can_name_the_group_by_its_field() {
     assert!(!a.pretty);
 }
 
+#[test]
+fn a_struct_with_an_arg_group_field_can_be_flattened() {
+    #[derive(Args, Debug)]
+    struct Common {
+        #[arg(arg_group)]
+        format: Option<Format>,
+        #[arg(long)]
+        verbose: bool,
+    }
+    #[derive(Args, Debug)]
+    struct Root {
+        #[arg(flatten)]
+        common: Common,
+        #[arg(long)]
+        dry: bool,
+    }
+    #[derive(Args, Debug)]
+    struct Outer {
+        #[arg(flatten)]
+        root: Root,
+    }
+    let r = parse::<Root>(&["--json", "--dry"]).unwrap();
+    assert_eq!(r.common.format, Some(Format::Json));
+    assert!(r.dry);
+    // The conflict is still detected through the flatten.
+    let e = err::<Root>(&["--json", "--yaml"]);
+    assert_eq!(e.kind(), ErrorKind::Conflict);
+    // And through two levels of flattening.
+    let r = parse::<Outer>(&["--yaml"]).unwrap();
+    assert_eq!(r.root.common.format, Some(Format::Yaml));
+    let e = err::<Outer>(&["-p", "--json"]);
+    assert_eq!(e.kind(), ErrorKind::Conflict);
+    // A value member reads its word through the flatten too.
+    let r = parse::<Root>(&["--out", "x"]).unwrap();
+    assert_eq!(r.common.format, Some(Format::Out(PathBuf::from("x"))));
+    // An unknown flag is still unknown.
+    let e = err::<Root>(&["--nope"]);
+    assert_eq!(e.kind(), ErrorKind::UnknownFlag);
+}
+
 #[cfg(feature = "help-text")]
 #[test]
 fn help_lists_one_row_per_member() {
