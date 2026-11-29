@@ -992,17 +992,12 @@ pub mod __private {
         }
     }
 
-    /// One variant of an [`ArgGroup`](crate::ArgGroup): the flag it names.
+    /// One variant of an [`ArgGroup`](crate::ArgGroup): whether its flag
+    /// takes a value, and the spelling errors name it by.
     #[derive(Debug, Clone, Copy)]
     pub struct GroupMember {
-        /// Every long name, the canonical one first.
-        pub longs: &'static [&'static str],
-        /// Every short letter.
-        pub shorts: &'static [char],
         /// Whether the flag takes a value (a tuple variant).
         pub takes_value: bool,
-        /// The value's placeholder in help.
-        pub value_name: Option<&'static str>,
         /// The spelling errors name it by: `--long`, else `-s`.
         pub display: &'static str,
     }

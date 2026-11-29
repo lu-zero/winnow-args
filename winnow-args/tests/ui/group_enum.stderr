@@ -1,3 +1,42 @@
+error[E0753]: expected outer doc comment
+  --> tests/ui/group_enum.rs:65:1
+   |
+65 | //! An `ArgGroup` enum with more than 128 variants: the seen-member bits are a u128.
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+66 | use winnow_args::ArgGroup;
+   | -------------------------- the inner doc comment doesn't annotate this `use` import
+   |
+help: to annotate the `use` import, change the doc comment from inner to outer style
+   |
+65 - //! An `ArgGroup` enum with more than 128 variants: the seen-member bits are a u128.
+65 + /// An `ArgGroup` enum with more than 128 variants: the seen-member bits are a u128.
+   |
+
+error[E0428]: the name `main` is defined multiple times
+   --> tests/ui/group_enum.rs:201:1
+    |
+ 63 | fn main() {}
+    | --------- previous definition of the value `main` here
+...
+201 | fn main() {}
+    | ^^^^^^^^^ `main` redefined here
+    |
+    = note: `main` must be defined only once in the value namespace of this module
+
+error[E0252]: the name `ArgGroup` is defined multiple times
+  --> tests/ui/group_enum.rs:66:5
+   |
+ 2 | use winnow_args::{ArgGroup, Args};
+   |                   ----------
+   |                   |
+   |                   previous import of the trait `ArgGroup` here
+   |                   help: remove unnecessary import
+...
+66 | use winnow_args::ArgGroup;
+   |     ^^^^^^^^^^^^^^^^^^^^^ `ArgGroup` reimported here
+   |
+   = note: `ArgGroup` must be defined only once in the type namespace of this module
+
 error: `ArgGroup` can only be derived for enums
  --> tests/ui/group_enum.rs:5:1
   |
@@ -57,3 +96,21 @@ error: `arg_group` is alone on its field: the enum's variants are the flags, and
    |
 60 |     #[arg(arg_group, env = "WA_FORMAT")]
    |     ^
+
+error: an `ArgGroup` enum has at most 128 variants: the seen-member bits are a u128
+  --> tests/ui/group_enum.rs:69:1
+   |
+69 | enum TooMany {
+   | ^^^^
+
+error: a member cannot name the help flag (`--help` or `-h`), which prints help: choose another spelling
+   --> tests/ui/group_enum.rs:206:5
+    |
+206 |     H,
+    |     ^
+
+error: a member cannot name the help flag (`--help` or `-h`), which prints help: choose another spelling
+   --> tests/ui/group_enum.rs:211:5
+    |
+211 |     Help,
+    |     ^^^^

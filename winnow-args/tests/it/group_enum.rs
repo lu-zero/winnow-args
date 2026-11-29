@@ -125,6 +125,8 @@ fn a_value_variant_takes_its_word_attached_or_detached() {
     let e = err::<WithLevel>(&["--num", "abc"]);
     assert_eq!(e.kind(), ErrorKind::InvalidValue, "{e}");
     assert!(e.to_string().contains("--num"), "{e}");
+    // The error points at the flag, not at the end of the input.
+    assert_eq!(e.offset(), 0, "{e}");
     assert_eq!(
         parse::<WithLevel>(&["--num", "3"]).unwrap().level,
         Some(Level::Num(3))
@@ -212,6 +214,38 @@ fn a_struct_with_an_arg_group_field_can_be_flattened() {
     assert_eq!(e.kind(), ErrorKind::UnknownFlag);
 }
 
+#[test]
+fn a_member_may_share_its_letter_and_long_letter() {
+    // `--p` and `-p` are different flags; both select the same member.
+    #[derive(ArgGroup, Debug, PartialEq)]
+    enum P {
+        #[arg(short = 'p', long = "p")]
+        Plain,
+    }
+    #[derive(Args, Debug)]
+    struct Ex {
+        #[arg(arg_group)]
+        p: Option<P>,
+    }
+    assert_eq!(parse::<Ex>(&["-p"]).unwrap().p, Some(P::Plain));
+    assert_eq!(parse::<Ex>(&["--p"]).unwrap().p, Some(P::Plain));
+}
+
+#[test]
+fn a_member_short_is_read_inside_a_bundle() {
+    #[derive(Args, Debug)]
+    struct Ex {
+        #[arg(arg_group)]
+        format: Option<Format>,
+        #[arg(short = 'v', long)]
+        verbose: bool,
+    }
+    // `-vp` bundles the struct's own `-v` with the member's `-p`.
+    let a = parse::<Ex>(&["-vp"]).unwrap();
+    assert_eq!(a.format, Some(Format::PlainText));
+    assert!(a.verbose);
+}
+
 #[cfg(feature = "help-text")]
 #[test]
 fn help_lists_one_row_per_member() {
@@ -225,7 +259,17 @@ fn help_lists_one_row_per_member() {
         "--out",
         "Print JSON",
         "Write to a file",
+        // A visible alias shows after the long name.
+        "--text",
     ] {
         assert!(page.contains(needle), "page lacks {needle}:\n{page}");
     }
+}
+
+#[test]
+fn a_visible_alias_selects_the_member() {
+    assert_eq!(
+        parse::<Optional>(&["--text"]).unwrap().format,
+        Some(Format::PlainText)
+    );
 }

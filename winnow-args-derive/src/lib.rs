@@ -270,8 +270,8 @@ mod spec;
 ///   command-line order. Two different members given together conflict, unless
 ///   the field is a `Vec`. The field names no flag of its own and takes no
 ///   other `arg` option. A struct with an `arg_group` field can be
-///   `flatten`ed; its members are not read inside a short bundle (`-abc`),
-///   only as their own flag.
+///   `flatten`ed; its members are read as their own flags and inside short
+///   bundles (`-abc`).
 /// - `validate = expression`: a function or closure such as
 ///   `fn check(cli: &Cli) -> Result<(), winnow_args::Error>`, called with the
 ///   struct once it is built and its rules hold. It returns
@@ -1715,43 +1715,30 @@ fn expand_arg_group(input: &DeriveInput) -> syn::Result<TokenStream2> {
             seen.push((l.clone(), vident));
         }
         if let Some(c) = short {
-            if seen.iter().any(|(n, _)| n == &c.to_string()) {
+            let key = format!("-{c}");
+            if seen.iter().any(|(n, _)| n == &key) {
                 return Err(syn::Error::new(
                     vident.span(),
                     format!("`-{c}` is already used"),
                 ));
             }
-            seen.push((c.to_string(), vident));
+            seen.push((key, vident));
         }
-        let display = if !longs.is_empty() {
-            format!("--{}", longs[0])
-        } else {
-            format!("-{}", short.expect("a variant names a long or a short"))
-        };
-        if longs.is_empty() && short.is_none() {
+        // A member always has its canonical long, so the display is a long.
+        let display = format!("--{}", longs[0]);
+        if longs.iter().any(|l| l == "help") || short == Some('h') {
             return Err(syn::Error::new(
                 vident.span(),
-                "a variant names a `long` or a `short`",
+                "a member cannot name the help flag (`--help` or `-h`), which prints help: \
+                 choose another spelling",
             ));
         }
         let i = members.len();
-        let long_lits: Vec<LitStr> = longs
-            .iter()
-            .map(|l| LitStr::new(l, Span::call_site()))
-            .collect();
-        let short_lits: Vec<LitChar> = short
-            .iter()
-            .map(|c| LitChar::new(*c, Span::call_site()))
-            .collect();
         let display_lit = LitStr::new(&display, Span::call_site());
         displays.push(display_lit.clone());
-        let value_name_lit = opt_str(value_name.as_deref());
         members.push(quote! {
             ::winnow_args::__private::GroupMember {
-                longs: &[#(#long_lits),*],
-                shorts: &[#(#short_lits),*],
                 takes_value: #takes_value,
-                value_name: #value_name_lit,
                 display: #display_lit,
             }
         });
@@ -1787,9 +1774,12 @@ fn expand_arg_group(input: &DeriveInput) -> syn::Result<TokenStream2> {
         let long_help_t = text(&long_about);
         let short_lit = opt_char(short);
         let long_lit = opt_str(Some(&longs[0]));
-        let alias_lits: Vec<LitStr> = longs
+        let alias_lits: Vec<LitStr> = alias
             .iter()
-            .skip(1)
+            .map(|l| LitStr::new(l, Span::call_site()))
+            .collect();
+        let visible_lits: Vec<LitStr> = visible
+            .iter()
             .map(|l| LitStr::new(l, Span::call_site()))
             .collect();
         let value_name_t = if takes_value {
@@ -1809,7 +1799,7 @@ fn expand_arg_group(input: &DeriveInput) -> syn::Result<TokenStream2> {
                 short: #short_lit,
                 long: #long_lit,
                 aliases: &[#(#alias_lits),*],
-                visible_aliases: &[],
+                visible_aliases: &[#(#visible_lits),*],
                 negate: ::core::option::Option::None,
                 value_name: #value_name_t,
                 value_names: &[],
@@ -1847,6 +1837,12 @@ fn expand_arg_group(input: &DeriveInput) -> syn::Result<TokenStream2> {
         return Err(syn::Error::new(
             input.span(),
             "an `ArgGroup` enum has at least one variant",
+        ));
+    }
+    if members.len() > 128 {
+        return Err(syn::Error::new(
+            input.span(),
+            "an `ArgGroup` enum has at most 128 variants: the seen-member bits are a u128",
         ));
     }
     let name_lit = LitStr::new(&group_name, Span::call_site());
@@ -2785,7 +2781,11 @@ fn spec_item(field: &Field) -> syn::Result<spec::ItemDoc> {
         env_fallback: field.env_fallback.clone(),
         deprecated_env: field.deprecated_env.clone(),
         deprecated: field.deprecation.as_ref().map(DeprecationDoc::spec),
-        choices_ty: choices_link(field),
+        choices_ty: if field.arg_group.is_some() {
+            None
+        } else {
+            choices_link(field)
+        },
         require_equals: field.require_equals,
         global: field.is_global(),
         optional_value: field.optional_value(),
@@ -3364,12 +3364,12 @@ fn letters(meta: &syn::meta::ParseNestedMeta<'_>) -> syn::Result<Vec<char>> {
     Ok(letters.iter().map(LitChar::value).collect())
 }
 
-/// `key("a", "b", message = "…")` or `key = "a"`: each selector, with the
-/// message said in place of the default one, `{0}` this field and `{1}` the other.
 /// Marks a selector written `global("--flag")`: it names an ancestor's global
 /// flag, resolved at runtime, not a field of this struct.
 const GLOBAL_MARK: char = '\u{0}';
 
+/// `key("a", "b", message = "…")` or `key = "a"`: each selector, with the
+/// message said in place of the default one, `{0}` this field and `{1}` the other.
 fn related(meta: &syn::meta::ParseNestedMeta<'_>) -> syn::Result<Vec<(String, Option<String>)>> {
     if meta.input.peek(syn::Token![=]) {
         return Ok(vec![(lit_text(meta.value()?)?.value(), None)]);
@@ -4782,12 +4782,13 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
             let new = quote!(::std::vec::Vec::new());
             let (ty, init) = match &f.kind {
                 // An `arg_group` field's slot: the member index and its value
-                // word, owned; the last occurrence, or every one for a `Vec`.
+                // word and its offset, owned; the last occurrence, or every one for a `Vec`.
                 _ if f.arg_group.is_some() => {
                     if matches!(f.kind, Kind::Many(_)) {
                         (
                             quote!(
                                 ::std::vec::Vec<(
+                                    usize,
                                     usize,
                                     ::core::option::Option<::std::boxed::Box<[u8]>>,
                                 )>
@@ -4798,6 +4799,7 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                         (
                             quote!(
                                 ::core::option::Option<(
+                                    usize,
                                     usize,
                                     ::core::option::Option<::std::boxed::Box<[u8]>>,
                                 )>
@@ -6012,9 +6014,9 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                 });
                 let store = |value: TokenStream2| {
                     if many {
-                        quote!(#slot.push((__i, #value));)
+                        quote!(#slot.push((__i, __arg.offset(), #value));)
                     } else {
-                        quote!(#slot = ::core::option::Option::Some((__i, #value));)
+                        quote!(#slot = ::core::option::Option::Some((__i, __arg.offset(), #value));)
                     }
                 };
                 let store_value = store(quote!(
@@ -6227,7 +6229,7 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                     let __w: ::core::option::Option<&[u8]> = __v.as_deref();
                     <#ety as ::winnow_args::ArgGroup>::from_member(__i, __w).map_err(|__e| {
                         __wa::Error::invalid_value(
-                            __input.offset(),
+                            __o,
                             <#ety as ::winnow_args::ArgGroup>::MEMBERS[__i].display,
                             __w.unwrap_or(b""),
                             __e,
@@ -6239,7 +6241,7 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                 Kind::Many(_) => quote! {
                     #ident: #slot
                         .into_iter()
-                        .map(|(__i, __v)| -> ::core::result::Result<_, __wa::Error> {
+                        .map(|(__i, __o, __v)| -> ::core::result::Result<_, __wa::Error> {
                             ::core::result::Result::Ok(#build_one)
                         })
                         .collect::<::core::result::Result<::std::vec::Vec<_>, _>>()?
@@ -6247,7 +6249,7 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                 Kind::Required(_) => {
                     quote! {
                         #ident: match #slot {
-                            ::core::option::Option::Some((__i, __v)) => #build_one,
+                            ::core::option::Option::Some((__i, __o, __v)) => #build_one,
                             ::core::option::Option::None => {
                                 return ::core::result::Result::Err(
                                     __wa::Error::missing_one_of(
@@ -6262,7 +6264,7 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                 }
                 _ => quote! {
                     #ident: match #slot {
-                        ::core::option::Option::Some((__i, __v)) => {
+                        ::core::option::Option::Some((__i, __o, __v)) => {
                             ::core::option::Option::Some(#build_one)
                         }
                         ::core::option::Option::None => ::core::option::Option::None,
@@ -6582,7 +6584,7 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
             const __OWN: &[::winnow_args::help::Item] = #own_items;
             const _: () = assert!(
                 !::winnow_args::help::items_clash(&[__OWN, #(#more),*]),
-                "a flattened struct or the sequence enum declares a flag that this struct, or another of them, also declares",
+                "a flattened struct, the sequence enum or an `arg_group` member declares a flag that this struct, or another of them, also declares",
             );
             #positional_clash
             #plus_needed
@@ -6666,10 +6668,15 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
     let filed = filed(input)?;
     let identity = spec::identity(input.ident.span(), &filed);
     if spec::enabled() {
-        spec_checks.extend(fields.iter().filter_map(|field| {
-            spec_check(&input.generics, choices_type(field), field.spec.as_ref())
-                .or_else(|| spec_check_stated(&input.generics, field))
-        }));
+        spec_checks.extend(
+            fields
+                .iter()
+                .filter(|field| field.arg_group.is_none())
+                .filter_map(|field| {
+                    spec_check(&input.generics, choices_type(field), field.spec.as_ref())
+                        .or_else(|| spec_check_stated(&input.generics, field))
+                }),
+        );
         // The name stated on a `flatten` or `sequence` field, which `field`
         // does not read.
         let stated = |ident: &Ident| {
@@ -6688,7 +6695,7 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
         }
         let items = in_help_order(&fields)
             .into_iter()
-            .filter(|field| !matches!(field.role, Role::Subcommand))
+            .filter(|field| !matches!(field.role, Role::Subcommand) && field.arg_group.is_none())
             .map(spec_item)
             .collect::<syn::Result<Vec<_>>>()?;
         let flatten = flattens
