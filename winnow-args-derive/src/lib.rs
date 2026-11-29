@@ -261,6 +261,16 @@ mod spec;
 ///   present. Without `multiple`, a second member conflicts with the first.
 ///   `message` is said in place of either error, `{0}` and `{1}` the two
 ///   members given, or the group's name and its members when none was.
+/// - `arg_group`: the field holds an enum deriving [`ArgGroup`](macro@ArgGroup),
+///   and the enum's variants are the group's member flags, so the code matches
+///   on a variant rather than on which of several fields is set. The field is
+///   `Mode`, `Option<Mode>` or `Vec<Mode>`: a bare `Mode` must be given (a
+///   missing group is `ErrorKind::MissingOneOf` naming its members),
+///   `Option<Mode>` may be left alone, `Vec<Mode>` keeps every occurrence in
+///   command-line order. Two different members given together conflict, unless
+///   the field is a `Vec`. The field names no flag of its own and takes no
+///   other `arg` option; a struct with an `arg_group` field cannot be
+///   `flatten`ed yet.
 /// - `validate = expression`: a function or closure such as
 ///   `fn check(cli: &Cli) -> Result<(), winnow_args::Error>`, called with the
 ///   struct once it is built and its rules hold. It returns
@@ -1588,6 +1598,289 @@ pub fn derive_occurrence(input: TokenStream) -> TokenStream {
 pub fn derive_value_enum(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as DeriveInput);
     finish(expand_value_enum(&input))
+}
+
+/// Exclusive or ordered flags as enum variants: one group's members, so the
+/// code that reads them matches on a type rather than on which of several
+/// fields is set. Each unit variant is one switch, named by its own name in
+/// kebab-case unless it says `long`; `#[arg(short = 'p', long = "plain")]`
+/// spells it, `alias` and `visible_alias` add names, and its doc comment or
+/// `help` is its help. A tuple variant holding one value, `Output(PathBuf)`,
+/// is a flag that takes that value, parsed with the payload's `FromArg`.
+///
+/// A field holds one and says `#[arg(arg_group)]`, as `Mode`, `Option<Mode>`
+/// or `Vec<Mode>`: a bare `Mode` must be given, `Option<Mode>` may be left
+/// alone, and `Vec<Mode>` keeps every occurrence in command-line order. Two
+/// different members given together conflict, unless the field is a `Vec`.
+/// The enum's `#[arg(name = "…")]` names the group in errors; the default is
+/// the enum's name in kebab-case.
+#[proc_macro_derive(ArgGroup, attributes(arg, winnow_args))]
+pub fn derive_arg_group(input: TokenStream) -> TokenStream {
+    let input = parse_macro_input!(input as DeriveInput);
+    finish(expand_arg_group(&input))
+}
+
+/// `#[derive(ArgGroup)]`: the trait impl the `Args` derive reads the members
+/// from, all `const` or `fn` so a holding struct's tables stay `static`.
+fn expand_arg_group(input: &DeriveInput) -> syn::Result<TokenStream2> {
+    let Data::Enum(data) = &input.data else {
+        return Err(syn::Error::new(
+            input.span(),
+            "`ArgGroup` can only be derived for enums",
+        ));
+    };
+    if !input.generics.params.is_empty() {
+        return Err(syn::Error::new(
+            input.generics.span(),
+            "`ArgGroup` cannot be derived for a generic enum",
+        ));
+    }
+    let ident = &input.ident;
+    let mut group_name = None;
+    for attr in input.attrs.iter().filter(|a| is_ours(a)) {
+        attr.parse_nested_meta(|meta| {
+            if meta.path.is_ident("name") {
+                group_name = Some(lit_text(meta.value()?)?.value());
+                Ok(())
+            } else {
+                Err(meta.error("expected `name = \"…\"`"))
+            }
+        })?;
+    }
+    let group_name = group_name.unwrap_or_else(|| kebab_case(&ident.unraw().to_string()));
+    let mut seen: Vec<(String, &Ident)> = Vec::new();
+    let mut members = Vec::new();
+    let mut displays = Vec::new();
+    let mut items = Vec::new();
+    let mut long_arms = Vec::new();
+    let mut short_arms = Vec::new();
+    let mut build_arms = Vec::new();
+    for variant in &data.variants {
+        let vident = &variant.ident;
+        let (mut long, mut short, mut alias, mut visible, mut value_name, mut hide) =
+            (None, None, Vec::new(), Vec::new(), None, false);
+        let (mut help, mut long_help) = (None, None);
+        for attr in variant.attrs.iter().filter(|a| is_ours(a)) {
+            attr.parse_nested_meta(|meta| {
+                if meta.path.is_ident("long") {
+                    long = Some(lit_text(meta.value()?)?.value());
+                } else if meta.path.is_ident("short") {
+                    short = Some(meta.value()?.parse::<LitChar>()?.value());
+                } else if meta.path.is_ident("alias") {
+                    alias.extend(aliases(&meta)?);
+                } else if meta.path.is_ident("visible_alias") {
+                    visible.extend(aliases(&meta)?);
+                } else if meta.path.is_ident("value_name") {
+                    value_name = Some(lit_text(meta.value()?)?.value());
+                } else if meta.path.is_ident("help") {
+                    help = Some(lit_text(meta.value()?)?.value());
+                } else if meta.path.is_ident("long_help") {
+                    long_help = Some(lit_text(meta.value()?)?.value());
+                } else if meta.path.is_ident("hide") {
+                    hide = true;
+                } else {
+                    return Err(meta.error(
+                        "expected `long`, `short`, `alias`, `visible_alias`, `value_name`, \
+                         `help`, `long_help` or `hide`",
+                    ));
+                }
+                Ok(())
+            })?;
+        }
+        let (takes_value, payload) = match &variant.fields {
+            Fields::Unit => (false, None),
+            Fields::Unnamed(f) if f.unnamed.len() == 1 => {
+                let ty = &f.unnamed[0].ty;
+                (true, Some(boxed(ty).unwrap_or(ty).clone()))
+            }
+            _ => {
+                return Err(syn::Error::new(
+                    variant.span(),
+                    "an `ArgGroup` variant is a switch or holds one value, `Output(PathBuf)`",
+                ));
+            }
+        };
+        let canonical = long.unwrap_or_else(|| kebab_case(&vident.unraw().to_string()));
+        let mut longs = vec![canonical.clone()];
+        longs.extend(alias.iter().cloned());
+        longs.extend(visible.iter().cloned());
+        for l in &longs {
+            if let Some((_, other)) = seen.iter().find(|(n, _)| n == l) {
+                return Err(syn::Error::new(
+                    vident.span(),
+                    format!("`--{l}` is already used by `{other}`"),
+                ));
+            }
+            seen.push((l.clone(), vident));
+        }
+        if let Some(c) = short {
+            if seen.iter().any(|(n, _)| n == &c.to_string()) {
+                return Err(syn::Error::new(
+                    vident.span(),
+                    format!("`-{c}` is already used"),
+                ));
+            }
+            seen.push((c.to_string(), vident));
+        }
+        let display = if !longs.is_empty() {
+            format!("--{}", longs[0])
+        } else {
+            format!("-{}", short.expect("a variant names a long or a short"))
+        };
+        if longs.is_empty() && short.is_none() {
+            return Err(syn::Error::new(
+                vident.span(),
+                "a variant names a `long` or a `short`",
+            ));
+        }
+        let i = members.len();
+        let long_lits: Vec<LitStr> = longs
+            .iter()
+            .map(|l| LitStr::new(l, Span::call_site()))
+            .collect();
+        let short_lits: Vec<LitChar> = short
+            .iter()
+            .map(|c| LitChar::new(*c, Span::call_site()))
+            .collect();
+        let display_lit = LitStr::new(&display, Span::call_site());
+        displays.push(display_lit.clone());
+        let value_name_lit = opt_str(value_name.as_deref());
+        members.push(quote! {
+            ::winnow_args::__private::GroupMember {
+                longs: &[#(#long_lits),*],
+                shorts: &[#(#short_lits),*],
+                takes_value: #takes_value,
+                value_name: #value_name_lit,
+                display: #display_lit,
+            }
+        });
+        for l in &longs {
+            let lit = LitByteStr::new(l.as_bytes(), Span::call_site());
+            long_arms.push(quote!(#lit => ::core::option::Option::Some(#i),));
+        }
+        if let Some(c) = short {
+            let lit = LitChar::new(c, Span::call_site());
+            short_arms.push(quote!(#lit => ::core::option::Option::Some(#i),));
+        }
+        let build = match &payload {
+            None => quote!(::core::result::Result::Ok(Self::#vident)),
+            Some(ty) => quote! {{
+                let __v = value.ok_or_else(|| -> ::winnow_args::error::BoxError {
+                    "a value was expected".into()
+                })?;
+                let __b: &::winnow_args::BStr = ::winnow_args::BStr::new(__v);
+                <#ty as ::winnow_args::FromArg>::from_arg(__b).map(Self::#vident)
+            }},
+        };
+        build_arms.push(quote!(#i => #build,));
+        // One help row a variant, as a field's `help_item` makes it.
+        let (doc, _) = docs(&variant.attrs)?;
+        let about = help.unwrap_or_else(|| {
+            doc.split("\n\n")
+                .next()
+                .unwrap_or_default()
+                .replace('\n', " ")
+        });
+        let long_about = long_help.unwrap_or(doc);
+        let help_t = text(&about);
+        let long_help_t = text(&long_about);
+        let short_lit = opt_char(short);
+        let long_lit = opt_str(Some(&longs[0]));
+        let alias_lits: Vec<LitStr> = longs
+            .iter()
+            .skip(1)
+            .map(|l| LitStr::new(l, Span::call_site()))
+            .collect();
+        let value_name_t = if takes_value {
+            opt_str(value_name.as_deref().or(Some("VALUE")))
+        } else {
+            quote!(::core::option::Option::None)
+        };
+        let (choices, hint) = match &payload {
+            Some(ty) => (
+                quote!(<#ty as ::winnow_args::FromArg>::CHOICES),
+                quote!(<#ty as ::winnow_args::FromArg>::HINT),
+            ),
+            None => (quote!(&[]), quote!(::winnow_args::complete::Hint::Nothing)),
+        };
+        items.push(quote! {
+            ::winnow_args::help::Item {
+                short: #short_lit,
+                long: #long_lit,
+                aliases: &[#(#alias_lits),*],
+                visible_aliases: &[],
+                negate: ::core::option::Option::None,
+                value_name: #value_name_t,
+                value_names: &[],
+                help: #help_t,
+                long_help: #long_help_t,
+                heading: ::core::option::Option::None,
+                hide: #hide,
+                positional: false,
+                required: false,
+                multiple: false,
+                trailing: false,
+                stop_flags: false,
+                default: ::core::option::Option::None,
+                env: ::core::option::Option::None,
+                choices: #choices,
+                choice_help: ::core::option::Option::None,
+                hide_choices: false,
+                choices_open: false,
+                deprecated: ::core::option::Option::None,
+                require_equals: false,
+                global: false,
+                more_shorts: &[],
+                plus: ::core::option::Option::None,
+                optional_value: false,
+                values: 1,
+                more_values: false,
+                hint: #hint,
+                complete: ::core::option::Option::None,
+                admonitions: &[],
+                warning: "",
+            }
+        });
+    }
+    if members.is_empty() {
+        return Err(syn::Error::new(
+            input.span(),
+            "an `ArgGroup` enum has at least one variant",
+        ));
+    }
+    let name_lit = LitStr::new(&group_name, Span::call_site());
+    Ok(quote! {
+        impl ::winnow_args::ArgGroup for #ident {
+            const NAME: &'static str = #name_lit;
+            const MEMBERS: &'static [::winnow_args::__private::GroupMember] = &[#(#members),*];
+            const DISPLAYS: &'static [&'static str] = &[#(#displays),*];
+            const ITEMS: &'static [::winnow_args::help::Item] = &[#(#items),*];
+
+            fn member_by_long(name: &[u8]) -> ::core::option::Option<usize> {
+                match name {
+                    #(#long_arms)*
+                    _ => ::core::option::Option::None,
+                }
+            }
+
+            fn member_by_short(letter: char) -> ::core::option::Option<usize> {
+                match letter {
+                    #(#short_arms)*
+                    _ => ::core::option::Option::None,
+                }
+            }
+
+            fn from_member(
+                member: usize,
+                value: ::core::option::Option<&[u8]>,
+            ) -> ::core::result::Result<Self, ::winnow_args::error::BoxError> {
+                match member {
+                    #(#build_arms)*
+                    _ => ::core::result::Result::Err("no such member".into()),
+                }
+            }
+        }
+    })
 }
 
 /// `from_arg`: a `match` on the long name and one on the letter, each arm
@@ -3374,6 +3667,9 @@ struct Field {
     exclusive: bool,
     /// The struct-level group this field belongs to.
     group: Option<String>,
+    /// `#[arg(arg_group)]`: the field holds an enum deriving `ArgGroup`, whose
+    /// variants are this group's member flags; the type is the enum's.
+    arg_group: Option<Type>,
     /// The value of a flag given without one.
     default_missing: Option<String>,
     /// Help: first paragraph, whole text, section, hidden.
@@ -4069,6 +4365,7 @@ impl Field {
             Role::Flag { short: Some(c), .. } => format!("-{c}"),
             Role::Flag { .. } => match self.plus {
                 Some(c) => format!("+{c}"),
+                None if self.arg_group.is_some() => kebab_case(&self.ident.unraw().to_string()),
                 None => unreachable!("every flag has a name"),
             },
             Role::Positional { name, .. } => name.clone(),
@@ -4483,6 +4780,31 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
             let none = quote!(::core::option::Option::None);
             let new = quote!(::std::vec::Vec::new());
             let (ty, init) = match &f.kind {
+                // An `arg_group` field's slot: the member index and its value
+                // word, owned; the last occurrence, or every one for a `Vec`.
+                _ if f.arg_group.is_some() => {
+                    if matches!(f.kind, Kind::Many(_)) {
+                        (
+                            quote!(
+                                ::std::vec::Vec<(
+                                    usize,
+                                    ::core::option::Option<::std::boxed::Box<[u8]>>,
+                                )>
+                            ),
+                            new,
+                        )
+                    } else {
+                        (
+                            quote!(
+                                ::core::option::Option<(
+                                    usize,
+                                    ::core::option::Option<::std::boxed::Box<[u8]>>,
+                                )>
+                            ),
+                            none,
+                        )
+                    }
+                }
                 // Borrows the command line, so never in a `Flatten` slot struct.
                 _ if f.keywords => (quote!(::std::vec::Vec<&__wa::BStr>), new),
                 Kind::Switch if f.negate.is_some() => (quote!(::core::option::Option<bool>), none),
@@ -5651,6 +5973,76 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
     let (help_long, help_short) = (keep(help_long), keep(help_short));
     let (version_long, version_short) = (keep(version_long), keep(version_short));
 
+    // An `arg_group` field's members are this struct's flags too: tried in the
+    // `_` arms before the sequence, the flattens and the ancestors' globals.
+    let seen_flag = |ident: &Ident| format_ident!("__seen_{}", ident);
+    let group_seen: Vec<TokenStream2> = fields
+        .iter()
+        .filter(|f| f.arg_group.is_some() && !matches!(f.kind, Kind::Many(_)))
+        .map(|f| {
+            let seen = seen_flag(&f.ident);
+            quote!(let mut #seen: u128 = 0;)
+        })
+        .collect();
+    let group_bind = |long: bool| -> Vec<TokenStream2> {
+        fields
+            .iter()
+            .filter(|f| f.arg_group.is_some())
+            .map(|f| {
+                let ety = f.arg_group.as_ref().expect("checked in `field`");
+                let slot = slot(&f.ident);
+                let seen = seen_flag(&f.ident);
+                let many = matches!(f.kind, Kind::Many(_));
+                let lookup = if long {
+                    quote!(<#ety as ::winnow_args::ArgGroup>::member_by_long(__flag.name))
+                } else {
+                    quote!(<#ety as ::winnow_args::ArgGroup>::member_by_short(__flag.letter))
+                };
+                let conflict = (!many).then(|| {
+                    quote! {
+                        let __bits = #seen & !(1u128 << __i);
+                        if __bits != 0 {
+                            return ::core::result::Result::Err(__wa::Error::conflict(
+                                __input.offset(),
+                                __m.display,
+                                <#ety as ::winnow_args::ArgGroup>::MEMBERS[__bits.trailing_zeros() as usize].display,
+                            ));
+                        }
+                    }
+                });
+                let store = |value: TokenStream2| {
+                    if many {
+                        quote!(#slot.push((__i, #value));)
+                    } else {
+                        quote!(#slot = ::core::option::Option::Some((__i, #value));)
+                    }
+                };
+                let store_value = store(quote!(
+                    ::core::option::Option::Some(::std::boxed::Box::<[u8]>::from(&**__v))
+                ));
+                let store_switch = store(quote!(::core::option::Option::None));
+                let record_seen = (!many).then(|| quote!(#seen |= 1u128 << __i;));
+                quote! {
+                    if let ::core::option::Option::Some(__i) = #lookup {
+                        let __m = &<#ety as ::winnow_args::ArgGroup>::MEMBERS[__i];
+                        if __m.takes_value {
+                            let __v = __arg.read_value(__input)?;
+                            #conflict
+                            #store_value
+                        } else {
+                            __arg.check_switch()?;
+                            #conflict
+                            #store_switch
+                        }
+                        #record_seen
+                    } else
+                }
+            })
+            .collect()
+    };
+    let group_long_binds = group_bind(true);
+    let group_short_binds = group_bind(false);
+
     // `long_only`: `-name` is `--name` for the long names that may take one
     // dash, tried before the word is read as short letters.
     // `unknown_flags = "value"`: a flag-like word naming no flag goes to the
@@ -5790,7 +6182,7 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
     };
     let help_items = in_help_order(&fields)
         .into_iter()
-        .filter(|f| !matches!(f.role, Role::Subcommand))
+        .filter(|f| !matches!(f.role, Role::Subcommand) && f.arg_group.is_none())
         .map(|f| f.help_item());
     let (help_subcommands, subcommand_required, help_external) = match subcommand {
         Some(f) => {
@@ -5824,31 +6216,83 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
     let build = fields.iter().map(|f| {
         let ident = &f.ident;
         let slot = slot(ident);
-        match &f.kind {
-            Kind::Required(ty) if f.keywords => {
-                let display = LitStr::new(&f.display(), Span::call_site());
-                quote!(#ident: __wa::keywords::<#ty>(&#slot, #display, __input.offset())?)
-            }
-            Kind::Switch if f.negate.is_some() => quote!(#ident: #slot.unwrap_or(false)),
-            Kind::Switch | Kind::Count(_) | Kind::Optional(_) | Kind::Many(_) => {
-                quote!(#ident: #slot)
-            }
-            Kind::Required(_) => {
-                let display = LitStr::new(&f.display(), Span::call_site());
-                let error = match f.role {
-                    Role::Positional { .. } => {
-                        quote!(__wa::Error::missing_argument(__input.offset(), #display))
+        if let Some(ety) = &f.arg_group {
+            let build_one = quote! {
+                {
+                    let __w: ::core::option::Option<&[u8]> = __v.as_deref();
+                    <#ety as ::winnow_args::ArgGroup>::from_member(__i, __w).map_err(|__e| {
+                        __wa::Error::invalid_value(
+                            __input.offset(),
+                            <#ety as ::winnow_args::ArgGroup>::MEMBERS[__i].display,
+                            __w.unwrap_or(b""),
+                            __e,
+                        )
+                    })?
+                }
+            };
+            match &f.kind {
+                Kind::Many(_) => quote! {
+                    #ident: #slot
+                        .into_iter()
+                        .map(|(__i, __v)| -> ::core::result::Result<_, __wa::Error> {
+                            ::core::result::Result::Ok(#build_one)
+                        })
+                        .collect::<::core::result::Result<::std::vec::Vec<_>, _>>()?
+                },
+                Kind::Required(_) => {
+                    quote! {
+                        #ident: match #slot {
+                            ::core::option::Option::Some((__i, __v)) => #build_one,
+                            ::core::option::Option::None => {
+                                return ::core::result::Result::Err(
+                                    __wa::Error::missing_one_of(
+                                        __input.offset(),
+                                        <#ety as ::winnow_args::ArgGroup>::NAME,
+                                        <#ety as ::winnow_args::ArgGroup>::DISPLAYS,
+                                    ),
+                                );
+                            }
+                        }
                     }
-                    Role::Flag { .. } => {
-                        quote!(__wa::Error::missing_required(__input.offset(), #display))
-                    }
-                    Role::Subcommand => quote!(__wa::Error::missing_subcommand(__input.offset())),
-                };
-                quote! {
+                }
+                _ => quote! {
                     #ident: match #slot {
-                        ::core::option::Option::Some(v) => v,
-                        ::core::option::Option::None => {
-                            return ::core::result::Result::Err(#error);
+                        ::core::option::Option::Some((__i, __v)) => {
+                            ::core::option::Option::Some(#build_one)
+                        }
+                        ::core::option::Option::None => ::core::option::Option::None,
+                    }
+                },
+            }
+        } else {
+            match &f.kind {
+                Kind::Required(ty) if f.keywords => {
+                    let display = LitStr::new(&f.display(), Span::call_site());
+                    quote!(#ident: __wa::keywords::<#ty>(&#slot, #display, __input.offset())?)
+                }
+                Kind::Switch if f.negate.is_some() => quote!(#ident: #slot.unwrap_or(false)),
+                Kind::Switch | Kind::Count(_) | Kind::Optional(_) | Kind::Many(_) => {
+                    quote!(#ident: #slot)
+                }
+                Kind::Required(_) => {
+                    let display = LitStr::new(&f.display(), Span::call_site());
+                    let error = match f.role {
+                        Role::Positional { .. } => {
+                            quote!(__wa::Error::missing_argument(__input.offset(), #display))
+                        }
+                        Role::Flag { .. } => {
+                            quote!(__wa::Error::missing_required(__input.offset(), #display))
+                        }
+                        Role::Subcommand => {
+                            quote!(__wa::Error::missing_subcommand(__input.offset()))
+                        }
+                    };
+                    quote! {
+                        #ident: match #slot {
+                            ::core::option::Option::Some(v) => v,
+                            ::core::option::Option::None => {
+                                return ::core::result::Result::Err(#error);
+                            }
                         }
                     }
                 }
@@ -5877,7 +6321,8 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
         && unknown.is_none()
         && !unknown_flags_value
         && input.generics.params.is_empty()
-        && !fields.iter().any(|f| f.keywords);
+        && !fields.iter().any(|f| f.keywords)
+        && !fields.iter().any(|f| f.arg_group.is_some());
     let flatten_impl = flattenable.then(|| {
         let vis = &input.vis;
         let slots_name = format_ident!("__{}WinnowArgsSlots", name);
@@ -6120,6 +6565,11 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                 .iter()
                 .map(|ty| quote!(<#ty as ::winnow_args::Occurrence>::ITEMS)),
         )
+        .chain(fields.iter().filter_map(|f| {
+            f.arg_group
+                .as_ref()
+                .map(|ety| quote!(<#ety as ::winnow_args::ArgGroup>::ITEMS))
+        }))
         .collect();
     let items = if more.is_empty() {
         own_items
@@ -6342,6 +6792,7 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                 #global_cap
                 #given_decl
                 #(#slots)*
+                #(#group_seen)*
                 #sequence_slot
                 #unknown_slot
                 #(#flatten_slots)*
@@ -6360,14 +6811,14 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                             #(#long_arms)*
                             #help_long
                             #version_long
-                            _ => #sequence_arg #flatten_arg #late_long if !__globals.bind(&__arg, __input)? { #unknown_flag },
+                            _ => #(#group_long_binds)* #sequence_arg #flatten_arg #late_long if !__globals.bind(&__arg, __input)? { #unknown_flag },
                         },
                         #plus_match
                         __wa::Arg::Short(__flag) => match __flag.letter {
                             #(#short_arms)*
                             #help_short
                             #version_short
-                            _ => #sequence_arg #flatten_arg #late_short if !__globals.bind(&__arg, __input)? { #unknown_flag },
+                            _ => #(#group_short_binds)* #sequence_arg #flatten_arg #late_short if !__globals.bind(&__arg, __input)? { #unknown_flag },
                         },
                         #separator_arm
                         #word_arm
@@ -7556,6 +8007,15 @@ impl Rules {
         };
         let missing = |f: &Field| {
             let name = f.display();
+            if let Some(ety) = &f.arg_group {
+                return quote!(
+                    __wa::Error::missing_one_of(
+                        __input.offset(),
+                        <#ety as ::winnow_args::ArgGroup>::NAME,
+                        <#ety as ::winnow_args::ArgGroup>::DISPLAYS,
+                    )
+                );
+            }
             match f.role {
                 Role::Positional { .. } => {
                     quote!(__wa::Error::missing_argument(__input.offset(), #name))
@@ -8110,6 +8570,7 @@ struct FieldAttrs {
     count: bool,
     subcommand: bool,
     global: bool,
+    arg_group: bool,
     alias: Vec<String>,
     delimiter: Option<u8>,
     choices: Option<Vec<String>>,
@@ -8252,6 +8713,7 @@ fn field(f: &syn::Field) -> syn::Result<Field> {
         required,
         required_unless,
         group,
+        arg_group,
         required_unless_all,
         required_ifs,
         required_if_all,
@@ -8493,7 +8955,85 @@ fn field(f: &syn::Field) -> syn::Result<Field> {
     let flag_value_name =
         (!positional && !subcommand && !matches!(kind, Kind::Switch | Kind::Count(_)))
             .then(|| value_name.clone().unwrap_or_else(|| bare.to_uppercase()));
-    let role = if subcommand {
+    // `#[arg(arg_group)]`: the field holds an enum whose variants are the
+    // group's member flags; the field itself names no flag.
+    let arg_group_ty = if arg_group {
+        if positional
+            || subcommand
+            || count
+            || global
+            || negate.is_some()
+            || short.is_some()
+            || long.is_some()
+            || !alias.is_empty()
+            || !visible.is_empty()
+            || exclusive
+            || override_self.is_some()
+            || !overrides.is_empty()
+            || group.is_some()
+            || env.is_some()
+            || !env_fallback.is_empty()
+            || !deprecated_env.is_empty()
+            || !defaults.is_empty()
+            || default_missing.is_some()
+            || default_fn.is_some()
+            || default_from.is_some()
+            || !default_ifs.is_empty()
+            || choices.is_some()
+            || delimiter.is_some()
+            || keywords
+            || parse_with.is_some()
+            || from_str
+            || value_name.is_some()
+            || !value_names.is_empty()
+            || plus.is_some()
+            || two_dashes
+            || prefix
+            || stop_flags
+            || bool_value
+            || help.is_some()
+            || long_help.is_some()
+            || heading.is_some()
+            || hide
+            || !admonitions.is_empty()
+            || deprecation.is_some()
+            || surface.is_some()
+            || !available_if.is_empty()
+            || effect.is_some()
+            || hint.is_some()
+            || complete.is_some()
+            || !required_unless.is_empty()
+            || !required_unless_all.is_empty()
+            || !required_ifs.is_empty()
+            || !required_if_all.is_empty()
+            || !requires_ifs.is_empty()
+        {
+            return error(
+                "`arg_group` is alone on its field: the enum's variants are the flags, \
+                 and what they say goes on them"
+                    .into(),
+            );
+        }
+        match (&kind, shape) {
+            (Kind::Optional(ty) | Kind::Required(ty) | Kind::Many(ty), Shape::Plain)
+            | (Kind::Many(ty), Shape::OptionalVec) => Some(ty.clone()),
+            _ => {
+                return error(
+                    "an `arg_group` field holds the enum, `Option<enum>` or `Vec<enum>`".into(),
+                );
+            }
+        }
+    } else {
+        None
+    };
+    let role = if arg_group {
+        Role::Flag {
+            short: None,
+            long: None,
+            aliases: Vec::new(),
+            global: false,
+        }
+    } else if subcommand {
         if positional
             || count
             || global
@@ -8688,6 +9228,7 @@ fn field(f: &syn::Field) -> syn::Result<Field> {
         requires_ifs,
         exclusive,
         group,
+        arg_group: arg_group_ty,
         default_missing,
         long_help: long_help.or_else(|| help.clone()).unwrap_or(doc_long_help),
         help: help.unwrap_or(doc_help),
@@ -9013,6 +9554,8 @@ fn arg_option(
         opt.required = true;
     } else if meta.path.is_ident("group") {
         opt.group = Some(lit_text(meta.value()?)?.value());
+    } else if meta.path.is_ident("arg_group") {
+        opt.arg_group = true;
     } else if meta.path.is_ident("env") {
         opt.env = Some(if meta.input.peek(syn::Token![=]) {
             lit_text(meta.value()?)?.value()
@@ -9052,7 +9595,7 @@ fn arg_option(
                  `allow_hyphen_values`, `require_equals`, `keep_equals`, `detached_only`, `negate`, `bool_value`, `two_dashes`, `prefix`, `values`, `value_names`, \
                  `value_terminator`, `default_fn`, `default_from`, `default_note`, `default_if`, `from_str`, `parse_with`, \
                  `stop_flags`, `plus`, `keywords`, `conflicts`, `overrides`, `override_self`, `requires`, `required`, `required_unless`, `required_unless_all`, `required_if`, `required_if_all`, `requires_if`, `exclusive`, \
-                 `group`, `help`, `long_help`, `verbatim_doc_comment`, `help_heading`, `surface`, `available_if`, `note`, `warning`, `effect`, `hide`, `hide_default_value`, `hide_env`, `display_order`, `deprecated`, `deprecated_warn_at`, `deprecated_remove_at`, `hint`, `complete`",
+                 `group`, `arg_group`, `help`, `long_help`, `verbatim_doc_comment`, `help_heading`, `surface`, `available_if`, `note`, `warning`, `effect`, `hide`, `hide_default_value`, `hide_env`, `display_order`, `deprecated`, `deprecated_warn_at`, `deprecated_remove_at`, `hint`, `complete`",
             ));
     }
     Ok(())

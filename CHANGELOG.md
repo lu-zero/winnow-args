@@ -6,6 +6,13 @@ released together. Versions follow [semver](https://semver.org).
 
 ## Unreleased
 
+- **New**: an argument group held as one enum: `#[derive(ArgGroup)]` on the
+  enum (each unit variant is one switch, a tuple variant holding one value
+  takes it), and a field marked `#[arg(arg_group)]` holding it as `Mode`,
+  `Option<Mode>` or `Vec<Mode>`. Two different members given together
+  conflict unless the field is a `Vec`, which keeps every occurrence in
+  command-line order; a bare `Mode` must be given. Relations name the group
+  by its field, and help lists one row per member.
 - **New**: `conflicts(global("--flag"))` and `requires(global("--flag"))` on
   a subcommand name a `global` flag of an ancestor (own or of a flattened
   struct) by `--long` or `-s`, checked after the parse against the ancestors'

@@ -58,7 +58,7 @@
 //!
 #![cfg_attr(
     feature = "derive",
-    doc = "- [`derive@Args`], [`derive@Subcommand`], [`derive@ValueEnum`] and [`derive@Occurrence`].
+    doc = "- [`derive@Args`], [`derive@Subcommand`], [`derive@ValueEnum`], [`derive@Occurrence`] and [`derive@ArgGroup`].
   Each page lists that derive's attributes."
 )]
 //! - [`combinator`] is the parser written by hand. [`token`] is the lexer.
@@ -155,7 +155,7 @@ pub use value::{ChoiceError, FromArg, ValueEnum};
 pub use winnow::stream::BStr;
 
 #[cfg(feature = "derive")]
-pub use winnow_args_derive::{Args, Occurrence, Subcommand, ValueEnum};
+pub use winnow_args_derive::{ArgGroup, Args, Occurrence, Subcommand, ValueEnum};
 
 // The README's example is compiled as a doctest.
 #[cfg(all(doctest, feature = "derive"))]
@@ -652,6 +652,40 @@ pub trait Occurrence: Sized {
     }
 }
 
+/// An enum whose variants are one argument group's related flags, so the code
+/// that reads them matches on a type rather than on which of several fields is
+/// set: what a CLI spells `--json` or `--yaml` and holds as one `Mode`.
+///
+/// Derive it with `#[derive(ArgGroup)]` and hold one in a field marked
+/// `#[arg(arg_group)]`, as `Mode` (at least one member must be given),
+/// `Option<Mode>` (the group may be left alone) or `Vec<Mode>` (every
+/// occurrence is kept, in command-line order). Two different members given
+/// together conflict, unless the field is a `Vec`.
+pub trait ArgGroup: Sized + 'static {
+    /// The group's name, in errors that name it: the enum's name in
+    /// kebab-case, unless `#[arg(name = "…")]` on the enum says otherwise.
+    const NAME: &'static str;
+
+    /// One entry per variant, in declaration order.
+    const MEMBERS: &'static [crate::__private::GroupMember];
+
+    /// Each member's `display`, in the same order: what a failed check names.
+    const DISPLAYS: &'static [&'static str];
+
+    /// One help row per variant, spliced into the holding struct's page.
+    const ITEMS: &'static [crate::help::Item];
+
+    /// Which member a long name selects, aliases included.
+    fn member_by_long(name: &[u8]) -> Option<usize>;
+
+    /// Which member a short letter selects.
+    fn member_by_short(letter: char) -> Option<usize>;
+
+    /// Build the variant one occurrence selected, converting `value` when the
+    /// variant takes one (a tuple variant).
+    fn from_member(member: usize, value: Option<&[u8]>) -> Result<Self, crate::error::BoxError>;
+}
+
 /// An enum of subcommands, selected by a word.
 ///
 /// Derived with `#[derive(Subcommand)]`; a struct holds one in an
@@ -956,6 +990,21 @@ pub mod __private {
         pub fn clear_displaced(&mut self) {
             self.0 &= !Self::DISPLACED;
         }
+    }
+
+    /// One variant of an [`ArgGroup`](crate::ArgGroup): the flag it names.
+    #[derive(Debug, Clone, Copy)]
+    pub struct GroupMember {
+        /// Every long name, the canonical one first.
+        pub longs: &'static [&'static str],
+        /// Every short letter.
+        pub shorts: &'static [char],
+        /// Whether the flag takes a value (a tuple variant).
+        pub takes_value: bool,
+        /// The value's placeholder in help.
+        pub value_name: Option<&'static str>,
+        /// The spelling errors name it by: `--long`, else `-s`.
+        pub display: &'static str,
     }
 
     /// One global flag a struct offers its subcommands, for a rule of a
