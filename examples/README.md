@@ -19,6 +19,7 @@ that package.
 | [`flatten_rules.rs`](flatten_rules.rs) | `cargo run --example flatten_rules -- --quiet --verbose` |
 | [`deprecated.rs`](deprecated.rs) | `cargo run --example deprecated -- compile src` |
 | [`rules.rs`](rules.rs) | `cargo run --example rules -- --target production --release v2` |
+| [`group.rs`](group.rs) | `cargo run --example group -- --yaml data.csv` |
 | [`values.rs`](values.rs) | `NPROC=8 cargo run --example values -- lib` |
 | [`caret.rs`](caret.rs) | `cargo run --example caret -- --jbs 4 src` |
 | [`subcommands.rs`](subcommands.rs) | `cargo run --example subcommands -- -pu firefox` |
