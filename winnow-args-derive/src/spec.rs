@@ -49,6 +49,8 @@ pub(crate) struct ArgsDoc {
     pub author: Option<String>,
     pub items: Vec<ItemDoc>,
     pub flatten: Vec<String>,
+    /// A group's name, filed under `ArgGroup`; its members go last, as in help.
+    pub groups: Vec<String>,
     pub sequence: Option<String>,
     pub subcommand: Option<String>,
     pub subcommand_required: bool,
@@ -193,6 +195,17 @@ pub(crate) fn write_occurrence(span: Span, ident: &str, items: &[ItemDoc]) -> sy
     write_at(span, ident, &out)
 }
 
+/// An `ArgGroup` enum, for its fragment: one row a member.
+pub(crate) fn write_group(span: Span, ident: &str, items: &[ItemDoc]) -> syn::Result<()> {
+    let mut out = String::new();
+    header(&mut out, "group", ident);
+    for item in items {
+        out.push('\n');
+        out.push_str(&item_toml(item));
+    }
+    write_at(span, ident, &out)
+}
+
 pub(crate) fn write_choices(
     span: Span,
     ident: &str,
@@ -222,6 +235,7 @@ fn args_toml(doc: &ArgsDoc) -> String {
     opt(&mut out, "package_version", &doc.package_version);
     opt(&mut out, "author", &doc.author);
     strings(&mut out, "flatten", &doc.flatten);
+    strings(&mut out, "groups", &doc.groups);
     opt(&mut out, "sequence", &doc.sequence);
     opt(&mut out, "subcommand", &doc.subcommand);
     flag(&mut out, "subcommand_required", doc.subcommand_required);

@@ -409,6 +409,8 @@ enum Fragment {
     Args(Box<ArgsFrag>),
     Subcommands(SubsFrag),
     Occurrence(Vec<ItemDraft>),
+    /// An `ArgGroup` enum's members, spliced into the holding command's page.
+    Group(Vec<ItemDraft>),
     /// A value enum's choices, and what each means (empty when none says).
     Choices(Vec<String>, Vec<String>),
 }
@@ -425,6 +427,8 @@ struct ArgsFrag {
     usage: String,
     items: Vec<ItemDraft>,
     flatten: Vec<String>,
+    /// A group's name, filed under `ArgGroup`; its members go last, as in help.
+    groups: Vec<String>,
     sequence: Option<String>,
     subcommand: Option<String>,
     subcommand_required: bool,
@@ -571,6 +575,7 @@ impl Catalog {
                         .map(|name| (name, COMMAND))
                         .chain(args.sequence.iter().map(|name| (name, OCCURRENCE)))
                         .chain(args.subcommand.iter().map(|name| (name, SUBCOMMANDS)))
+                        .chain(args.groups.iter().map(|name| (name, GROUP)))
                         .chain(
                             args.items
                                 .iter()
@@ -582,7 +587,9 @@ impl Catalog {
                         .iter()
                         .filter_map(|variant| Some((variant.ty.as_ref()?, COMMAND)))
                         .collect(),
-                    Fragment::Occurrence(_) | Fragment::Choices(..) => Vec::new(),
+                    Fragment::Occurrence(_) | Fragment::Group(_) | Fragment::Choices(..) => {
+                        Vec::new()
+                    }
                 };
                 for (name, kind) in links {
                     match self.find(at, name, kind) {
@@ -641,6 +648,7 @@ type Kind = fn(&Fragment) -> bool;
 const COMMAND: Kind = |fragment| matches!(fragment, Fragment::Args(_) | Fragment::Subcommands(_));
 const SUBCOMMANDS: Kind = |fragment| matches!(fragment, Fragment::Subcommands(_));
 const OCCURRENCE: Kind = |fragment| matches!(fragment, Fragment::Occurrence(_));
+const GROUP: Kind = |fragment| matches!(fragment, Fragment::Group(_));
 const CHOICES: Kind = |fragment| matches!(fragment, Fragment::Choices(..));
 
 /// `src/cli/add.rs` as the modules a path to its types may name: `src`,
@@ -1244,6 +1252,7 @@ fn parse_fragment(text: &str) -> Result<Entry, Error> {
             multicall: flag(&table, "multicall")?,
         }),
         "occurrence" => Fragment::Occurrence(parse_items(&table)?),
+        "group" => Fragment::Group(parse_items(&table)?),
         "choices" => Fragment::Choices(strings(&table, "choices")?, strings(&table, "help")?),
         other => return Err(Error::new(format!("unknown kind `{other}`"))),
     };
@@ -1272,6 +1281,7 @@ fn parse_args(table: &Table) -> Result<ArgsFrag, Error> {
         usage: opt_str(table, "usage")?,
         items: parse_items(table)?,
         flatten: strings(table, "flatten")?,
+        groups: strings(table, "groups")?,
         sequence: opt_present(table, "sequence")?,
         subcommand: opt_present(table, "subcommand")?,
         subcommand_required: flag(table, "subcommand_required")?,
@@ -1603,6 +1613,20 @@ impl Catalog {
                 return Err(Error::new(format!(
                     "`{sequence}` is not an occurrence enum"
                 )));
+            };
+            let at = At {
+                krate,
+                file: &entry.file,
+            };
+            for draft in drafts {
+                items.push(self.item(at, draft, stack)?);
+            }
+        }
+        // A group's members go last, as in help.
+        for name in &args.groups {
+            let (krate, entry) = self.fragment(at, name, GROUP, "a group enum")?;
+            let Fragment::Group(drafts) = &entry.fragment else {
+                return Err(Error::new(format!("`{name}` is not a group enum")));
             };
             let at = At {
                 krate,
@@ -2007,6 +2031,57 @@ mod tests {
         assert_eq!(use_cmd.subcommands[0].name, "add");
         assert_eq!(use_cmd.subcommands[0].command.about, "Add one.");
         assert!(command.subcommands[1].command.items.is_empty());
+    }
+
+    #[test]
+    fn a_group_s_members_go_after_the_commands_own_items() {
+        let command = Catalog::from_pairs([
+            (
+                "Cli",
+                r#"
+                version = 1
+                kind = "args"
+                ident = "Cli"
+                groups = ["Mode"]
+
+                [[item]]
+                long = "first"
+                help = "One."
+
+                [[item]]
+                long = "last"
+                help = "Two."
+                "#,
+            ),
+            (
+                "Mode",
+                r#"
+                version = 1
+                kind = "group"
+                ident = "Mode"
+
+                [[item]]
+                long = "fast"
+                help = "Fast."
+
+                [[item]]
+                short = "s"
+                long = "slow"
+                value_name = "LEVEL"
+                help = "Slow."
+                "#,
+            ),
+        ])
+        .unwrap()
+        .stitch("Cli")
+        .unwrap();
+        let names: Vec<_> = command
+            .items
+            .iter()
+            .map(|item| item.long.clone().unwrap())
+            .collect();
+        assert_eq!(names, ["first", "last", "fast", "slow"]);
+        assert_eq!(command.items[3].value_name.as_deref(), Some("LEVEL"));
     }
 
     #[test]

@@ -1643,12 +1643,21 @@ fn expand_arg_group(input: &DeriveInput) -> syn::Result<TokenStream2> {
             if meta.path.is_ident("name") {
                 group_name = Some(lit_text(meta.value()?)?.value());
                 Ok(())
+            } else if meta.path.is_ident("spec") {
+                // Read by `filed`, which accepts what this parser accepts.
+                let _ = lit_text(meta.value()?)?;
+                Ok(())
             } else {
-                Err(meta.error("expected `name = \"…\"`"))
+                Err(meta.error("expected `name = \"…\"` or `spec = \"…\"`"))
             }
         })?;
     }
     let group_name = group_name.unwrap_or_else(|| kebab_case(&ident.unraw().to_string()));
+    let spec_on = spec::enabled();
+    let filed = filed(input)?;
+    let identity = spec::identity(input.ident.span(), &filed);
+    let mut spec_checks = Vec::new();
+    let mut spec_items = Vec::new();
     let mut seen: Vec<(String, &Ident)> = Vec::new();
     let mut members = Vec::new();
     let mut displays = Vec::new();
@@ -1832,6 +1841,23 @@ fn expand_arg_group(input: &DeriveInput) -> syn::Result<TokenStream2> {
                 warning: "",
             }
         });
+        if spec_on {
+            let value_ty = payload.as_ref();
+            spec_checks.extend(spec_check(&input.generics, value_ty, None));
+            spec_items.push(spec::ItemDoc {
+                short,
+                long: longs.first().cloned(),
+                aliases: alias.clone(),
+                visible_aliases: visible.clone(),
+                value_name: takes_value
+                    .then(|| value_name.clone().unwrap_or_else(|| "VALUE".to_owned())),
+                help: about.clone(),
+                long_help: long_about.clone(),
+                hide,
+                choices_ty: value_ty.and_then(|ty| choices_name(None, ty)),
+                ..spec::ItemDoc::default()
+            });
+        }
     }
     if members.is_empty() {
         return Err(syn::Error::new(
@@ -1846,9 +1872,14 @@ fn expand_arg_group(input: &DeriveInput) -> syn::Result<TokenStream2> {
         ));
     }
     let name_lit = LitStr::new(&group_name, Span::call_site());
+    if spec_on {
+        spec::write_group(input.ident.span(), &filed, &spec_items)?;
+    }
     Ok(quote! {
+        #(#spec_checks)*
         impl ::winnow_args::ArgGroup for #ident {
             const NAME: &'static str = #name_lit;
+            const SPEC: &'static str = #identity;
             const MEMBERS: &'static [::winnow_args::__private::GroupMember] = &[#(#members),*];
             const DISPLAYS: &'static [&'static str] = &[#(#displays),*];
             const ITEMS: &'static [::winnow_args::help::Item] = &[#(#items),*];
@@ -6693,11 +6724,19 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                 link(quote!(Args), field.spec.clone(), ty)?;
             }
         }
-        let items = in_help_order(&fields)
-            .into_iter()
-            .filter(|field| !matches!(field.role, Role::Subcommand) && field.arg_group.is_none())
-            .map(spec_item)
-            .collect::<syn::Result<Vec<_>>>()?;
+        let mut items = Vec::new();
+        let mut groups = Vec::new();
+        for field in in_help_order(&fields) {
+            if matches!(field.role, Role::Subcommand) {
+                continue;
+            }
+            if let Some(ty) = &field.arg_group {
+                // Its members go after the own items, as in help.
+                groups.push(link(quote!(ArgGroup), field.spec.clone(), ty)?);
+                continue;
+            }
+            items.push(spec_item(field)?);
+        }
         let flatten = flattens
             .iter()
             .map(|(ident, ty)| link(quote!(Args), stated(ident)?, ty))
@@ -6733,6 +6772,7 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                 author: author.clone(),
                 items,
                 flatten,
+                groups,
                 sequence,
                 subcommand: subcommand_ty,
                 subcommand_required,
