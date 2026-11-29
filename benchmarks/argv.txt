@@ -17,3 +17,5 @@
 -v --path /tmp/x --args -destroy
 -v --path /tmp/x --inspect a
 -v --path /tmp/x --no-cache
+-v --path /tmp/x --compact
+-v --path /tmp/x --compress 9

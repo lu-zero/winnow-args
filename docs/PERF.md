@@ -1453,3 +1453,34 @@ Struct-level `validate` now takes any expression, including an inline closure;
 a function path still works, and a variant with fields already took one. The
 derive wraps the expression in parentheses and calls it once after the built
 struct's rules hold. Nothing on the parse path changes.
+
+## 64. ArgGroup: one field as an enum of flags
+
+`#[derive(ArgGroup)]` on an enum, `#[arg(arg_group)]` on the field: each unit
+variant is one member flag (`--compact`), a tuple variant takes a value
+(`--compress <N>`), two members given together conflict, and
+`Option<T>`/`Vec<T>` choose optional/multiple. The bench `example` now holds
+one `format` group in every framework (usage's `ArgGroup`, clap's named
+`ArgGroup`, bpaf's `construct!([..])` sum, the combinators and `dispatch!` by
+hand), and `benchmarks/tests/agree.rs` holds them all to the same parse on the
+two new `argv.txt` lines. A runnable example is `examples/group.rs`.
+
+`just perf`, release, `perf instructions:u` median of 31, on a busy host
+another lane was using; warm ns is the min over 2 000 rounds:
+
+| argv | usage | wa | wa-disp | wa-comb | bpaf | clap |
+|---|------:|---:|--------:|--------:|-----:|-----:|
+| `-v --path /tmp/x`, no group field | 2838 | 1707 | 1948 | 2472 | 132604 | 122149 |
+| `-v --path /tmp/x` (carrying it) | 2974 | 1715 | 1734 | 2444 | 140225 | 134818 |
+| `-v --path /tmp/x --compact` | 3500 | 1945 | 1974 | 3810 | 140570 | 146547 |
+| `-v --path /tmp/x --compress 9` | 3976 | 2205 | 2143 | 4099 | 143045 | 151861 |
+
+Instructions per parse. Warm ns for wa across those lines: 124 / 127 / 141 /
+166; usage: 294 / 291 / 334 / 372.
+
+Carrying the group costs nothing measurable (+8 instructions, +3 ns warm for
+wa, inside the noise). Using a member costs about one more flag: +230
+instructions / +14 ns warm for `--compact`, +490 / +39 ns for `--compress 9` —
+the long-name match gains one arm and the conflict check is a u128 bitmask
+test. For the same switch, usage pays +526 / +43 ns and wa-comb's extra `alt`
+branch +1366 / +133 ns, as it does for every flag.

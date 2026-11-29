@@ -17,6 +17,8 @@ pub mod wa_derive {
         pub json: bool,
         #[arg(long, group = "output")]
         pub toml: bool,
+        #[arg(arg_group)]
+        pub format: Option<Format>,
         #[arg(long, requires = "--json")]
         pub strict: bool,
         #[arg(short, long, default_missing = "./bin/mise")]
@@ -52,6 +54,15 @@ pub mod wa_derive {
         Never,
     }
 
+    /// One field as an enum of flags: the `format` group.
+    #[derive(winnow_args::ArgGroup, Debug, PartialEq)]
+    pub enum Format {
+        #[arg(long = "compact")]
+        Compact,
+        #[arg(long = "compress", value_name = "N")]
+        Compress(u8),
+    }
+
     #[derive(winnow_args::Subcommand, Debug)]
     pub enum Commands {
         #[arg(alias = "u")]
@@ -70,6 +81,14 @@ pub mod wa_derive {
         /// Whether caching is on, however this framework holds it.
         pub fn cache(&self) -> bool {
             self.cache
+        }
+
+        /// The `format` group, as the other frameworks spell it.
+        pub fn format(&self) -> Option<String> {
+            self.format.as_ref().map(|f| match f {
+                Format::Compact => "compact".to_owned(),
+                Format::Compress(n) => format!("compress={n}"),
+            })
         }
     }
 }
@@ -90,6 +109,8 @@ pub mod wa_comb {
         pub quiet: bool,
         pub json: bool,
         pub toml: bool,
+        pub compact: bool,
+        pub compress: Option<u8>,
         pub strict: bool,
         pub write: Option<String>,
         pub offset: Option<i32>,
@@ -151,6 +172,8 @@ pub mod wa_comb {
     const QUIET: Named = short('q').long("quiet");
     const JSON: Named = long("json");
     const TOML: Named = long("toml");
+    const COMPACT: Named = long("compact");
+    const COMPRESS: Named = long("compress");
     const STRICT: Named = long("strict");
     const WRITE: Named = short('w').long("write");
     const OFFSET: Named = long("offset").allow_negative_numbers();
@@ -162,6 +185,15 @@ pub mod wa_comb {
     impl Cli {
         pub fn cache(&self) -> bool {
             self.cache.unwrap_or(true)
+        }
+
+        /// The `format` group, as the other frameworks spell it.
+        pub fn format(&self) -> Option<String> {
+            if self.compact {
+                Some("compact".to_owned())
+            } else {
+                self.compress.map(|n| format!("compress={n}"))
+            }
         }
     }
 
@@ -176,6 +208,9 @@ pub mod wa_comb {
         }
         if cli.json && cli.toml {
             return Err(Error::conflict(at, "--json", "--toml"));
+        }
+        if cli.compact && cli.compress.is_some() {
+            return Err(Error::conflict(at, "--compact", "--compress"));
         }
         if cli.strict && !cli.json {
             return Err(Error::required_by(at, "--json", "--strict"));
@@ -197,6 +232,8 @@ pub mod wa_comb {
                         .map(|i: Vec<PathBuf>| c.include.extend(i)),
                     COLOR.argument_as().map(|w| c.color = Some(w)),
                     JOBS.argument_as().map(|j| c.jobs = Some(j)),
+                    COMPACT.switch().map(|()| c.compact = true),
+                    COMPRESS.argument_as().map(|n| c.compress = Some(n)),
                 )),
                 alt((
                     QUIET.switch().map(|()| c.quiet = true),
@@ -293,6 +330,8 @@ pub mod wa_disp {
             },
             a @ Arg::Long(LongFlag { name: b"json", .. }) => a.switch().map(|()| c.json = true),
             a @ Arg::Long(LongFlag { name: b"toml", .. }) => a.switch().map(|()| c.toml = true),
+            a @ Arg::Long(LongFlag { name: b"compact", .. }) => a.switch().map(|()| c.compact = true),
+            a @ Arg::Long(LongFlag { name: b"compress", .. }) => a.value_as().map(|n| c.compress = Some(n)),
             a @ Arg::Long(LongFlag { name: b"strict", .. }) => a.switch().map(|()| c.strict = true),
             a @ Arg::Long(LongFlag { name: b"args", .. }) => {
                 a.value_as_with(ValueOptions { hyphen_values: true, ..ValueOptions::DEFAULT })
@@ -378,6 +417,8 @@ pub mod bpaf09 {
         pub json: bool,
         #[bpaf(long("toml"), switch)]
         pub toml: bool,
+        #[bpaf(external(format_p), optional)]
+        pub format: Option<Format>,
         #[bpaf(long("strict"), switch)]
         pub strict: bool,
         #[bpaf(external(write_p))]
@@ -417,6 +458,22 @@ pub mod bpaf09 {
         // `--` and this stays empty. The agreement test skips bpaf on such lines.
         #[bpaf(positional("CMD"), strict, many)]
         pub cmd: Vec<String>,
+    }
+
+    /// The `format` group: a sum, so at most one member, as the derive enforces.
+    #[derive(Debug, Clone, PartialEq)]
+    pub enum Format {
+        Compact,
+        Compress(u8),
+    }
+
+    fn format_p() -> impl bpaf::Parser<Format> {
+        use bpaf::Parser as _;
+        let compact = bpaf::long("compact").req_flag(Format::Compact);
+        let compress = bpaf::long("compress")
+            .argument::<u8>("N")
+            .map(Format::Compress);
+        bpaf::construct!([compact, compress])
     }
 
     /// bpaf has no `default_missing`: a bare flag is the other branch.
@@ -521,6 +578,14 @@ pub mod bpaf09 {
         pub fn cache(&self) -> bool {
             self.cache
         }
+
+        /// The `format` group, as the other frameworks spell it.
+        pub fn format(&self) -> Option<String> {
+            self.format.as_ref().map(|f| match f {
+                Format::Compact => "compact".to_owned(),
+                Format::Compress(n) => format!("compress={n}"),
+            })
+        }
     }
 }
 
@@ -529,7 +594,10 @@ pub mod clap4 {
     use std::path::PathBuf;
 
     #[derive(clap::Parser, Debug)]
-    #[command(group(clap::ArgGroup::new("output").multiple(false)))]
+    #[command(
+        group(clap::ArgGroup::new("output").multiple(false)),
+        group(clap::ArgGroup::new("format").multiple(false))
+    )]
     pub struct Cli {
         #[arg(short, long, action = clap::ArgAction::Count, global = true)]
         pub verbose: u8,
@@ -539,6 +607,11 @@ pub mod clap4 {
         pub json: bool,
         #[arg(long, group = "output")]
         pub toml: bool,
+        // clap has no enum group (#2621): two fields in one named group.
+        #[arg(long, group = "format")]
+        pub compact: bool,
+        #[arg(long, value_name = "N", group = "format")]
+        pub compress: Option<u8>,
         #[arg(long, requires = "json")]
         pub strict: bool,
         #[arg(short, long, num_args = 0..=1, default_missing_value = "./bin/mise")]
@@ -596,6 +669,15 @@ pub mod clap4 {
         pub fn cache(&self) -> bool {
             !self.no_cache
         }
+
+        /// The `format` group, as the other frameworks spell it.
+        pub fn format(&self) -> Option<String> {
+            if self.compact {
+                Some("compact".to_owned())
+            } else {
+                self.compress.map(|n| format!("compress={n}"))
+            }
+        }
     }
 }
 
@@ -639,6 +721,8 @@ pub mod usage {
         pub json: bool,
         #[usage(long = "toml", group = "output")]
         pub toml: bool,
+        #[usage(arg_group)]
+        pub format: ::std::option::Option<Format>,
         #[usage(long = "strict", requires("--json"))]
         pub strict: bool,
         #[usage(
@@ -700,6 +784,15 @@ pub mod usage {
         Never,
     }
 
+    /// One field as an enum of flags: the `format` group.
+    #[derive(usage_derive::ArgGroup, Debug, PartialEq)]
+    pub enum Format {
+        #[usage(long = "compact")]
+        Compact,
+        #[usage(long = "compress", value_name = "N")]
+        Compress(u8),
+    }
+
     #[derive(Subcommands)]
     pub enum Commands {
         #[usage(name = "use", alias = "u")]
@@ -718,6 +811,14 @@ pub mod usage {
         /// Whether caching is on, however this framework holds it.
         pub fn cache(&self) -> bool {
             self.cache
+        }
+
+        /// The `format` group, as the other frameworks spell it.
+        pub fn format(&self) -> Option<String> {
+            self.format.as_ref().map(|f| match f {
+                Format::Compact => "compact".to_owned(),
+                Format::Compress(n) => format!("compress={n}"),
+            })
         }
     }
 }
