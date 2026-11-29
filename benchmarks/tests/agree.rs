@@ -20,6 +20,8 @@ struct Fields {
     jobs: Option<u32>,
     /// `--quiet`, `--json`, `--toml`, `--strict`.
     switches: [bool; 4],
+    /// The `format` group: `--compact` or `--compress <N>`, by its member.
+    format: Option<String>,
     write: Option<String>,
     offset: Option<i32>,
     args: Option<String>,
@@ -49,6 +51,7 @@ macro_rules! fields {
         let c = $cli;
         Fields {
             cache: c.cache(),
+            format: c.format(),
             verbose: c.verbose as usize,
             path: c.path,
             include: c.include,
