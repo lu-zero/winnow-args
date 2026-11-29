@@ -4,7 +4,7 @@ What changed in each release of `winnow-args`, `winnow-args-derive`,
 `winnow-args-spec`, `winnow-args-man` and `winnow-args-markdown`, which are
 released together. Versions follow [semver](https://semver.org).
 
-## Unreleased
+## 0.6.6 (2026-11-29)
 
 - **New**: `#[arg(numeric)]` on a flag or positional makes `+N` and `-N` values
   instead of flags, with the sign kept by `value::Signed<T>`; a plain word on a

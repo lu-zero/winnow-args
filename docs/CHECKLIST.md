@@ -241,10 +241,9 @@ Legend: `[x]` done, covered by a test · `[~]` partly · `[ ]` not yet.
 ### Defaults and rules
 
 - [x] `env_fallback`, `deprecated_env`
-- [ ] A group as an enum (usage's `ArgGroup`): implemented (derives
-      `ArgGroup` + `#[arg(arg_group)]`, flattenable, `Vec` keeps order; the
-      spec pages list the members after the other options, as in help), held
-      for a later release
+- [x] A group as an enum (usage's `ArgGroup`): derives `ArgGroup` +
+      `#[arg(arg_group)]`, flattenable, `Vec` keeps order; the spec pages list
+      the members after the other options, as in help (shipped in 0.6.6)
 - [x] `validate` expressions: a function or closure, written inline
 - [x] Selectors naming an ancestor's global flag: `global("--long")` /
       `global("-s")` in `conflicts`/`requires` resolves at runtime against the
