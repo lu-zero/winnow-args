@@ -269,8 +269,9 @@ mod spec;
 ///   `Option<Mode>` may be left alone, `Vec<Mode>` keeps every occurrence in
 ///   command-line order. Two different members given together conflict, unless
 ///   the field is a `Vec`. The field names no flag of its own and takes no
-///   other `arg` option; a struct with an `arg_group` field cannot be
-///   `flatten`ed yet.
+///   other `arg` option. A struct with an `arg_group` field can be
+///   `flatten`ed; its members are not read inside a short bundle (`-abc`),
+///   only as their own flag.
 /// - `validate = expression`: a function or closure such as
 ///   `fn check(cli: &Cli) -> Result<(), winnow_args::Error>`, called with the
 ///   struct once it is built and its rules hold. It returns
@@ -4837,6 +4838,14 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                 )
             }),
     );
+    // An `arg_group` field's seen-member bitmask, a slot like the rest so a
+    // flattened struct's `bind` can detect a conflicting second member.
+    slot_parts.extend(
+        fields
+            .iter()
+            .filter(|f| f.arg_group.is_some() && !matches!(f.kind, Kind::Many(_)))
+            .map(|f| (seen_flag(&f.ident), quote!(u128), quote!(0))),
+    );
     let slots = slot_parts
         .iter()
         .map(|(ident, ty, init)| quote!(let mut #ident: #ty = #init;));
@@ -5975,16 +5984,7 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
 
     // An `arg_group` field's members are this struct's flags too: tried in the
     // `_` arms before the sequence, the flattens and the ancestors' globals.
-    let seen_flag = |ident: &Ident| format_ident!("__seen_{}", ident);
-    let group_seen: Vec<TokenStream2> = fields
-        .iter()
-        .filter(|f| f.arg_group.is_some() && !matches!(f.kind, Kind::Many(_)))
-        .map(|f| {
-            let seen = seen_flag(&f.ident);
-            quote!(let mut #seen: u128 = 0;)
-        })
-        .collect();
-    let group_bind = |long: bool| -> Vec<TokenStream2> {
+    let group_bind = |long: bool, ret: TokenStream2| -> Vec<TokenStream2> {
         fields
             .iter()
             .filter(|f| f.arg_group.is_some())
@@ -6035,13 +6035,18 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                             #store_switch
                         }
                         #record_seen
+                        #ret
                     } else
                 }
             })
             .collect()
     };
-    let group_long_binds = group_bind(true);
-    let group_short_binds = group_bind(false);
+    let group_long_binds = group_bind(true, quote!());
+    let group_short_binds = group_bind(false, quote!());
+    // In a flattened struct's `bind` the match yields `bool`, so a bound
+    // member ends its arm with `true`.
+    let flat_group_long_binds = group_bind(true, quote!(true));
+    let flat_group_short_binds = group_bind(false, quote!(true));
 
     // `long_only`: `-name` is `--name` for the long names that may take one
     // dash, tried before the word is read as short letters.
@@ -6321,8 +6326,7 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
         && unknown.is_none()
         && !unknown_flags_value
         && input.generics.params.is_empty()
-        && !fields.iter().any(|f| f.keywords)
-        && !fields.iter().any(|f| f.arg_group.is_some());
+        && !fields.iter().any(|f| f.keywords);
     let flatten_impl = flattenable.then(|| {
         let vis = &input.vis;
         let slots_name = format_ident!("__{}WinnowArgsSlots", name);
@@ -6441,12 +6445,12 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                     let __bound = match __arg {
                         __wa::Arg::Long(__flag) => match __flag.name {
                             #(#bind_long)*
-                            _ => #bind_nested { false }
+                            _ => #(#flat_group_long_binds)* #bind_nested { false }
                         },
                         #plus
                         __wa::Arg::Short(__flag) => match __flag.letter {
                             #(#bind_short)*
-                            _ => #bind_nested { false }
+                            _ => #(#flat_group_short_binds)* #bind_nested { false }
                         },
                         _ => false,
                     };
@@ -6792,7 +6796,6 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                 #global_cap
                 #given_decl
                 #(#slots)*
-                #(#group_seen)*
                 #sequence_slot
                 #unknown_slot
                 #(#flatten_slots)*
@@ -8459,6 +8462,15 @@ fn slot(ident: &Ident) -> Ident {
     } else {
         format_ident!("__slot{}_{}", "u".repeat(underscores), bare)
     }
+}
+
+/// An `arg_group` field's seen-member bitmask slot, so a flattened struct's
+/// `bind` can detect a conflicting second member too.
+fn seen_flag(ident: &Ident) -> Ident {
+    format_ident!(
+        "__seen_{}",
+        slot(ident).to_string().trim_start_matches("__slot_")
+    )
 }
 
 /// `deprecated`, `deprecated = "…"`, `deprecated_warn_at = "…"` and
