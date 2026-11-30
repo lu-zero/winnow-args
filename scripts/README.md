@@ -35,10 +35,10 @@ scripts/release.sh --dry-run  # plan and packaging check only
 ```
 
 It is safe to re-run after a partial failure: merged PRs, pushed tags,
-published crates and existing releases are detected and skipped. The Pages
-site still deploys from `master` only, so the script dispatches `pages.yml` on
-`master` after the release; the release-triggered deploy is expected to fail
-until the Pages configuration allows per-tag deployments.
+published crates and existing releases are detected and skipped. The GitHub
+release triggers the Pages workflow, which builds the docs from the tag and
+deploys them at the site root and under `v$VERSION/` (see
+`.github/workflows/pages.yml`).
 
 ## Release image
 

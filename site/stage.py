@@ -5,15 +5,14 @@ import pathlib
 import posixpath
 import re
 import shutil
+import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "target" / "site-src"
-BLOB = "https://github.com/lu-zero/winnow-args/blob/master/"
-TREE = "https://github.com/lu-zero/winnow-args/tree/master/"
 LINK = re.compile(r"(\]\()([^)\s]+)(\))")
 
 
-def rewrite(text: str, page: str, staged: set[str], images: dict[str, str]) -> str:
+def rewrite(text: str, page: str, staged: set[str], images: dict[str, str], blob: str, tree: str) -> str:
     here = posixpath.dirname(page)
 
     def fix(m: re.Match) -> str:
@@ -27,7 +26,7 @@ def rewrite(text: str, page: str, staged: set[str], images: dict[str, str]) -> s
         elif resolved in staged:
             return m.group(0)
         else:
-            base = TREE if (ROOT / resolved).is_dir() else BLOB
+            base = tree if (ROOT / resolved).is_dir() else blob
             return f"{m.group(1)}{base}{resolved}{'#' + anchor if anchor else ''}{m.group(3)}"
         return f"{m.group(1)}{path}{'#' + anchor if anchor else ''}{m.group(3)}"
 
@@ -35,6 +34,11 @@ def rewrite(text: str, page: str, staged: set[str], images: dict[str, str]) -> s
 
 
 def main() -> None:
+    # Links to files left out of the site point at this ref: the release tag
+    # on a release build, master otherwise.
+    ref = sys.argv[1] if len(sys.argv) > 1 else "master"
+    blob = f"https://github.com/lu-zero/winnow-args/blob/{ref}/"
+    tree = f"https://github.com/lu-zero/winnow-args/tree/{ref}/"
     summary = (ROOT / "site" / "SUMMARY.md").read_text(encoding="utf-8")
     pages = re.findall(r"\]\(([^)]+\.md)\)", summary)
     figures = sorted((ROOT / "docs").glob("*.svg"))
@@ -49,7 +53,7 @@ def main() -> None:
         dest.parent.mkdir(parents=True, exist_ok=True)
         if rel.endswith(".md"):
             text = (ROOT / rel).read_text(encoding="utf-8")
-            dest.write_text(rewrite(text, rel, staged, images), encoding="utf-8")
+            dest.write_text(rewrite(text, rel, staged, images, blob, tree), encoding="utf-8")
         else:
             shutil.copyfile(ROOT / sources[rel], dest)
     (OUT / "SUMMARY.md").write_text(summary, encoding="utf-8")

@@ -1,20 +1,18 @@
 #!/usr/bin/env bash
 # release.sh — cut a winnow-args release end to end.
 #
-# Usage: scripts/release.sh [--dry-run] [--yes] [--pr N] [--skip-merge] [--no-pages]
+# Usage: scripts/release.sh [--dry-run] [--yes] [--pr N] [--skip-merge]
 #   --dry-run      print the plan and validate packaging; change nothing
 #   --yes, -y      skip the confirmation before the irreversible steps
 #   --pr N         merge this PR first; default: the open PR with head release-$VERSION
 #   --skip-merge   master already carries the `chore: release $VERSION` commit
-#   --no-pages     do not dispatch the Pages workflow on master afterwards
 #   --help, -h     show this help
 #
 # Steps: gate on green CI, merge the release PR (rebase, keeping history
 # linear), tag v$VERSION on the tip of origin/master, publish the five crates
 # to crates.io in dependency order, create the GitHub release with the
-# changelog section as notes, then dispatch Pages on master. The site still
-# deploys from master only, so the release-triggered Pages deploy is expected
-# to fail until the Pages configuration allows per-tag deployments.
+# changelog section as notes. The release event itself triggers the Pages
+# workflow, which deploys the tag's docs at the site root and under v$VERSION/.
 #
 # Requires: cargo (logged in to crates.io), gh (authenticated), curl, jq, git.
 # Safe to re-run after a partial failure: merged PRs, pushed tags, published
@@ -40,7 +38,7 @@ INDEX_LAG_RETRIES=${INDEX_LAG_RETRIES:-12}
 INDEX_LAG_WAIT=${INDEX_LAG_WAIT:-30}
 UA='winnow-args-release-script (https://github.com/lu-zero/winnow-args)'
 
-DRY_RUN=no ASSUME_YES=no SKIP_MERGE=no DISPATCH_PAGES=yes PR_ARG=
+DRY_RUN=no ASSUME_YES=no SKIP_MERGE=no PR_ARG=
 
 die() { echo "release.sh: $*" >&2; exit 1; }
 log() { printf '  %s\n' "$*"; }
@@ -54,7 +52,6 @@ parse_args() {
             --yes|-y)    ASSUME_YES=yes; shift ;;
             --pr)        [ $# -ge 2 ] || die "--pr needs a number"; PR_ARG=$2; shift 2 ;;
             --skip-merge) SKIP_MERGE=yes; shift ;;
-            --no-pages)  DISPATCH_PAGES=no; shift ;;
             --help|-h)   usage; exit 0 ;;
             *)           die "unknown flag: $1 (try --help)" ;;
         esac
@@ -214,11 +211,6 @@ create_release() {
     log "created release: $(gh release view "v$VERSION" --json url --jq .url)"
 }
 
-dispatch_pages() {
-    gh workflow run pages.yml --ref master >/dev/null
-    log "dispatched Pages on master (the release-triggered deploy will fail until per-tag Pages deployment is configured)"
-}
-
 verify() {
     local c newest
     for c in "${PUBLISH_ORDER[@]}"; do
@@ -246,7 +238,6 @@ print_plan() {
         log "cargo publish -p $c: $action (crates.io has ${newest:-none})"
     done
     log "GitHub release 'winnow-args $VERSION' on v$VERSION with the changelog notes: $rel_action"
-    log "dispatch Pages workflow on master: $DISPATCH_PAGES"
 }
 
 main() {
@@ -311,7 +302,6 @@ main() {
     [ "$rc" -eq 0 ] || die "publish incomplete — fix and re-run; published crates are skipped"
 
     create_release
-    if [ "$DISPATCH_PAGES" = yes ]; then dispatch_pages; fi
 
     verify
     echo
