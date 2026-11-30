@@ -23,7 +23,7 @@ pub mod wa_derive {
         pub strict: bool,
         #[arg(short, long, default_missing = "./bin/mise")]
         pub write: Option<String>,
-        #[arg(long, allow_negative_numbers)]
+        #[arg(long, numeric)]
         pub offset: Option<i32>,
         #[arg(long, allow_hyphen_values)]
         pub args: Option<String>,
@@ -176,7 +176,7 @@ pub mod wa_comb {
     const COMPRESS: Named = long("compress");
     const STRICT: Named = long("strict");
     const WRITE: Named = short('w').long("write");
-    const OFFSET: Named = long("offset").allow_negative_numbers();
+    const OFFSET: Named = long("offset").allow_signed_numbers();
     const ARGS: Named = long("args").allow_hyphen_values();
     const INSPECT: Named = long("inspect").require_equals();
     const CACHE: Named = long("cache");
@@ -344,7 +344,7 @@ pub mod wa_disp {
             a @ Arg::Long(LongFlag { name: b"cache", .. }) => a.switch().map(|()| c.cache = Some(true)),
             a @ Arg::Long(LongFlag { name: b"no-cache", .. }) => a.switch().map(|()| c.cache = Some(false)),
             a @ Arg::Long(LongFlag { name: b"offset", .. }) => {
-                a.value_as_with(ValueOptions { negative_numbers: true, ..ValueOptions::DEFAULT }).map(|o| c.offset = Some(o))
+                a.value_as_signed_with(ValueOptions::DEFAULT).map(|o| c.offset = Some(o))
             },
             a @ (Arg::Long(LongFlag { name: b"write", .. }) | Arg::Short(ShortFlag { letter: 'w', .. })) => {
                 a.value_or(BStr::new("./bin/mise")).map(|w| c.write = Some(w))

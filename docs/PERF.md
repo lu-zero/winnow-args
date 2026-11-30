@@ -1484,3 +1484,32 @@ instructions / +14 ns warm for `--compact`, +490 / +39 ns for `--compress 9` —
 the long-name match gains one arm and the conflict check is a u128 bitmask
 test. For the same switch, usage pays +526 / +43 ns and wa-comb's extra `alt`
 branch +1366 / +133 ns, as it does for every flag.
+
+## 65. `numeric`: `+N` and `-N` as values
+
+`#[arg(numeric)]` on a flag or positional takes `+N` and `-N` as values. On a
+positional, a plain word declines to the next positional (Bash's `pushd 123` is
+a path, not an index), while a `+` word that is not a number is an invalid
+value. The sign reaches a value through `value::Signed<T>`. Declared digit
+shorts, declared `+` digit shorts and `--` still win.
+
+`ValueOptions` gains no field: doing so would break exhaustive struct literals.
+Signed detached values go through `read_value_signed_with` and its `or`/`opt`
+forms instead, which the derive emits only for fields that declare the marker.
+The bench's `--offset` now uses `numeric`, with a `--offset +3` line beside
+`-3`; every framework already reads a plain `+3` as a value.
+
+`just perf`, release, `perf instructions:u` median of 31, warm ns the min over
+2 000 rounds:
+
+| argv | usage | wa | wa-disp | wa-comb | bpaf | clap |
+|---|------:|---:|--------:|--------:|-----:|-----:|
+| `-v --path /tmp/x`, no signed value | 2828 | 1702 | 1892 | 2578 | 140816 | 134344 |
+| `-v --path /tmp/x --offset -3` | 3895 | 2031 | 2295 | 5482 | 147698 | 145676 |
+| `-v --path /tmp/x --offset +3` | 3850 | 2034 | 2304 | 5369 | 146972 | 145291 |
+
+Instructions per parse. Warm ns for wa across those lines: 135 / 170 / 168.
+The base line is 1702 against step 64's 1707, so structs that do not opt in
+carry no measurable cost; `+3` and `-3` differ by 3 instructions, inside the
+noise. `Named` is 32 bytes on a 64-bit target, not the 24 the earlier entries
+claimed; the stale comments and claims are corrected here.
