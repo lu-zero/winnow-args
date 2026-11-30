@@ -413,6 +413,10 @@ mod spec;
 ///   flag, and when it is `--`.
 /// - `allow_negative_numbers`: a negative number is a value, on a flag or a
 ///   positional.
+/// - `numeric`: `+N` and `-N` are values, on a flag or a positional. On a
+///   positional, a plain word is left for the next positional, and a `+` word
+///   that is not a number is an invalid value. The sign is kept by
+///   `value::Signed<T>`; declared digit shorts and `--` still win.
 /// - `keywords`: the flag's type derives `Args`, and each value is a flag of
 ///   that type (`-z now`).
 /// - `spec = "…"`: the name the pages find this field's type under, when that
@@ -848,6 +852,7 @@ fn expand_subcommand(input: &DeriveInput) -> syn::Result<TokenStream2> {
     let mut patterns = Vec::new();
     // The variants holding a type whose first positional may take a negative number.
     let mut negatives = Vec::new();
+    let mut signeds = Vec::new();
     let mut subs = Vec::new();
     // Each variant and the type it holds, for `run`.
     let mut held: Vec<(&Ident, Type, bool)> = Vec::new();
@@ -896,6 +901,7 @@ fn expand_subcommand(input: &DeriveInput) -> syn::Result<TokenStream2> {
             for name in &info.names {
                 let name = LitByteStr::new(name.as_bytes(), Span::call_site());
                 negatives.push(quote!((#name, <#ty as ::winnow_args::Args>::NEGATIVE_FIRST)));
+                signeds.push(quote!((#name, <#ty as ::winnow_args::Args>::SIGNED_FIRST)));
             }
         }
         // The name a variant with fields is filed under, when it is not its
@@ -1131,6 +1137,11 @@ fn expand_subcommand(input: &DeriveInput) -> syn::Result<TokenStream2> {
             const NEGATIVE_FIRST: &'static [(&'static [u8], bool)] = &[#(#negatives),*];
         }
     });
+    let signed_first = (!signeds.is_empty()).then(|| {
+        quote! {
+            const SIGNED_FIRST: &'static [(&'static [u8], bool)] = &[#(#signeds),*];
+        }
+    });
     let name = &input.ident;
     let (impl_generics, ty_generics, where_clause) = input.generics.split_for_impl();
     let run_impl = runs.map(|runs| run_impl(input, runs, &held));
@@ -1149,6 +1160,7 @@ fn expand_subcommand(input: &DeriveInput) -> syn::Result<TokenStream2> {
             }
 
             #negative_first
+            #signed_first
 
             fn parse_subcommand(
                 __name: &[u8],
@@ -1525,6 +1537,7 @@ fn run_impl(input: &DeriveInput, runs: Runs, held: &[(&Ident, Type, bool)]) -> T
 ///   `Option<T>`, a bare flag is `None`.
 /// - `default_missing = "…"`: the value when the flag was given without one.
 /// - `allow_negative_numbers`: a negative number is a value.
+/// - `numeric`: `+N` and `-N` are values, keeping the sign.
 /// - `spec = "…"`: the name the pages find this value's type under, when that
 ///   is not the type's own name.
 ///
@@ -1956,7 +1969,8 @@ fn expand_occurrence(input: &DeriveInput) -> syn::Result<TokenStream2> {
             (None, Vec::new(), Vec::new(), false);
         let mut plus = None;
         let (mut two_dashes, mut prefix, mut value_name) = (false, false, None);
-        let (mut hyphen_values, mut negative_numbers) = (enum_hyphen_values, false);
+        let (mut hyphen_values, mut negative_numbers, mut numeric_numbers) =
+            (enum_hyphen_values, false, false);
         let (mut require_equals, mut default_missing) = (false, None);
         let mut keep_equals = enum_keep_equals;
         let mut detached_only = false;
@@ -1968,6 +1982,8 @@ fn expand_occurrence(input: &DeriveInput) -> syn::Result<TokenStream2> {
                     hyphen_values = true;
                 } else if meta.path.is_ident("allow_negative_numbers") {
                     negative_numbers = true;
+                } else if meta.path.is_ident("numeric") {
+                    numeric_numbers = true;
                 } else if meta.path.is_ident("require_equals") {
                     require_equals = true;
                 } else if meta.path.is_ident("keep_equals") {
@@ -2014,7 +2030,7 @@ fn expand_occurrence(input: &DeriveInput) -> syn::Result<TokenStream2> {
                 } else {
                     return Err(meta.error(
                         "expected `short`, `plus`, `long`, `alias`, `visible_alias`, `positional`, `two_dashes`, `prefix`, \
-                         `value_name`, `verbatim_doc_comment`, `allow_hyphen_values`, `allow_negative_numbers`, \
+                         `value_name`, `verbatim_doc_comment`, `allow_hyphen_values`, `allow_negative_numbers`, `numeric`, \
                          `require_equals`, `keep_equals`, `detached_only`, `default_missing`, `skip`, `unknown` or `bundle`",
                     ));
                 }
@@ -2251,6 +2267,21 @@ fn expand_occurrence(input: &DeriveInput) -> syn::Result<TokenStream2> {
                         detached_only: #detached_only,
                     }
                 };
+                let read_opt = if numeric_numbers {
+                    quote!(read_value_signed_opt_with)
+                } else {
+                    quote!(read_value_opt_with)
+                };
+                let read_or = if numeric_numbers {
+                    quote!(read_value_signed_or_with)
+                } else {
+                    quote!(read_value_or_with)
+                };
+                let read = if numeric_numbers {
+                    quote!(read_value_signed_with)
+                } else {
+                    quote!(read_value_with)
+                };
                 let attached = spanned
                     .is_some()
                     .then(|| quote!(let __attached = __arg.has_attached_value(__input);));
@@ -2264,7 +2295,7 @@ fn expand_occurrence(input: &DeriveInput) -> syn::Result<TokenStream2> {
                     let none = build(quote!(::core::option::Option::None));
                     quote! {
                         if let ::core::option::Option::Some(__value) =
-                            __arg.read_value_opt_with(__input, #options)
+                            __arg.#read_opt(__input, #options)
                         {
                             #some
                         } else {
@@ -2276,14 +2307,14 @@ fn expand_occurrence(input: &DeriveInput) -> syn::Result<TokenStream2> {
                         Some(missing) => {
                             let bytes = LitByteStr::new(missing.as_bytes(), Span::call_site());
                             quote! {
-                                __arg.read_value_or_with(
+                                __arg.#read_or(
                                     __input,
                                     #options,
                                     ::winnow_args::__private::BStr::new(#bytes),
                                 )
                             }
                         }
-                        None => quote!(__arg.read_value_with(__input, #options)?),
+                        None => quote!(__arg.#read(__input, #options)?),
                     };
                     let built = build(value);
                     quote! {{
@@ -3738,6 +3769,8 @@ struct Field {
     effect: Option<String>,
     /// A negative number is a value: a flag's detached value, or a positional's word.
     negative_numbers: bool,
+    /// A signed number is a value: a flag's detached value, or a positional's word.
+    numeric_numbers: bool,
     /// A flag's detached value may be any word, flag-like or `--`.
     hyphen_values: bool,
     /// A flag's value must be attached.
@@ -3936,19 +3969,30 @@ impl Field {
     /// Reading this flag's value: `read_value`, or `read_value_or` its `default_missing`.
     fn read(&self) -> TokenStream2 {
         let plain = !self.negative_numbers
+            && !self.numeric_numbers
             && !self.hyphen_values
             && !self.require_equals
             && !self.keep_equals
             && !self.detached_only;
         let options = self.value_options();
+        let read = if self.numeric_numbers {
+            quote!(read_value_signed_with)
+        } else {
+            quote!(read_value_with)
+        };
+        let read_or = if self.numeric_numbers {
+            quote!(read_value_signed_or_with)
+        } else {
+            quote!(read_value_or_with)
+        };
         match &self.default_missing {
             None if plain => {
                 quote!(__arg.read_value(__input)?)
             }
-            None => quote!(__arg.read_value_with(__input, #options)?),
+            None => quote!(__arg.#read(__input, #options)?),
             Some(missing) => {
                 let bytes = LitByteStr::new(missing.as_bytes(), Span::call_site());
-                quote!(__arg.read_value_or_with(__input, #options, __wa::BStr::new(#bytes)))
+                quote!(__arg.#read_or(__input, #options, __wa::BStr::new(#bytes)))
             }
         }
     }
@@ -4152,8 +4196,13 @@ impl Field {
     fn optional_read(&self, ty: &Type) -> TokenStream2 {
         let value = self.flag_value(ty, quote!(__value));
         let options = self.value_options();
+        let read_opt = if self.numeric_numbers {
+            quote!(read_value_signed_opt_with)
+        } else {
+            quote!(read_value_opt_with)
+        };
         quote! {
-            match __arg.read_value_opt_with(__input, #options) {
+            match __arg.#read_opt(__input, #options) {
                 ::core::option::Option::Some(__value) => ::core::option::Option::Some(#value),
                 ::core::option::Option::None => ::core::option::Option::None,
             }
@@ -4977,9 +5026,14 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                     }
                     None if f.require_equals => {
                         let options = f.value_options();
+                        let read_opt = if f.numeric_numbers {
+                            quote!(read_value_signed_opt_with)
+                        } else {
+                            quote!(read_value_opt_with)
+                        };
                         quote! {
                             if let ::core::option::Option::Some(__value) =
-                                __arg.read_value_opt_with(__input, #options)
+                                __arg.#read_opt(__input, #options)
                             {
                                 #ident = ::core::option::Option::Some(#value);
                             }
@@ -5049,10 +5103,15 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                                 }
                                 None => quote!(::core::option::Option::None),
                             };
+                            let (read_more, read_more_unless) = if f.numeric_numbers {
+                                (quote!(read_more_signed), quote!(read_more_signed_unless))
+                            } else {
+                                (quote!(read_more), quote!(read_more_unless))
+                            };
                             let read_more = match &sub_type {
                                 Some(ty) if subcommand_precedence_over_arg && !f.is_global() => {
                                     quote! {
-                                        __arg.read_more_unless(
+                                        __arg.#read_more_unless(
                                             __input,
                                             #options,
                                             #terminator,
@@ -5060,7 +5119,7 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                                         )
                                     }
                                 }
-                                _ => quote!(__arg.read_more(__input, #options, #terminator)),
+                                _ => quote!(__arg.#read_more(__input, #options, #terminator)),
                             };
                             Some(quote! {
                                 let mut __taken = 1usize;
@@ -5233,11 +5292,24 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                     }
                 }
             });
+            // A numeric positional claims only signed words. A plain word is
+            // left to the next positional, even when it looks like digits.
+            let decline = f.numeric_numbers.then(|| {
+                quote! {
+                    if !__wa::flag_like(&__word.value)
+                        && !__word.value.first().is_some_and(|__c| *__c == b'+')
+                    {
+                        __position += 1;
+                        continue;
+                    }
+                }
+            });
             let arm = match &f.kind {
                 Kind::Optional(ty) | Kind::Required(ty) => {
                     let value = f.word_value(ty, quote!(__word), &display);
                     quote! {
                         #i => {
+                            #decline
                             #record
                             #ident = ::core::option::Option::Some(#value);
                             __position += 1;
@@ -5284,6 +5356,7 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                     };
                     quote! {
                         #i => {
+                            #decline
                             #record
                             #push
                             #filled
@@ -5298,9 +5371,12 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
             quote!(#separator #arm)
         });
         quote! {
-            match __position {
-                #(#arms)*
-                _ => { #overflow; }
+            loop {
+                match __position {
+                    #(#arms)*
+                    _ => { #overflow; }
+                }
+                break;
             }
         }
     };
@@ -5346,8 +5422,10 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
     };
     // A negative number read for one of this struct's positionals is told
     // apart from one read for the default subcommand.
-    let track_number =
-        default_subcommand.is_some() && positionals.iter().any(|f| f.negative_numbers);
+    let track_number = default_subcommand.is_some()
+        && positionals
+            .iter()
+            .any(|f| f.negative_numbers || f.numeric_numbers);
     // Whether the default subcommand takes a negative number as its first
     // word: a constant, for `NEGATIVE_FIRST` and the lexer.
     let negative_lookup = subcommand
@@ -5364,6 +5442,23 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
         });
     // Read as a word where the default subcommand would take it.
     let default_number = negative_lookup.as_ref().map(|lookup| {
+        let not_filled = track_filled.then(|| quote!(!__filled &&));
+        quote!((#not_filled const { #lookup }))
+    });
+    // The same, for a default subcommand whose first positional takes a sign.
+    let signed_lookup = subcommand
+        .zip(default_subcommand.as_ref())
+        .map(|(f, name)| {
+            let ty = subcommand_type(f);
+            let name = LitByteStr::new(name.as_bytes(), Span::call_site());
+            quote! {
+                ::winnow_args::__private::signed_first(
+                    <#ty as ::winnow_args::Subcommand>::SIGNED_FIRST,
+                    #name,
+                )
+            }
+        });
+    let default_signed = signed_lookup.as_ref().map(|lookup| {
         let not_filled = track_filled.then(|| quote!(!__filled &&));
         quote!((#not_filled const { #lookup }))
     });
@@ -5529,14 +5624,22 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                     }
                 });
         // A negative number read for this struct's own positional stays here.
-        let route_fallback = match &negative_lookup {
-            Some(lookup) if track_number => quote! {
-                if !__number || const { #lookup } {
-                    #fallback
-                }
-            },
-            _ => quote!(#fallback),
+        let number_lookup = match (&negative_lookup, &signed_lookup) {
+            (Some(negative), Some(signed)) => quote!(const { #negative || #signed }),
+            (Some(negative), None) => quote!(const { #negative }),
+            (None, Some(signed)) => quote!(const { #signed }),
+            (None, None) => quote!(false),
         };
+        let route_fallback =
+            if track_number && (negative_lookup.is_some() || signed_lookup.is_some()) {
+                quote! {
+                    if !__number || #number_lookup {
+                        #fallback
+                    }
+                }
+            } else {
+                quote!(#fallback)
+            };
         let named = quote! {
             if <#ty as __wa::Subcommand>::has(&**__word.value) {
                 #conflicts
@@ -5665,6 +5768,12 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
         .iter()
         .enumerate()
         .filter(|(_, f)| f.negative_numbers)
+        .map(|(i, _)| i)
+        .collect();
+    let signed_opted: Vec<usize> = positionals
+        .iter()
+        .enumerate()
+        .filter(|(_, f)| f.numeric_numbers)
         .map(|(i, _)| i)
         .collect();
     let (unknown_slot, unknown_build) = match &unknown {
@@ -5805,31 +5914,60 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
         }
     });
     let own = (!opted.is_empty()).then(|| quote!(matches!(__position, #(#opted)|*)));
-    let opts: Vec<TokenStream2> = own.into_iter().chain(default_number).collect();
+    let own_signed =
+        (!signed_opted.is_empty()).then(|| quote!(matches!(__position, #(#signed_opted)|*)));
+    let use_signed = match (&own_signed, &default_signed) {
+        (Some(own), Some(child)) => quote!(#own || #child),
+        (Some(own), None) => quote!(#own),
+        (None, Some(child)) => quote!(#child),
+        (None, None) => quote!(false),
+    };
+    let opts: Vec<TokenStream2> = own
+        .into_iter()
+        .chain(default_number)
+        .chain(default_signed)
+        .chain(own_signed)
+        .collect();
     let lex = if opts.is_empty() {
         quote!(#lexer(__input)?)
     } else {
         // Unless it spells a declared short exactly (`-0` for fd's
         // `--print0`): this struct's, a flattened one's or an ancestor's
-        // global.
+        // global. A declared `+` digit short wins the same way.
         let digits: Vec<LitChar> = fields
             .iter()
             .filter_map(|f| f.short().filter(char::is_ascii_digit))
             .map(|c| LitChar::new(c, Span::call_site()))
             .collect();
+        let plus_digits: Vec<LitChar> = fields
+            .iter()
+            .filter_map(|f| f.plus.filter(char::is_ascii_digit))
+            .map(|c| LitChar::new(c, Span::call_site()))
+            .collect();
         let own_digit = (!digits.is_empty()).then(|| quote!(matches!(__digit, #(#digits)|*) ||));
+        let own_plus_digit =
+            (!plus_digits.is_empty()).then(|| quote!(matches!(__digit, #(#plus_digits)|*) ||));
         let flattened = flattens
             .iter()
             .map(|(_, ty)| quote!(<#ty as __wa::Flatten>::short(__digit).is_some() ||));
-        // `__number`: the word is a negative number, read so.
+        // `__number`: the word was read as a number here, not routed to a
+        // default subcommand.
         let found = track_number.then(|| quote!(__number = true;));
         quote! {
             match (#(#opts)||*)
                 && !__wa::digit_short(__input.front()).is_some_and(|__digit| {
                     #own_digit #(#flattened)* __globals.short(__digit).is_some()
                 })
+                && (!(#use_signed)
+                    || !__wa::plus_short(__input.front()).is_some_and(|__digit| {
+                        #own_plus_digit false
+                    }))
             {
-                true => match __wa::number(__input) {
+                true => match (if #use_signed {
+                    __wa::signed_number(__input)
+                } else {
+                    __wa::number(__input)
+                }) {
                     ::core::result::Result::Ok(__word) => {
                         #found
                         __wa::Arg::Word(__word)
@@ -6696,6 +6834,14 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
         (false, Some(default)) => Some(quote!(const NEGATIVE_FIRST: bool = #default;)),
         (false, None) => None,
     };
+    let own_signed = positionals.first().is_some_and(|f| f.numeric_numbers);
+    let signed_first = match (own_signed, signed_lookup) {
+        (true, _) => Some(quote!(
+            const SIGNED_FIRST: bool = true;
+        )),
+        (false, Some(default)) => Some(quote!(const SIGNED_FIRST: bool = #default;)),
+        (false, None) => None,
+    };
     let filed = filed(input)?;
     let identity = spec::identity(input.ident.span(), &filed);
     if spec::enabled() {
@@ -6799,6 +6945,7 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
         impl #impl_generics ::winnow_args::Args for #name #ty_generics #where_clause {
             const SPEC: &'static str = #identity;
             #negative_first
+            #signed_first
 
             // Compiled here and never inlined, so a program in another crate has
             // no copy of the help.
@@ -8646,6 +8793,7 @@ struct FieldAttrs {
     double_dash: Option<DoubleDash>,
     default_missing: Option<String>,
     negative_numbers: bool,
+    numeric_numbers: bool,
     hyphen_values: bool,
     require_equals: bool,
     keep_equals: bool,
@@ -8731,6 +8879,7 @@ fn field(f: &syn::Field) -> syn::Result<Field> {
         double_dash,
         default_missing,
         negative_numbers,
+        numeric_numbers,
         hyphen_values,
         require_equals,
         keep_equals,
@@ -8885,6 +9034,20 @@ fn field(f: &syn::Field) -> syn::Result<Field> {
     }
     if negative_numbers && (subcommand || matches!(kind, Kind::Switch | Kind::Count(_))) {
         return error("`allow_negative_numbers` is for fields that take a value".into());
+    }
+    if numeric_numbers && (subcommand || matches!(kind, Kind::Switch | Kind::Count(_))) {
+        return error("`numeric` is for fields that take a value".into());
+    }
+    if numeric_numbers && negative_numbers {
+        return error(
+            "`numeric` takes negative numbers too: not with `allow_negative_numbers`".into(),
+        );
+    }
+    if numeric_numbers && double_dash == Some(DoubleDash::Required) {
+        return error(
+            "`numeric` is for words before `--`: not on a `double_dash = \"required\"` positional"
+                .into(),
+        );
     }
     let tristate = plus.is_some()
         && plus == short
@@ -9306,6 +9469,7 @@ fn field(f: &syn::Field) -> syn::Result<Field> {
         parse_with,
         effect,
         negative_numbers,
+        numeric_numbers,
         hyphen_values,
         require_equals,
         keep_equals,
@@ -9527,6 +9691,8 @@ fn arg_option(
         opt.hyphen_values = true;
     } else if meta.path.is_ident("allow_negative_numbers") {
         opt.negative_numbers = true;
+    } else if meta.path.is_ident("numeric") {
+        opt.numeric_numbers = true;
     } else if meta.path.is_ident("default_missing") {
         opt.default_missing = Some(lit_text(meta.value()?)?.value());
     } else if meta.path.is_ident("double_dash") {
@@ -9650,7 +9816,7 @@ fn arg_option(
         return Err(meta.error(
                 "unknown `arg` option; expected one of `short`, `long`, `alias`, `visible_alias`, `global`, `count`, \
                  `positional`, `value_name`, `double_dash`, `subcommand`, `flatten`, `sequence`, `unknown`, `skip`, \
-                 `delimiter`, `choices`, `choices_strict`, `hide_choices`, `env`, `env_fallback`, `deprecated_env`, `default`, `default_missing`, `allow_negative_numbers`, \
+                 `delimiter`, `choices`, `choices_strict`, `hide_choices`, `env`, `env_fallback`, `deprecated_env`, `default`, `default_missing`, `allow_negative_numbers`, `numeric`, \
                  `allow_hyphen_values`, `require_equals`, `keep_equals`, `detached_only`, `negate`, `bool_value`, `two_dashes`, `prefix`, `values`, `value_names`, \
                  `value_terminator`, `default_fn`, `default_from`, `default_note`, `default_if`, `from_str`, `parse_with`, \
                  `stop_flags`, `plus`, `keywords`, `conflicts`, `overrides`, `override_self`, `requires`, `required`, `required_unless`, `required_unless_all`, `required_if`, `required_if_all`, `requires_if`, `exclusive`, \

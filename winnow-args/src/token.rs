@@ -200,6 +200,27 @@ impl<'i> Arg<'i> {
         options: ValueOptions,
         terminator: Option<&BStr>,
     ) -> Option<&'i BStr> {
+        self.read_more_with(input, options, terminator, detached)
+    }
+
+    /// [`Arg::read_more`], taking a signed number as a value.
+    #[inline]
+    pub fn read_more_signed(
+        &self,
+        input: &mut Argv<'i>,
+        options: ValueOptions,
+        terminator: Option<&BStr>,
+    ) -> Option<&'i BStr> {
+        self.read_more_with(input, options, terminator, detached_signed)
+    }
+
+    fn read_more_with(
+        &self,
+        input: &mut Argv<'i>,
+        options: ValueOptions,
+        terminator: Option<&BStr>,
+        detached_fn: fn(&mut Argv<'i>, ValueOptions) -> Option<&'i BStr>,
+    ) -> Option<&'i BStr> {
         if input.is_empty() {
             return None;
         }
@@ -207,7 +228,7 @@ impl<'i> Arg<'i> {
             input.take_word();
             return None;
         }
-        detached(input, options)
+        detached_fn(input, options)
     }
 
     /// [`Arg::read_more`], but the word is left where it is when `stops` says
@@ -220,10 +241,33 @@ impl<'i> Arg<'i> {
         terminator: Option<&BStr>,
         stops: impl FnOnce(&[u8]) -> bool,
     ) -> Option<&'i BStr> {
+        self.read_more_unless_with(input, options, terminator, stops, detached)
+    }
+
+    /// [`Arg::read_more_signed`], leaving a subcommand's name where it is.
+    #[inline]
+    pub fn read_more_signed_unless(
+        &self,
+        input: &mut Argv<'i>,
+        options: ValueOptions,
+        terminator: Option<&BStr>,
+        stops: impl FnOnce(&[u8]) -> bool,
+    ) -> Option<&'i BStr> {
+        self.read_more_unless_with(input, options, terminator, stops, detached_signed)
+    }
+
+    fn read_more_unless_with(
+        &self,
+        input: &mut Argv<'i>,
+        options: ValueOptions,
+        terminator: Option<&BStr>,
+        stops: impl FnOnce(&[u8]) -> bool,
+        detached_fn: fn(&mut Argv<'i>, ValueOptions) -> Option<&'i BStr>,
+    ) -> Option<&'i BStr> {
         if !input.is_empty() && stops(input.front()) {
             return None;
         }
-        self.read_more(input, options, terminator)
+        self.read_more_with(input, options, terminator, detached_fn)
     }
 
     /// Fail if a flag declared to take at least `min` values got fewer.
@@ -293,6 +337,15 @@ impl<'i> Arg<'i> {
 
     #[inline(always)]
     fn next_value(&self, input: &mut Argv<'i>, options: ValueOptions) -> Option<&'i BStr> {
+        self.next_value_with(input, options, detached)
+    }
+
+    fn next_value_with(
+        &self,
+        input: &mut Argv<'i>,
+        options: ValueOptions,
+        detached_fn: fn(&mut Argv<'i>, ValueOptions) -> Option<&'i BStr>,
+    ) -> Option<&'i BStr> {
         match self {
             Arg::Long(LongFlag { value: Some(v), .. }) => Some(v),
             // Bare, and the bundle goes on with its next letter.
@@ -308,9 +361,44 @@ impl<'i> Arg<'i> {
                 if input.is_empty() || options.require_equals {
                     return None;
                 }
-                detached(input, options)
+                detached_fn(input, options)
             }
         }
+    }
+
+    /// [`Arg::read_value_with`], taking a signed number as a detached value.
+    #[inline(always)]
+    pub fn read_value_signed_with(
+        &self,
+        input: &mut Argv<'i>,
+        options: ValueOptions,
+    ) -> Result<&'i BStr, Error> {
+        match self.next_value_with(input, options, detached_signed) {
+            Some(v) => Ok(v),
+            None => Err(self.missing_value()),
+        }
+    }
+
+    /// [`Arg::read_value_or_with`], taking a signed number as a detached value.
+    #[inline(always)]
+    pub fn read_value_signed_or_with(
+        &self,
+        input: &mut Argv<'i>,
+        options: ValueOptions,
+        missing: &'static BStr,
+    ) -> &'i BStr {
+        self.next_value_with(input, options, detached_signed)
+            .unwrap_or(missing)
+    }
+
+    /// [`Arg::read_value_opt_with`], taking a signed number as a detached value.
+    #[inline(always)]
+    pub fn read_value_signed_opt_with(
+        &self,
+        input: &mut Argv<'i>,
+        options: ValueOptions,
+    ) -> Option<&'i BStr> {
+        self.next_value_with(input, options, detached_signed)
     }
 
     /// [`Arg::read_value`], converted with [`FromArg`].
@@ -376,6 +464,17 @@ impl<'i> Arg<'i> {
         }
     }
 
+    /// [`Arg::read_value_signed_with`], converted with [`FromArg`].
+    pub fn value_as_signed_with<T: FromArg>(
+        &self,
+        options: ValueOptions,
+    ) -> impl Parser<Argv<'i>, T, Error> {
+        move |input: &mut Argv<'i>| {
+            let v = self.read_value_signed_with(input, options)?;
+            self.convert(v)
+        }
+    }
+
     /// [`Arg::read_value_as`] as a parser, for a `dispatch!` arm.
     pub fn value_as<T: FromArg>(&self) -> impl Parser<Argv<'i>, T, Error> {
         move |input: &mut Argv<'i>| self.read_value_as(input)
@@ -429,6 +528,21 @@ fn detached<'i>(input: &mut Argv<'i>, options: ValueOptions) -> Option<&'i BStr>
     Some(input.take_word())
 }
 
+/// [`detached`], but a signed number is a value too: `--offset +1`.
+#[inline(always)]
+fn detached_signed<'i>(input: &mut Argv<'i>, options: ValueOptions) -> Option<&'i BStr> {
+    let next = input.front();
+    if input.mode() == Mode::Word
+        && is_flag_like(next)
+        && !options.hyphen_values
+        && !(options.negative_numbers && is_negative_number(next))
+        && !is_signed_number(next)
+    {
+        return None;
+    }
+    Some(input.take_word())
+}
+
 /// How a flag takes a detached value, beyond the default of any word that is
 /// not flag-like.
 ///
@@ -467,9 +581,19 @@ impl ValueOptions {
 /// than a float parse on purpose: `-inf` and `-NaN` are likelier misspelled flags.
 #[inline]
 pub fn is_negative_number(word: &[u8]) -> bool {
-    let Some(rest) = word.strip_prefix(b"-") else {
-        return false;
-    };
+    word.strip_prefix(b"-").is_some_and(is_number)
+}
+
+/// Whether `word` is a signed number: `+N` or `-N`, with the same grammar as
+/// a negative number.
+#[inline]
+pub fn is_signed_number(word: &[u8]) -> bool {
+    word.strip_prefix(b"-")
+        .or_else(|| word.strip_prefix(b"+"))
+        .is_some_and(is_number)
+}
+
+fn is_number(rest: &[u8]) -> bool {
     let (mantissa, exponent) = match rest.iter().position(|b| matches!(b, b'e' | b'E')) {
         Some(at) => (&rest[..at], Some(&rest[at + 1..])),
         None => (rest, None),
@@ -499,6 +623,26 @@ pub fn is_negative_number(word: &[u8]) -> bool {
 /// positional declared `allow_negative_numbers`, which would otherwise see a flag.
 pub fn number<'i>(input: &mut Argv<'i>) -> Result<Word<'i>, Error> {
     if input.mode() != Mode::Word || !is_negative_number(input.front()) {
+        return Err(Error::from_input(input));
+    }
+    let offset = input.offset();
+    Ok(Word {
+        after_separator: false,
+        value: input.take_word(),
+        offset,
+    })
+}
+
+/// A `+N` or `-N` standing where a word starts, as a positional value: for a
+/// positional declared `numeric`, which would otherwise see a flag or a `+`
+/// short option. A `+`-leading word is taken even when it is not a number, so
+/// conversion reports it instead of letting it pass as a plain word.
+pub fn signed_number<'i>(input: &mut Argv<'i>) -> Result<Word<'i>, Error> {
+    if input.mode() != Mode::Word {
+        return Err(Error::from_input(input));
+    }
+    let front = input.front();
+    if !is_signed_number(front) && front.first() != Some(&b'+') {
         return Err(Error::from_input(input));
     }
     let offset = input.offset();

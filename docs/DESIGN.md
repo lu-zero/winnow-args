@@ -69,6 +69,16 @@ A feature costs nothing to a struct that does not use it: the derive emits
 only the arms and locals the struct declares, which each feature's PERF entry
 checks against the bench lines.
 
+## A signed word is a value by declaration
+
+`#[arg(numeric)]` lets a field claim `+N` and `-N` words before the lexer can
+read them as flags. A plain word declines to the next positional, so one
+operand slot can hold a stack index or a path; a malformed `+` word errors
+rather than passing as a path. The sign is data, kept by `value::Signed<T>`;
+`--` and declared digit shorts still win. Signed detached flag values use
+their own read methods, so `ValueOptions` and its public struct literals stay
+as they were.
+
 ## Order as meaning
 
 A struct of fields keeps how often a flag came, not where. A linker needs

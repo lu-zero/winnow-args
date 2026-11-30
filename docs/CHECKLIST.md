@@ -191,6 +191,10 @@ Legend: `[x]` done, covered by a test · `[~]` partly · `[ ]` not yet.
 - **`--verbose=x` on a switch** is an error (clap, bpaf), not dropped (usage).
 - **An unknown letter in a bundle** fails the whole bundle before any letter
   applies; lenient structs check a bundle of two or more letters whole.
+- **`numeric` differs from usage's `sigil="+"`**: the sign is part of the value
+  and survives conversion, and `--` leaves `+N` as a literal word, as bash's
+  directory stack builtins need. usage strips the prefix and forbids a
+  required `double_dash`.
 - **Positionals** are required, then optional, then one `Vec`, checked at
   compile time; usage lets an optional before a required one reserve the last
   word, which needs lookahead.
@@ -214,6 +218,10 @@ Legend: `[x]` done, covered by a test · `[~]` partly · `[ ]` not yet.
 - [x] A negative number routed into a default subcommand's positional
       where it opts in, at any depth, and kept by the root's where only
       that one does
+- [x] `numeric`: `+N` and `-N` as values on a flag or positional, with the sign
+      kept by `value::Signed<T>`; a plain word declines to the next positional,
+      a malformed `+` word is an invalid value, digit shorts and `--` win,
+      and the rule follows a default subcommand's first positional
 - [x] `choices_strict = false`: choices as suggestions only, on a field whose
       type takes any text; the enum form, a catch-all variant, waits for 0.7
       (see DESIGN.md)

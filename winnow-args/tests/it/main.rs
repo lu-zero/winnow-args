@@ -45,6 +45,7 @@ mod negate;
 mod negative;
 #[cfg(not(feature = "help-text"))]
 mod no_help_text;
+mod numeric;
 mod occurrence;
 mod optional_value;
 mod override_self;
