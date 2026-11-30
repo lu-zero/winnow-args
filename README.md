@@ -18,13 +18,13 @@ crate docs; this page is about the repository.
 
 ## Features
 
-Of the 50 features in the full comparison, winnow-args builds in 43, offers 1
+Of the 51 features in the full comparison, winnow-args builds in 44, offers 1
 with some work and lacks 6. usage is close behind; bpaf and clap cover fewer.
 
 ![Features matched against usage, bpaf and clap](./docs/features.svg)
 
 <details>
-<summary>All 50 features, compared with usage, bpaf and clap</summary>
+<summary>All 51 features, compared with usage, bpaf and clap</summary>
 
 `✓` built in · `~` possible with some work, or in a companion crate · `–` not
 offered. Read from the projects' documentation: usage 7.4, bpaf 0.9, clap 4.
@@ -50,6 +50,7 @@ offered. Read from the projects' documentation: usage 7.4, bpaf 0.9, clap 4.
 | `env`, defaults | ✓ | ✓ | ✓ | ✓ |
 | Optional value (`--color[=WHEN]`) | ✓ | ✓ | ~ | ✓ |
 | `require_equals`, hyphen values, negative numbers | ✓ | ✓ | ~ | ✓ |
+| Signed values (`+N` / `-N`) | ✓ `numeric` | ~ sigil `+` | ~ | ~ |
 | `--no-x` negation | ✓ | ✓ | ~ | ~ |
 | A flag taking several words, a fixed number or a range | ✓ | ✓ | ~ | ✓ |
 | Custom value parser in the derive | ✓ `parse_with` | ~ `FromStr` type | ✓ | ✓ |
