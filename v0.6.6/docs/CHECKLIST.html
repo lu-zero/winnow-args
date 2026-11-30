@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en" data-guidebook>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checklist | winnow-args</title>
+    
+    <link rel="stylesheet" href="..&#x2F;gitbook/gitbook.css">
+    
+    <link rel="stylesheet" href="..&#x2F;gitbook/style.css">
+    
+    <link rel="apple-touch-icon-precomposed" sizes="152x152" href="..&#x2F;gitbook/images/apple-touch-icon-precomposed-152.png">
+    <link rel="shortcut icon" href="..&#x2F;gitbook/images/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <script>mermaid.initialize({startOnLoad:true});</script>
+    
+    
+</head>
+<body class="book font-family-1" data-root-path="..&#x2F;">
+    <div class="book-summary">
+        <div class="search-wrapper">
+            <input type="text" class="search-input" placeholder="Search..." aria-label="Search">
+            <div class="search-results"></div>
+        </div>
+        <nav role="navigation">
+            <ul class="summary">
+                <li class="chapter"><a href="../README.html">winnow-args</a></li><li class="part-title"><span>Guide</span></li><li class="chapter"><a href="../docs/DESIGN.html">Design notes</a></li><li class="chapter"><a href="../docs/ARCHITECTURE.html">Architecture</a></li><li class="chapter"><a href="../docs/COMPARISON.html">Compared with usage, bpaf and clap</a></li><li class="chapter active"><a href="../docs/CHECKLIST.html">Checklist</a></li><li class="chapter"><a href="../docs/PERF.html">Performance log</a></li><li class="part-title"><span>Project</span></li><li class="chapter"><a href="../CHANGELOG.html">Changelog</a></li><li class="chapter"><a href="../CONTRIBUTING.html">Contributing</a></li>
+            </ul>
+        </nav>
+    </div>
+
+    <div class="book-body">
+        <div class="sidebar-toggle" title="Toggle Sidebar">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+        </div>
+        
+        <div class="fontsettings-toolbar" title="Font Settings">
+            <button class="fontsettings-decrease" title="Decrease font size">A-</button>
+            <button class="fontsettings-increase" title="Increase font size">A+</button>
+            <span class="fontsettings-separator"></span>
+            <button class="fontsettings-theme" data-theme="white" title="White theme"></button>
+            <button class="fontsettings-theme" data-theme="sepia" title="Sepia theme"></button>
+            <button class="fontsettings-theme" data-theme="night" title="Night theme"></button>
+        </div>
+        
+        
+        <div class="toc-toggle" title="Toggle Table of Contents">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="3" y1="6" x2="15" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="18" y2="18"></line>
+                <polyline points="17 4 21 6 17 8"></polyline>
+            </svg>
+        </div>
+        <nav class="page-toc">
+            <div class="toc-header">On This Page</div>
+            <ul class="toc-list"><li class="toc-h2"><a href="#done">Done</a></li><li class="toc-h3"><a href="#foundations">Foundations</a></li><li class="toc-h3"><a href="#flags">Flags</a></li><li class="toc-h3"><a href="#values">Values</a></li><li class="toc-h3"><a href="#positionals-and-subcommands">Positionals and subcommands</a></li><li class="toc-h3"><a href="#rules">Rules</a></li><li class="toc-h3"><a href="#help-errors-completion">Help, errors, completion</a></li><li class="toc-h3"><a href="#conformance-and-the-ports">Conformance and the ports</a></li><li class="toc-h2"><a href="#decisions">Decisions</a></li><li class="toc-h2"><a href="#open">Open</a></li><li class="toc-h3"><a href="#grammar-and-values">Grammar and values</a></li><li class="toc-h3"><a href="#defaults-and-rules">Defaults and rules</a></li><li class="toc-h3"><a href="#commands">Commands</a></li><li class="toc-h3"><a href="#help-and-errors">Help and errors</a></li><li class="toc-h3"><a href="#completion">Completion</a></li><li class="toc-h3"><a href="#program-surface">Program surface</a></li><li class="toc-h3"><a href="#conformance-size-ports">Conformance, size, ports</a></li><li class="toc-h2"><a href="#not-gaps">Not gaps</a></li></ul>
+        </nav>
+        
+        <div class="body-inner">
+            
+            <a class="page-nav prev" href="..&#x2F;docs/COMPARISON.html" title="Compared with usage, bpaf and clap">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+            </a>
+            
+            
+            <a class="page-nav next" href="..&#x2F;docs/PERF.html" title="Performance log">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+            </a>
+            
+            <div class="page-wrapper">
+                <div class="page-inner">
+                    <section class="markdown-section">
+                        <h1 id="winnow-args-checklist">winnow-args checklist</h1>
+<p>What winnow-args does, what it does not yet, and where we chose a side. The
+grammar follows usage's argv spec (<code>docs/spec/argv.md</code> in
+<a href="https://github.com/jdx/usage" target="_blank" rel="noopener noreferrer">usage</a>) unless a <strong>decision</strong> says otherwise.
+Two programs were ported to check it: <a href="https://github.com/reubeno/brush" target="_blank" rel="noopener noreferrer">brush</a>'s
+bash builtins and <a href="https://github.com/rui314/mold" target="_blank" rel="noopener noreferrer">mold</a>'s GNU <code>ld</code> command
+line. Measurements are in <a href="./PERF.html">PERF.md</a>, not here.</p>
+<p>Legend: <code>[x]</code> done, covered by a test · <code>[~]</code> partly · <code>[ ]</code> not yet.</p>
+<h2 id="done">Done</h2><h3 id="foundations">Foundations</h3>
+<ul>
+<li><input disabled="" type="checkbox" checked=""/>
+Input is <code>&amp;[&amp;BStr]</code>: words borrowed, never copied, joined or re-split;
+they may hold spaces, NUL or non-UTF-8 bytes</li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>Argv</code> is a winnow <code>Stream</code> whose checkpoint is the whole lexer state
+(word start, inside a bundle, after <code>--</code>, flags stopped), so <code>alt</code>
+backtracking is sound; offsets count bytes plus one per word</li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>Error</code> implements <code>ParserError</code> + <code>ModalError</code> itself; backtracking
+errors do not allocate</li>
+<li><input disabled="" type="checkbox" checked=""/>
+No <code>unsafe</code></li>
+</ul>
+<h3 id="flags">Flags</h3>
+<ul>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>--name</code>, <code>--name=value</code> (first <code>=</code> splits), <code>--name value</code>, <code>--name=</code>
+(present but empty); exact names, no abbreviation</li>
+<li><input disabled="" type="checkbox" checked=""/>
+A detached value is not flag-like; <code>-</code> alone is a value; a missing value
+at the end is an error</li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>-v</code>, bundles <code>-vq</code>, <code>-p value</code>, <code>-pvalue</code>, <code>-p=value</code>; a value letter
+ends the bundle; multi-byte letters</li>
+<li><input disabled="" type="checkbox" checked=""/>
+Several names: <code>alias</code> (hidden), <code>visible_alias</code> (shown),
+<code>short_alias</code> (shown, or a second <code>short</code>) on a flag; a second <code>long</code>
+(hidden) on a flag and an <code>Occurrence</code> variant</li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>allow_negative_numbers</code>, <code>allow_hyphen_values</code>, <code>require_equals</code>,
+<code>keep_equals</code>, <code>prefix</code> (<code>-lfoo</code>), <code>two_dashes</code></li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>--no-name</code> negation (<code>negate</code>): last spelling wins</li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>+x</code> options (<code>plus_options</code>, <code>plus</code>): <code>Option&lt;bool&gt;</code> tri-state, bundles,
+<code>+o NAME</code>; <code>-x</code> and <code>+x</code> in order, as <code>Vec&lt;bool&gt;</code>, as <code>Vec&lt;(bool, T)&gt;</code>
+with a value, or as <code>plus</code> variants of a <code>sequence</code> enum, one holding
+the sign of both</li>
+<li><input disabled="" type="checkbox" checked=""/>
+GNU dash rules (<code>long_only</code>): one dash or two, a single-dash word tried
+as a long name before a short takes the rest of it</li>
+<li><input disabled="" type="checkbox" checked=""/>
+Unknown flags kept as words (<code>unknown_flags = "value"</code>), collected
+whole (<code>unknown</code>), or errors (the default)</li>
+</ul>
+<h3 id="values">Values</h3>
+<ul>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>FromArg</code>: <code>String</code>, <code>PathBuf</code>, <code>OsString</code> (lossless on Unix), integers,
+floats, <code>char</code>; <code>Parsed&lt;T&gt;</code> (any <code>FromStr</code>), <code>CInt&lt;T&gt;</code> (C-syntax
+numbers), <code>KeyValue&lt;K, V&gt;</code>, <code>Spanned&lt;T&gt;</code> (with its offset)</li>
+<li><input disabled="" type="checkbox" checked=""/>
+Switch, <code>count</code> (saturating), <code>Option&lt;T&gt;</code>, required <code>T</code>, <code>Vec&lt;T&gt;</code> one
+value per occurrence; a repeated single value keeps the last;
+<code>bool_value</code> (<code>--flag=false</code>)</li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>Option&lt;Option&lt;T&gt;&gt;</code> (a bare flag is <code>Some(None)</code>), <code>Option&lt;Vec&lt;T&gt;&gt;</code>
+(<code>None</code> where never given), <code>Vec&lt;Vec&lt;T&gt;&gt;</code> (each occurrence's values),
+<code>Vec&lt;Option&lt;T&gt;&gt;</code> (each occurrence's value or none)</li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>delimiter</code>, <code>values = N</code> (with <code>value_names</code>), <code>values = 1..</code> /
+<code>a..=b</code> with <code>value_terminator</code>, <code>choices(…)</code>, <code>ValueEnum</code> (<code>name</code>,
+<code>alias</code>, <code>alias_hidden</code>, <code>hide</code>, <code>rename_all</code>); a variant's <code>name()</code>
+and <code>names()</code>, every one in <code>variants()</code></li>
+<li><input disabled="" type="checkbox" checked=""/>
+Command line &gt; <code>env</code> &gt; <code>default_if</code> &gt; <code>default</code> or <code>default_fn</code> (with
+<code>default_note</code>); <code>default_missing</code> for an optional value; an <code>Option</code>
+field with <code>require_equals</code> holds <code>None</code> for a bare flag; a bare <code>env</code>
+named after the field; <code>default</code> repeated on a <code>Vec</code></li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>keywords</code>: <code>-z now</code> is <code>--now</code> of a nested <code>Args</code> type, in order</li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>@file</code> response files (<code>response</code>): nested 10 deep, 4096 files, GNU quoting</li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>response::split</code>: the same quoting rules on one string, borrowing the
+words with nothing to unquote; an unclosed quote or trailing <code>\</code> is an error</li>
+</ul>
+<h3 id="positionals-and-subcommands">Positionals and subcommands</h3>
+<ul>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>--</code> stops flags (only the first); positionals in declaration order,
+interleaved with flags; required, optional, then one trailing <code>Vec</code></li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>double_dash = "required" | "automatic" | "preserve"</code>, <code>stop_flags</code></li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>restart_token</code>: positionals restart, flags keep their values</li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>Subcommand</code> enums, nested, <code>Option&lt;E&gt;</code>, unit and <code>Box&lt;T&gt;</code> variants,
+aliases (visible or hidden); <code>default_subcommand</code>,
+<code>default_subcommand_flags</code>, <code>arg_required_else_help</code></li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>run</code> and <code>run_async</code> on a <code>Subcommand</code> enum: it runs the command it
+holds, through <code>run::Run</code> or <code>run::RunAsync</code></li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>global</code> flags at any depth, bundles included, and those of a
+flattened struct</li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>flatten</code> (flags-only structs, nested; a clash is a compile error)</li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>sequence</code> of an <code>Occurrence</code> enum: flags and words kept in order, with
+<code>unknown</code> and <code>bundle</code> variants</li>
+</ul>
+<h3 id="rules">Rules</h3>
+<ul>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>conflicts</code>, <code>overrides</code>, <code>requires</code> (a field or a group), <code>required</code>,
+<code>required_unless</code>, struct-level <code>group("name", required, multiple)</code></li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>validate = function</code>: the program's own check of the built struct</li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>default_from(field, …, function)</code>: a default made from other fields</li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>requires_if("value", "--flag")</code>, <code>exclusive</code></li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>required_if("--flag")</code>, <code>required_if("--flag", "value")</code>, repeatable;
+<code>required_if_all</code> (every condition); <code>required_unless_all</code></li>
+</ul>
+<h3 id="help-errors-completion">Help, errors, completion</h3>
+<ul>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>-h/--help</code>, <code>-V/--version</code>, <code>help &lt;cmd…&gt;</code>, each can be disabled</li>
+<li><input disabled="" type="checkbox" checked=""/>
+Help from doc comments and <code>help</code>, <code>long_help</code>, <code>help_heading</code>, <code>hide</code>,
+<code>about</code>, <code>long_about</code>, <code>after_help</code>, <code>after_long_help</code>, <code>before_help</code>,
+<code>before_long_help</code>, <code>usage</code>, <code>long_version</code>; <code>[possible values]</code>,
+defaults and env shown</li>
+<li><input disabled="" type="checkbox" checked=""/>
+What each choice means, listed one a line in the long help and the
+pages; <code>hide_choices</code>; <code>help</code> from a constant; <code>brief_help</code></li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>env!("VAR")</code>, read by the derive, wherever an option takes a string
+and in a doc comment; help text, <code>version</code> and <code>long_version</code> from a
+constant, the pages saying what they would without it</li>
+<li><input disabled="" type="checkbox" checked=""/>
+Wrapping to <code>COLUMNS</code>, else the terminal (<code>terminal-size</code>), else 100;
+in terminal columns with <code>unicode</code>, else a column a character</li>
+<li><input disabled="" type="checkbox" checked=""/>
+Colour: <code>help::Style</code>, <code>color::Theme</code> per depth (16, 256, 24-bit),
+chosen by <code>NO_COLOR</code>, <code>FORCE_COLOR</code>, <code>CLICOLOR_FORCE</code> and the stream</li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>`quoted`</code>, <code>*emphasized*</code> and <code>**strong**</code> spans of a description
+painted, backticks kept and stars dropped; stars that wrap nothing
+(<code>*.rs</code>, <code>2*3*4</code>, a bullet) are text; in a heading, over the heading's
+own paint; in <code>before_help</code>, <code>after_help</code> and their long forms</li>
+<li><input disabled="" type="checkbox" checked=""/>
+Prose painted before wrapping, so a span crossing a line break still
+pairs; trailing whitespace stays outside the paint for wrapping to trim</li>
+<li><input disabled="" type="checkbox" checked=""/>
+Marks in a four-space or tab-indented line stay literal, so a command
+example keeps its stars; a glob elsewhere is text unless backticked</li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>help-text</code> feature: help keeps its structure without the prose</li>
+<li><input disabled="" type="checkbox" checked=""/>
+Error kinds after usage's codes, with the offending word's offset;
+<code>report</code> maps them to output and exit status</li>
+<li><input disabled="" type="checkbox" checked=""/>
+A tip with the flag, subcommand or choice that was probably meant
+(Jaro at 0.7, as clap), found only once a parse has failed</li>
+<li><input disabled="" type="checkbox" checked=""/>
+Completion scripts for bash, zsh, fish, elvish, PowerShell, answered by
+the program from its help data; the answers are tested, the scripts
+tried by hand in each shell</li>
+<li><input disabled="" type="checkbox" checked=""/>
+A value's completion by <code>hint</code> (file, dir, command, none), which its
+type gives when the field does not (<code>FromArg::HINT</code>: a file for a
+<code>PathBuf</code>, a <code>String</code> or an <code>OsString</code>, nothing for any other), or by a
+function of the program
+(<code>complete</code>), for a value attached to its flag too (<code>--dir=sr</code>); tried
+in bash, zsh, fish, elvish and PowerShell. PowerShell offers files where
+nothing is known, as it does for any command that answers nothing</li>
+<li><input disabled="" type="checkbox" checked=""/>
+Man and markdown pages, one per command, from TOML fragments the derive
+writes when <code>WINNOW_ARGS_SPEC</code> is set: the program is checked, not run,
+so the pages describe any installed target</li>
+<li><input disabled="" type="checkbox" checked=""/>
+A documentation build fails where a value's choices are out of the
+derive's sight (a type alias, a hand-written <code>FromArg</code>), until the field
+states them</li>
+<li><input disabled="" type="checkbox" checked=""/>
+Two types of one name in those pages: told apart by their modules (the
+source file's, and those written in it) and the path a field writes, and
+by a name of their own (<code>spec</code>) where that is not enough; a field whose
+path does not lead to its type fails the documentation build</li>
+<li><input disabled="" type="checkbox" checked=""/>
+A bare name is the path its file's <code>use</code> brings it in by; one nothing
+accounts for is refused where a <code>ValueEnum</code> of another file has it,
+rather than given that enum's choices</li>
+<li><input disabled="" type="checkbox" checked=""/>
+In those pages: a <code>use</code> inside a function is the function's, not
+its module's; a type derived in it sees it, and the module's</li>
+<li><input disabled="" type="checkbox" checked=""/>
+In those pages: a <code>use</code> inside a macro's braces at module level
+(<code>cfg_if! { … }</code>) is not the module's</li>
+<li><input disabled="" type="checkbox" checked=""/>
+In a man page: a description's code and strong spans are bold, its
+emphasized ones italic, without their stars; in Markdown, they are
+Markdown's own spans; both read the same marks grammar as <code>--help</code>, so
+the same prose string is marked the same way</li>
+<li><input disabled="" type="checkbox" checked=""/>
+A <code>multicall</code> program's commands paged under their own names, with
+the usage under both; a man page for each shown alias, by <code>.so</code></li>
+<li><input disabled="" type="checkbox" checked=""/>
+The derive's compile errors pinned by compile-fail cases (<code>tests/ui/</code>)</li>
+<li><input disabled="" type="checkbox" checked=""/>
+Derives read every built field, so a flag accepted and ignored is not
+dead code in the user's crate</li>
+</ul>
+<h3 id="conformance-and-the-ports">Conformance and the ports</h3>
+<ul>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>benchmarks/</code>: one CLI and mise's whole CLI in winnow-args, usage, bpaf and
+clap, measured as usage measures (<code>just perf</code>); mise's results checked
+for agreement (<code>benchmarks/tests/mise.rs</code>)</li>
+<li><input disabled="" type="checkbox" checked=""/>
+brush (local branch <code>winnow-port</code>, on brush's engine-neutral builtin
+contracts): every builtin and the shell's command line, no clap code in
+the binary. The compat suite passes what the clap and usage builds pass,
+0 failed. Covered there: option zones that stop at the first operand
+(<code>echo</code>, <code>printf</code>), <code>--</code> kept as data, <code>+x</code> bundles (<code>set</code>, <code>declare</code>),
+declaration operands, negative numbers (<code>exit -1</code>, <code>history -d -1</code>),
+signal options (<code>kill -TERM</code>), <code>ulimit</code>'s optional values, <code>test</code> and
+<code>getopts</code> taking their words raw</li>
+<li><input disabled="" type="checkbox" checked=""/>
+mold (local branch <code>winnow-args-cmdline</code>, behind a feature): every
+option spelling one variant of an <code>Occurrence</code> enum, folded in order
+through mold's own handling; generated by <code>just gen mold</code>. Its test suite
+gives the same results either way. Covered there: GNU dash rules, <code>-z</code>
+keywords and pairs, order-dependent state (<code>--as-needed</code>,
+<code>--push-state</code>), response files, <code>--lto-*</code> forwarding, grouped shorts
+accepted with GNU ld's warning</li>
+</ul>
+<h2 id="decisions">Decisions</h2>
+<ul>
+<li><strong>A bare <code>require_equals</code> flag on an <code>Option</code> field</strong> is <code>None</code>, not a
+missing-value error (usage's corpus has no optional-argument flag; this is
+getopt's <code>optional_argument</code>, which mold's port needs).</li>
+<li><strong><code>--verbose=x</code> on a switch</strong> is an error (clap, bpaf), not dropped (usage).</li>
+<li><strong>An unknown letter in a bundle</strong> fails the whole bundle before any letter
+applies; lenient structs check a bundle of two or more letters whole.</li>
+<li><strong><code>numeric</code> differs from usage's <code>sigil="+"</code></strong>: the sign is part of the value
+and survives conversion, and <code>--</code> leaves <code>+N</code> as a literal word, as bash's
+directory stack builtins need. usage strips the prefix and forbids a
+required <code>double_dash</code>.</li>
+<li><strong>Positionals</strong> are required, then optional, then one <code>Vec</code>, checked at
+compile time; usage lets an optional before a required one reserve the last
+word, which needs lookahead.</li>
+<li><strong>Unknown flags are errors</strong> by default (usage treats them as values).</li>
+<li><strong><code>override_self</code></strong> counts <code>--x</code> and <code>--no-x</code> as one flag, where usage
+tracks each spelling apart, and a global flag given before and after a
+subcommand as a repeat, where usage restarts its tracking there. A repeat
+is a repeat wherever it comes; a restart would let <code>error</code> pass it.</li>
+<li><strong>Help and errors</strong> use winnow-args' own layout and wording, not bash's or
+GNU ld's.</li>
+<li><strong>Windows</strong> is out of scope: no console API, no Windows-only detection.</li>
+<li><strong>brush keeps clap in its dependency graph</strong> through uucore (<code>printf</code>'s
+formatter), which requires it; none of it reaches the binary.</li>
+</ul>
+<h2 id="open">Open</h2><h3 id="grammar-and-values">Grammar and values</h3>
+<ul>
+<li><input disabled="" type="checkbox"/>
+A variadic positional that is not last; <code>allow_missing_positional</code></li>
+<li><input disabled="" type="checkbox" checked=""/>
+A <code>ValueEnum</code> matched ignoring case (clap's <code>ignore_case</code>): <code>#[arg(ignore_case)]</code></li>
+<li><input disabled="" type="checkbox" checked=""/>
+A negative number routed into a default subcommand's positional
+where it opts in, at any depth, and kept by the root's where only
+that one does</li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>numeric</code>: <code>+N</code> and <code>-N</code> as values on a flag or positional, with the sign
+kept by <code>value::Signed&lt;T&gt;</code>; a plain word declines to the next positional,
+a malformed <code>+</code> word is an invalid value, digit shorts and <code>--</code> win,
+and the rule follows a default subcommand's first positional</li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>choices_strict = false</code>: choices as suggestions only, on a field whose
+type takes any text; the enum form, a catch-all variant, waits for 0.7
+(see DESIGN.md)</li>
+<li><input disabled="" type="checkbox" checked=""/>
+Custom value parsers in the derive (<code>parse_with</code>)</li>
+<li><input disabled="" type="checkbox"/>
+Lossless non-UTF-8 on Windows without <code>unsafe</code></li>
+<li><input disabled="" type="checkbox" checked=""/>
+Non-UTF-8 flag names rejected cleanly: an unknown flag, matched as bytes
+and reported with a lossy token</li>
+<li><input disabled="" type="checkbox" checked=""/>
+A short flag whose value is only the next word, never attached
+(<code>detached_only</code>): bash's <code>set -oe</code> is a bare <code>-o</code> (list), then <code>-e</code></li>
+<li><input disabled="" type="checkbox" checked=""/>
+An unreadable <code>@file</code> kept as a word, as GNU ld does; a parse error or
+a depth or count limit still fails the expansion</li>
+<li>[~] GNU ld's extras: errors spelling a single-dash long option as written,
+unambiguous abbreviations (<code>--whole-arch</code>). Both wait for 0.7: keeping
+the dash style grows <code>Arg</code>, a measured regression, and abbreviations
+conflict with exact names</li>
+</ul>
+<h3 id="defaults-and-rules">Defaults and rules</h3>
+<ul>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>env_fallback</code>, <code>deprecated_env</code></li>
+<li><input disabled="" type="checkbox" checked=""/>
+A group as an enum (usage's <code>ArgGroup</code>): derives <code>ArgGroup</code> +
+<code>#[arg(arg_group)]</code>, flattenable, <code>Vec</code> keeps order; the spec pages list
+the members after the other options, as in help (shipped in 0.6.6)</li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>validate</code> expressions: a function or closure, written inline</li>
+<li><input disabled="" type="checkbox" checked=""/>
+Selectors naming an ancestor's global flag: <code>global("--long")</code> /
+<code>global("-s")</code> in <code>conflicts</code>/<code>requires</code> resolves at runtime against the
+ancestors' <code>global</code> flags, own or of a flattened struct, given on the
+command line, from <code>env</code>, or satisfied by a default; a root parses with
+no ancestors, so there it is a runtime error. Any other selector that
+names nothing stays a compile error</li>
+<li><input disabled="" type="checkbox" checked=""/>
+Relations on positionals within one struct: a positional can name a
+conflict or a requirement</li>
+<li><input disabled="" type="checkbox" checked=""/>
+Relations across <code>flatten</code>: <code>conflicts</code> and <code>requires</code> on the parent
+name a flattened flag by spelling, at any depth; the other rules stay
+local</li>
+</ul>
+<h3 id="commands">Commands</h3>
+<ul>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>override_self = "last" | "first" | "error"</code> (usage's
+<code>args_override_self</code>, with <code>first</code> beyond it), per field or per struct</li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>subcommand_negates_reqs</code>, <code>args_conflicts_with_subcommands</code>,
+<code>subcommand_precedence_over_arg</code></li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>dont_delimit_trailing_values</code>: per struct, not inherited by subcommands</li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>default_subcommand_help</code>; completion of the default subcommand's flags
+before it is named</li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>default_subcommand_on_empty</code></li>
+<li><input disabled="" type="checkbox" checked=""/>
+External subcommands (<code>cargo foo</code>), multicall (<code>argv[0]</code> selects)</li>
+<li><input disabled="" type="checkbox"/>
+Executable views</li>
+<li><input disabled="" type="checkbox"/>
+Sigil arguments (<code>+node@22</code>), clauses (repeated groups split by <code>:::</code>)</li>
+<li><input disabled="" type="checkbox"/>
+Mounts: subcommands from a plugin's spec at runtime</li>
+<li><input disabled="" type="checkbox" checked=""/>
+Deprecation: <code>deprecated</code> flags, commands and variables, with a warnings
+channel and <code>deprecated_warn_at</code> / <code>deprecated_remove_at</code></li>
+</ul>
+<h3 id="help-and-errors">Help and errors</h3>
+<ul>
+<li><input disabled="" type="checkbox" checked=""/>
+A subcommand's help lists the global flags it inherits</li>
+<li><input disabled="" type="checkbox" checked=""/>
+Examples, a paragraph under a heading, <code>next_help_heading</code>,
+<code>flatten_help</code>, <code>warning</code></li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>effect</code>, output formats and exit codes in the man and markdown pages</li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>hide_default_value</code>, <code>hide_env</code>, <code>display_order</code></li>
+<li><input disabled="" type="checkbox" checked=""/>
+A doc comment's paragraph wrapped to the terminal, an indented line
+kept; <code>verbatim_doc_comment</code> keeps every line</li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>note = "…"</code> on a flag or positional (usage's <code>note</code>), beside <code>warning</code>,
+in the order written</li>
+<li><input disabled="" type="checkbox" checked=""/>
+<code>help &lt;topic&gt;</code>: a last word naming a heading shows just its paragraph,
+after following any subcommand names; a heading with no paragraph shows
+the command's page</li>
+<li><input disabled="" type="checkbox"/>
+A logo in help</li>
+<li><input disabled="" type="checkbox" checked=""/>
+A doc comment from <code>include_str!</code> or <code>concat!</code>, left out with a warning</li>
+<li><input disabled="" type="checkbox" checked=""/>
+A <code>ValueEnum</code> variant's help from the value, beside <code>name()</code></li>
+<li><input disabled="" type="checkbox" checked=""/>
+Rendered diagnostics with the command line and a caret:
+<code>Error::render_with_line</code> and <code>report_argv</code>/<code>report_with_argv</code>, without
+changing <code>Error::render</code> or what <code>report</code> prints</li>
+<li><input disabled="" type="checkbox" checked=""/>
+A user palette from the environment (as <code>GCC_COLORS</code>): <code>Palette::with_env</code></li>
+</ul>
+<h3 id="completion">Completion</h3>
+<ul>
+<li><input disabled="" type="checkbox"/>
+A hint that keeps to some extensions. Waits for 0.7: the filter needs
+data in <code>help::Item</code> and a new mark in all five completion scripts,
+with a <code>PERF.md</code> entry</li>
+<li><input disabled="" type="checkbox" checked=""/>
+A candidate of <code>complete</code> with a space or a shell character in it,
+quoted for each shell; clap and usage leave it split in bash</li>
+</ul>
+<h3 id="program-surface">Program surface</h3>
+<ul>
+<li><input disabled="" type="checkbox"/>
+<code>update_from</code>: merge another command line into a held value</li>
+<li><input disabled="" type="checkbox"/>
+Testing helpers, declared outputs and exit codes</li>
+<li><input disabled="" type="checkbox"/>
+Config-file settings (<code>setting = "key"</code>), between env and default</li>
+<li><input disabled="" type="checkbox"/>
+Emit usage's KDL spec, so its tools (SDKs, spec diff, completion from
+a spec) work from a winnow-args program</li>
+<li><input disabled="" type="checkbox" checked=""/>
+Metadata usage carries: <code>surface</code>, <code>available_if</code>, on commands and
+their flags and positionals in the documentation data, and on
+subcommand variants (a variant's <code>surface</code> replaces its type's, its
+conditions add to them)</li>
+<li><input disabled="" type="checkbox"/>
+<code>no_std</code> + <code>alloc</code></li>
+</ul>
+<h3 id="conformance-size-ports">Conformance, size, ports</h3>
+<ul>
+<li><input disabled="" type="checkbox"/>
+usage's <code>binding</code> corpus run as tests</li>
+<li><input disabled="" type="checkbox"/>
+Binary size: mise is 72 % over usage's (1 678 048 bytes against
+974 824, <code>release-lto</code>, aarch64; PERF.md step 60). The lexer inlined
+into each struct is 1.4 KB of it, but out of line it costs 5–15 %
+(step 32). <code>help::Item</code>'s and <code>Command</code>'s rare fields behind one
+pointer saved 106 KB, but a relocation for each pointer made start-up
+7 % more instructions and parsing 1–3 % slower, so it was not done</li>
+<li><input disabled="" type="checkbox"/>
+mise's shadow from usage's KDL spec rather than from usage's shadow</li>
+<li><input disabled="" type="checkbox"/>
+wild: its parser and integration tests, as for mold</li>
+<li><input disabled="" type="checkbox"/>
+brush: <code>dirs</code>/<code>pushd</code>/<code>popd</code> <code>+N</code> indices (parsed; brush implements them
+in no engine), <code>help -m</code>; brush's <code>getopts</code> on winnow-args' lexer, if it pays</li>
+</ul>
+<h2 id="not-gaps">Not gaps</h2>
+<ul>
+<li>Prefix inference: usage and winnow-args both refuse it.</li>
+<li>Help templates and clap's styles: <code>help::Style</code> and <code>Theme</code> instead.</li>
+<li>usage's <code>flagset</code>: <code>flatten</code>, checked at compile time.</li>
+<li>usage's <code>value_enum</code> and <code>var</code>: the field's type says both.</li>
+</ul>
+
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+    <a href="#" class="back-to-top" title="Back to top">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 15l-6-6-6 6"/>
+        </svg>
+    </a>
+    
+
+    <script src="..&#x2F;gitbook/gitbook.js"></script>
+    
+    <script src="..&#x2F;gitbook/collapsible.js"></script>
+    
+    
+    <script src="..&#x2F;gitbook/fontsettings.js"></script>
+    
+    <script src="..&#x2F;gitbook/search.js"></script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<svg xml:space="preserve" xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<style>
+.m{font-family:Menlo,"SF Mono",Monaco,monospace;font-size:27px;white-space:pre}
+.s{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}
+.h{fill:#5fafaf;font-weight:700}
+.f{fill:#5faf5f;font-weight:700}
+.p{fill:#87afaf}
+.e{fill:#00afaf}
+.d{fill:#5faf87}
+.c{fill:#5faf5f}
+.g{fill:#8a8a8a}
+.t{fill:#d8dadc}
+.r{fill:#d75f5f;font-weight:700}
+</style>
+<rect width="1600" height="900" fill="#17181a"/>
+<rect x="0" y="0" width="1600" height="8" fill="#5fafaf"/>
+<text x="80" y="130" class="s" font-size="40" font-weight="600" fill="#8a8a8a" letter-spacing="2">RELEASE</text>
+<text x="80" y="235" class="s" font-size="104" font-weight="700" fill="#e8eaec">winnow-args</text>
+<text x="80" y="325" class="s" font-size="84" font-weight="700" fill="#5faf5f">{{VERSION}}</text>
+<text x="80" y="400" class="s" font-size="32" fill="#8a8a8a">Declarative CLI parsing for Rust, on winnow.</text>
+
+<g transform="translate(80,470)">
+<text y="0" class="s" font-size="30" fill="#5fafaf" font-weight="700">What's new</text>
+<text y="58" class="m f" font-size="26">a group as one enum</text>
+<text y="108" class="m f" font-size="26">global() in relations</text>
+<text y="158" class="m f" font-size="26">override_self=first</text>
+<text y="208" class="m f" font-size="26">numeric flags and operands</text>
+</g>
+<g class="s" font-size="26" fill="#8a8a8a">
+<text x="600" y="528">ArgGroup derive</text>
+<text x="600" y="578">name an ancestor's flag</text>
+<text x="600" y="628">keeps the re-given value</text>
+<text x="600" y="678">on flags and positionals</text>
+</g>
+
+<!-- terminal -->
+<rect x="860" y="90" width="660" height="0" fill="none"/>
+<g transform="translate(930,110)">
+<rect width="640" height="660" rx="16" fill="#0f1011" stroke="#2a2c2f" stroke-width="2"/>
+<circle cx="32" cy="32" r="8" fill="#d75f5f"/><circle cx="60" cy="32" r="8" fill="#d7af5f"/><circle cx="88" cy="32" r="8" fill="#5faf5f"/>
+<g transform="translate(32,110)">
+<text class="m t" font-size="22.5"><tspan class="g">$</tspan> prog --help</text>
+<text y="60" class="m" font-size="22.5"><tspan class="t">  Use </tspan><tspan class="f">`--fast`</tspan><tspan class="t"> to </tspan><tspan class="h">really</tspan><tspan class="t"> go.</tspan></text>
+<text y="156" class="m t" font-size="22.5"><tspan class="g">$</tspan> prog -q -v</text>
+<text y="204" class="m" font-size="22.5"><tspan class="r">error:</tspan><tspan class="t"> `-q` conflicts with `</tspan><tspan fill="#d78787">-v`</tspan></text>
+<text y="288" class="m t" font-size="22.5"><tspan class="g">$</tspan> prog +1</text>
+<text y="336" class="m" font-size="22.5"><tspan class="c">ok:</tspan><tspan class="t"> index 1 from the left</tspan></text>
+<text y="420" class="m t" font-size="22.5"><tspan class="g">$</tspan> prog +foo</text>
+<text y="468" class="m" font-size="22.5"><tspan class="r">error:</tspan><tspan class="t"> invalid value '+foo' for INDEX</tspan></text>
+</g>
+</g>
+
+<text x="80" y="820" class="m g" font-size="26">cargo add winnow-args</text>
+<text x="80" y="862" class="s" font-size="22" fill="#6a6a6a">github.com/lu-zero/winnow-args</text>
+</svg>
