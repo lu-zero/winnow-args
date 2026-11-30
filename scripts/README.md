@@ -21,6 +21,25 @@ so the same SVG works as an image and inlined in the site.
 
 All need only Python 3.
 
+## Release
+
+`release.sh` cuts a release: once CI is green it merges the `release-$VERSION`
+PR (rebase, linear history), tags `v$VERSION` on the tip of `master`, publishes
+the five crates to crates.io in dependency order, and creates the GitHub
+release with the changelog section as notes:
+
+```sh
+scripts/release.sh            # asks before the irreversible steps
+scripts/release.sh --yes      # no prompt
+scripts/release.sh --dry-run  # plan and packaging check only
+```
+
+It is safe to re-run after a partial failure: merged PRs, pushed tags,
+published crates and existing releases are detected and skipped. The Pages
+site still deploys from `master` only, so the script dispatches `pages.yml` on
+`master` after the release; the release-triggered deploy is expected to fail
+until the Pages configuration allows per-tag deployments.
+
 ## Release image
 
 `docs/release-template.svg` is the 1600 × 900 image for a release post, in the
