@@ -27,6 +27,7 @@ usage's derives is in the crate docs, under "From clap and usage".
 | `env`, defaults | ✓ | ✓ | ✓ | ✓ |
 | Optional value (`--color[=WHEN]`) | ✓ | ✓ | ~ | ✓ |
 | `require_equals`, hyphen values, negative numbers | ✓ | ✓ | ~ | ✓ |
+| Signed values (`+N` / `-N`) | ✓ `numeric` | ~ sigil `+` | ~ | ~ |
 | `--no-x` negation | ✓ | ✓ | ~ | ~ |
 | A flag taking several words, a fixed number or a range | ✓ | ✓ | ~ | ✓ |
 | Custom value parser in the derive | ✓ `parse_with` | ~ `FromStr` type | ✓ | ✓ |
