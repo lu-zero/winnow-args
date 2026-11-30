@@ -114,6 +114,11 @@ name = "group"
 path = "../examples/group.rs"
 required-features = ["derive"]
 
+[[example]]
+name = "numeric"
+path = "../examples/numeric.rs"
+required-features = ["derive"]
+
 [dev-dependencies]
 trybuild = "1"
 winnow-args-spec.workspace = true
