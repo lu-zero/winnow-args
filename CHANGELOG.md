@@ -6,6 +6,12 @@ released together. Versions follow [semver](https://semver.org).
 
 ## Unreleased
 
+- **New**: `#[arg(numeric)]` on a flag or positional makes `+N` and `-N` values
+  instead of flags, with the sign kept by `value::Signed<T>`; a plain word on a
+  numeric positional declines to the next one, a malformed `+` word is an
+  invalid value, and declared digit shorts and `--` still win. Combinators get
+  `Named::allow_signed_numbers` and `token::signed_number`.
+
 - **New**: an argument group held as one enum: `#[derive(ArgGroup)]` on the
   enum (each unit variant is one switch, a tuple variant holding one value
   takes it), and a field marked `#[arg(arg_group)]` holding it as `Mode`,

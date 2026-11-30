@@ -295,3 +295,21 @@ struct OpenOnAnEnum {
     #[arg(long, choices("fast"), choices_strict = false)]
     speed: Option<Speed>,
 }
+
+#[derive(Args)]
+struct NumericOnASwitch {
+    #[arg(long, numeric)]
+    verbose: bool,
+}
+
+#[derive(Args)]
+struct NumericWithNegative {
+    #[arg(positional, numeric, allow_negative_numbers)]
+    index: Option<i32>,
+}
+
+#[derive(Args)]
+struct NumericAfterSeparator {
+    #[arg(positional, numeric, double_dash = "required")]
+    literal: Option<i32>,
+}

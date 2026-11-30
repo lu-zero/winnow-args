@@ -9,6 +9,7 @@
 //! | `Vec<u8>` | the bytes as they are |
 //! | an enum deriving `ValueEnum` | one of its variants' names |
 //! | [`Parsed<T>`] | any `T: FromStr`, a type from another crate included |
+//! | [`Signed<T>`] | `+N` or `-N`, with the sign kept apart from the magnitude |
 //! | [`CInt<T>`] | an integer in C syntax: `0x400000`, `010000` |
 //! | [`KeyValue<K, V>`] | `key=value`, split at the first `=` |
 //!
@@ -272,6 +273,38 @@ where
 {
     fn from_arg(value: &BStr) -> Result<Self, BoxError> {
         to_str(value)?.parse().map(Parsed).map_err(Into::into)
+    }
+}
+
+/// A number with the sign it was written with: `+N` and `-N` keep a meaning a
+/// plain magnitude would lose, as in bash's directory stack, where `+0` is the
+/// current directory and `-0` the oldest one.
+///
+/// ```
+/// use winnow_args::value::Signed;
+/// use winnow_args::{BStr, FromArg};
+///
+/// let plus = Signed::<usize>::from_arg(BStr::new("+1"))?;
+/// let minus = Signed::<usize>::from_arg(BStr::new("-0"))?;
+/// assert_eq!((plus, minus), (Signed::Plus(1), Signed::Minus(0)));
+/// # Ok::<(), winnow_args::error::BoxError>(())
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Signed<T> {
+    /// A `+N` value.
+    Plus(T),
+    /// A `-N` value.
+    Minus(T),
+}
+
+impl<T: FromArg> FromArg for Signed<T> {
+    fn from_arg(value: &BStr) -> Result<Self, BoxError> {
+        let bytes: &[u8] = value;
+        match bytes.first() {
+            Some(b'+') => Ok(Self::Plus(T::from_arg(BStr::new(&bytes[1..]))?)),
+            Some(b'-') => Ok(Self::Minus(T::from_arg(BStr::new(&bytes[1..]))?)),
+            _ => Ok(Self::Plus(T::from_arg(value)?)),
+        }
     }
 }
 

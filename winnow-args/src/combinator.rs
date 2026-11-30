@@ -79,15 +79,15 @@ use winnow::stream::BStr;
 /// The names a flag answers to: one short letter, and `N` long names (the first
 /// is the flag's name, the rest are aliases).
 ///
-/// `N` is part of the type so the common `Named` stays 24 bytes: the parsers
-/// built from it copy it on every use, and larger copies stall
-/// (docs/PERF.md, step 8). Only a flag with aliases pays for them.
+/// `N` is part of the type so the common `Named` stays small: the parsers built
+/// from it copy it on every use, and larger copies stall (docs/PERF.md, step 8).
+/// Only a flag with aliases pays for them.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub struct Named<const N: usize = 1> {
     short: Option<char>,
     longs: [Option<&'static str>; N],
-    /// Sits in padding: a plain `Named` stays 24 bytes.
     options: ValueOptions,
+    numeric: bool,
 }
 
 /// A flag named `-c`.
@@ -96,6 +96,7 @@ pub const fn short(c: char) -> Named {
         short: Some(c),
         longs: [None],
         options: ValueOptions::DEFAULT,
+        numeric: false,
     }
 }
 
@@ -105,6 +106,7 @@ pub const fn long(name: &'static str) -> Named {
         short: None,
         longs: [Some(name)],
         options: ValueOptions::DEFAULT,
+        numeric: false,
     }
 }
 
@@ -121,6 +123,7 @@ impl<const N: usize> Named<N> {
             short: self.short,
             longs: [Some(name)],
             options: self.options,
+            numeric: self.numeric,
         }
     }
 
@@ -137,6 +140,7 @@ impl<const N: usize> Named<N> {
             short: self.short,
             longs,
             options: self.options,
+            numeric: self.numeric,
         }
     }
 
@@ -177,6 +181,44 @@ impl<const N: usize> Named<N> {
         self
     }
 
+    /// Take a signed number as a detached value: `--offset +1`, `--offset -1`.
+    pub const fn allow_signed_numbers(mut self) -> Self {
+        self.numeric = true;
+        self
+    }
+
+    #[inline]
+    fn read_value<'i>(&self, arg: &Arg<'i>, input: &mut Argv<'i>) -> Result<&'i BStr, Error> {
+        if self.numeric {
+            arg.read_value_signed_with(input, self.options)
+        } else {
+            arg.read_value_with(input, self.options)
+        }
+    }
+
+    #[inline]
+    fn read_value_or<'i>(
+        &self,
+        arg: &Arg<'i>,
+        input: &mut Argv<'i>,
+        missing: &'static BStr,
+    ) -> &'i BStr {
+        if self.numeric {
+            arg.read_value_signed_or_with(input, self.options, missing)
+        } else {
+            arg.read_value_or_with(input, self.options, missing)
+        }
+    }
+
+    #[inline]
+    fn read_value_opt<'i>(&self, arg: &Arg<'i>, input: &mut Argv<'i>) -> Option<&'i BStr> {
+        if self.numeric {
+            arg.read_value_signed_opt_with(input, self.options)
+        } else {
+            arg.read_value_opt_with(input, self.options)
+        }
+    }
+
     /// Whether `arg` is this flag.
     #[inline]
     pub fn matches(&self, arg: &Arg<'_>) -> bool {
@@ -215,16 +257,15 @@ impl<const N: usize> Named<N> {
     pub fn argument<'i>(mut self) -> impl Parser<Argv<'i>, &'i BStr, Error> {
         trace("argument", move |input: &mut Argv<'i>| {
             let arg = self.parse_next(input)?;
-            arg.read_value_with(input, self.options)
+            self.read_value(&arg, input)
         })
     }
 
     /// An option taking one value, converted with [`FromArg`].
     pub fn argument_as<'i, T: FromArg>(mut self) -> impl Parser<Argv<'i>, T, Error> {
         trace("argument_as", move |input: &mut Argv<'i>| {
-            self.parse_next(input)?
-                .value_as_with(self.options)
-                .parse_next(input)
+            let arg = self.parse_next(input)?;
+            self.read_value(&arg, input).and_then(|v| arg.convert(v))
         })
     }
 
@@ -236,7 +277,7 @@ impl<const N: usize> Named<N> {
     ) -> impl Parser<Argv<'i>, T, Error> {
         trace("argument_or", move |input: &mut Argv<'i>| {
             let arg = self.parse_next(input)?;
-            let value = arg.read_value_or_with(input, self.options, BStr::new(missing));
+            let value = self.read_value_or(&arg, input, BStr::new(missing));
             arg.convert(value)
         })
     }
@@ -246,7 +287,7 @@ impl<const N: usize> Named<N> {
     pub fn argument_opt<'i>(mut self) -> impl Parser<Argv<'i>, Option<&'i BStr>, Error> {
         trace("argument_opt", move |input: &mut Argv<'i>| {
             let arg = self.parse_next(input)?;
-            Ok(arg.read_value_opt_with(input, self.options))
+            Ok(self.read_value_opt(&arg, input))
         })
     }
 
@@ -254,7 +295,7 @@ impl<const N: usize> Named<N> {
     pub fn argument_opt_as<'i, T: FromArg>(mut self) -> impl Parser<Argv<'i>, Option<T>, Error> {
         trace("argument_opt_as", move |input: &mut Argv<'i>| {
             let arg = self.parse_next(input)?;
-            arg.read_value_opt_with(input, self.options)
+            self.read_value_opt(&arg, input)
                 .map(|v| arg.convert(v))
                 .transpose()
         })
@@ -268,7 +309,7 @@ impl<const N: usize> Named<N> {
     ) -> impl Parser<Argv<'i>, Vec<T>, Error> {
         trace("arguments_as", move |input: &mut Argv<'i>| {
             let arg = self.parse_next(input)?;
-            let value = arg.read_value_with(input, self.options)?;
+            let value = self.read_value(&arg, input)?;
             token::split(value, delimiter)
                 .map(|v| arg.convert(v))
                 .collect()

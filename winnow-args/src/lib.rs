@@ -311,6 +311,11 @@ pub trait Args: Sized {
     #[doc(hidden)]
     const NEGATIVE_FIRST: bool = false;
 
+    /// Whether its first positional takes a signed number: a parent whose
+    /// default subcommand this is hands it one.
+    #[doc(hidden)]
+    const SIGNED_FIRST: bool = false;
+
     /// Parse the command line in `input`, consuming all of it.
     ///
     /// This is a winnow parser: `Cli::parse_argv` can be passed anywhere a
@@ -717,6 +722,12 @@ pub trait Subcommand: Sized {
     #[doc(hidden)]
     const NEGATIVE_FIRST: &'static [(&'static [u8], bool)] = &[];
 
+    /// Each name whose subcommand takes a signed number as its first word, as
+    /// [`Args::SIGNED_FIRST`] says: as the default subcommand, it is handed one.
+    /// Read at compile time.
+    #[doc(hidden)]
+    const SIGNED_FIRST: &'static [(&'static [u8], bool)] = &[];
+
     /// Parse the rest of `input` as the subcommand `name`, which [`Subcommand::has`];
     /// `globals` binds its ancestors' global flags.
     fn parse_subcommand(
@@ -905,7 +916,9 @@ pub mod __private {
     pub use crate::error::Error;
     pub use crate::help::{concat_headings, concat_items, has_flag};
     pub use crate::stream::Argv;
-    pub use crate::token::{Arg, ValueOptions, Word, arg, arg_plus, long_only, number, split};
+    pub use crate::token::{
+        Arg, ValueOptions, Word, arg, arg_plus, long_only, number, signed_number, split,
+    };
     pub use crate::value::{ChoiceError, FromArg, documented_choices, filed_as, stated_choices};
     pub use crate::{Globals, Subcommand, globals, inherit};
     pub use winnow::stream::BStr;
@@ -951,6 +964,22 @@ pub mod __private {
             i += 1;
         }
         false
+    }
+
+    /// Whether `name`, in a [`Subcommand::SIGNED_FIRST`] table, takes a signed
+    /// number as its first word.
+    pub const fn signed_first(table: &[(&[u8], bool)], name: &[u8]) -> bool {
+        negative_first(table, name)
+    }
+
+    /// The digit of a word that is `+` and one digit: a plus short flag where
+    /// one is declared, else a number.
+    #[inline]
+    pub fn plus_short(word: &[u8]) -> Option<char> {
+        match word {
+            [b'+', digit] if digit.is_ascii_digit() => Some(char::from(*digit)),
+            _ => None,
+        }
     }
 
     /// A flag's occurrence state in a derived parser: given on the command
