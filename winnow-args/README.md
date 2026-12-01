@@ -66,9 +66,15 @@ A test calls `Cli::parse_from(["-v", "a"])`, without the program name, and
 gets a `Result`. [`examples/example.rs`](https://github.com/lu-zero/winnow-args/blob/HEAD/examples/example.rs)
 writes that command line by hand as well, with `alt` and with `dispatch!`.
 The [crate docs](https://docs.rs/winnow-args) list the entry points, and each
-derive's page lists every attribute it takes. The repository's
-[README](https://github.com/lu-zero/winnow-args/blob/HEAD/README.md) has the
-comparison with the other parsers and the measurements.
+derive's page lists every attribute it takes.
+
+## Performance
+
+The measurements, the method and why the cost of a parse does not grow with
+the number of commands are in the repository's
+[benchmarks](https://github.com/lu-zero/winnow-args/tree/HEAD/benchmarks).
+
+![Time per parse for two command lines, log scale: winnow-args against usage, clap and bpaf](https://raw.githubusercontent.com/lu-zero/winnow-args/HEAD/docs/performance.svg)
 
 ## Features
 
@@ -97,14 +103,6 @@ What the derive and the combinators support, next to usage and clap:
 [`docs/COMPARISON.md`](https://github.com/lu-zero/winnow-args/blob/HEAD/docs/COMPARISON.md) has every row, and bpaf. Man and markdown
 pages come from [`winnow-args-man`](https://crates.io/crates/winnow-args-man)
 and [`winnow-args-markdown`](https://crates.io/crates/winnow-args-markdown).
-
-## Performance
-
-The measurements, the method and why the cost of a parse does not grow with
-the number of commands are in the repository's
-[benchmarks](https://github.com/lu-zero/winnow-args/tree/HEAD/benchmarks).
-
-![Time per parse for two command lines, log scale: winnow-args against usage, clap and bpaf](https://raw.githubusercontent.com/lu-zero/winnow-args/HEAD/docs/performance.svg)
 
 ## Cargo features
 
