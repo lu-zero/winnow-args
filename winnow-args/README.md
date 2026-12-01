@@ -46,6 +46,9 @@ or re-split, and bytes need not be UTF-8 until a value asks for text. Both
 cover command lines older than `--long`: `+x` options as in a bash builtin,
 flags whose order matters as in `ld`.
 
+<details>
+<summary>Install and an example</summary>
+
 ```sh
 cargo add winnow-args
 ```
@@ -71,6 +74,8 @@ fn main() {
     println!("{cli:?}");
 }
 ```
+
+</details>
 
 A test calls `Cli::parse_from(["-v", "a"])`, without the program name, and
 gets a `Result`. [`examples/example.rs`](https://github.com/lu-zero/winnow-args/blob/HEAD/examples/example.rs)
