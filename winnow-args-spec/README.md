@@ -1,5 +1,11 @@
 # winnow-args-spec
 
+[![LICENSE](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#license)
+[![Crates.io](https://img.shields.io/crates/v/winnow-args-spec.svg)](https://crates.io/crates/winnow-args-spec)
+[![docs.rs](https://docs.rs/winnow-args-spec/badge.svg)](https://docs.rs/winnow-args-spec)
+[![CI](https://github.com/lu-zero/winnow-args/actions/workflows/ci.yml/badge.svg)](https://github.com/lu-zero/winnow-args/actions/workflows/ci.yml)
+[![dependency status](https://deps.rs/repo/github/lu-zero/winnow-args/status.svg)](https://deps.rs/repo/github/lu-zero/winnow-args)
+
 Reads the description a `winnow-args` derive writes of each type, and joins
 them into the command tree of a program. `winnow-args-man` and
 `winnow-args-markdown` render that tree; this crate is for a renderer of
@@ -104,5 +110,10 @@ at that field until it states `spec = "Name"` or `choices(...)`.
 - A bare name that no `use` accounts for (a glob import) is refused when a
   `ValueEnum` of another file has that name. Import it by name, write its
   path, or state `spec`.
+
+## License
+
+MIT or Apache-2.0, at your option: [`LICENSE-MIT`](https://github.com/lu-zero/winnow-args/blob/HEAD/LICENSE-MIT),
+[`LICENSE-APACHE`](https://github.com/lu-zero/winnow-args/blob/HEAD/LICENSE-APACHE).
 
 [`Catalog::stitch`]: https://docs.rs/winnow-args-spec/latest/winnow_args_spec/struct.Catalog.html#method.stitch

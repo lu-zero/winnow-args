@@ -1,5 +1,11 @@
 # winnow-args-markdown
 
+[![LICENSE](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#license)
+[![Crates.io](https://img.shields.io/crates/v/winnow-args-markdown.svg)](https://crates.io/crates/winnow-args-markdown)
+[![docs.rs](https://docs.rs/winnow-args-markdown/badge.svg)](https://docs.rs/winnow-args-markdown)
+[![CI](https://github.com/lu-zero/winnow-args/actions/workflows/ci.yml/badge.svg)](https://github.com/lu-zero/winnow-args/actions/workflows/ci.yml)
+[![dependency status](https://deps.rs/repo/github/lu-zero/winnow-args/status.svg)](https://deps.rs/repo/github/lu-zero/winnow-args)
+
 Renders a command stitched by [winnow-args-spec](https://docs.rs/winnow-args-spec)
 as one Markdown page per subcommand.
 
@@ -27,3 +33,8 @@ other Markdown in it is escaped.
 The repository's
 [examples](https://github.com/lu-zero/winnow-args/tree/HEAD/examples) have a
 whole generator, for one target or another.
+
+## License
+
+MIT or Apache-2.0, at your option: [`LICENSE-MIT`](https://github.com/lu-zero/winnow-args/blob/HEAD/LICENSE-MIT),
+[`LICENSE-APACHE`](https://github.com/lu-zero/winnow-args/blob/HEAD/LICENSE-APACHE).
