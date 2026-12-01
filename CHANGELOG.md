@@ -4,6 +4,12 @@ What changed in each release of `winnow-args`, `winnow-args-derive`,
 `winnow-args-spec`, `winnow-args-man` and `winnow-args-markdown`, which are
 released together. Versions follow [semver](https://semver.org).
 
+## Unreleased
+
+- **Fixed**: an extra word before `--` is reported as an unexpected argument
+  when the `double_dash = "required"` positional is hidden, instead of by the
+  hidden positional's name.
+
 ## 0.6.6 (2026-11-29)
 
 - **New**: `#[arg(numeric)]` on a flag or positional makes `+N` and `-N` values
