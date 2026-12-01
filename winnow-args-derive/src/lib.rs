@@ -5228,8 +5228,9 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
     let filled = track_filled.then(|| quote!(__filled = true;));
 
     // A word no ordinary positional takes: before `--`, it would have reached
-    // the `double_dash = "required"` positional if there is one.
-    let overflow = match trailing {
+    // the `double_dash = "required"` positional if there is one. A hidden one
+    // is not named.
+    let overflow = match trailing.filter(|t| !t.hide) {
         Some(t) => {
             let display = LitStr::new(&t.display(), Span::call_site());
             quote! {

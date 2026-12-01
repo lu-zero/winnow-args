@@ -77,6 +77,28 @@ fn a_word_before_the_separator_cannot_reach_it() {
     );
 }
 
+#[derive(Args, Debug)]
+struct Hidden {
+    #[arg(positional)]
+    task: Option<String>,
+    #[arg(positional, double_dash = "required", hide)]
+    rest: Option<String>,
+}
+
+#[test]
+fn a_hidden_trailing_argument_is_not_named_for_a_word_before_the_separator() {
+    let h: Hidden = parse(&["t", "--", "a"]).unwrap();
+    assert_eq!(
+        (h.task.as_deref(), h.rest.as_deref()),
+        (Some("t"), Some("a"))
+    );
+    let err = parse::<Hidden>(&["t", "u"]).unwrap_err();
+    assert_eq!(
+        (err.kind(), err.token(), err.offset()),
+        (ErrorKind::UnexpectedArg, Some("u"), 2)
+    );
+}
+
 /// `mise asdf ARGS...`
 #[derive(Args, Debug)]
 struct Asdf {
