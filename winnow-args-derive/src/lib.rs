@@ -231,6 +231,17 @@ mod spec;
 ///   output. Repeat it for another. A flattened struct's forms are included.
 /// - `exit_code(2, "invalid atom")`: what an exit status means. Repeat it.
 ///   A flattened struct's codes are included.
+/// - `env("VAR", help = "…", long_help = "…", default_note = "…",
+///   deprecated = "…", choices("a" = "…", "b"), hide, in_short_help,
+///   hide_choices)`: one environment variable the command documents but no
+///   flag reads — the program's own code reads it. Nothing is read or
+///   defaulted by the parse, unlike a field's `env = "VAR"`; the entry is
+///   listed in an Environment section of `--help`, of the man and markdown
+///   pages, and in the spec data. `in_short_help` lists it on `-h` too, which
+///   otherwise leaves the section out. `choices` are shown as possible values,
+///   never enforced. Repeat it for another variable. A flattened struct's
+///   variables are included; a subcommand's struct documents its own, and
+///   none is inherited.
 ///
 /// The command line:
 ///
@@ -4673,6 +4684,7 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
         effect,
         outputs,
         exit_codes,
+        env_vars,
         arg_required_else_help,
         validate,
         name: program_name,
@@ -6771,27 +6783,67 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
         quote!(::winnow_args::help::Example { code: #code, header: #header, help: #help })
     });
     let help_examples: Vec<TokenStream2> = help_examples.collect();
+    let help_env_vars = env_vars.iter().map(|env| {
+        let name = text(&env.name);
+        let help = text(&env.help);
+        let long_help = text(&env.long_help);
+        let default_note = text(&env.default_note);
+        let deprecated = match &env.deprecated {
+            None => quote!(::core::option::Option::None),
+            Some((message, warn_at, remove_at)) => {
+                let message = text(message);
+                let warn_at = opt_str(warn_at.as_deref());
+                let remove_at = opt_str(remove_at.as_deref());
+                quote! {
+                    ::core::option::Option::Some({
+                        const __DEPRECATION: ::winnow_args::warn::Deprecation =
+                            ::winnow_args::warn::Deprecation::new(#message, #warn_at, #remove_at);
+                        &__DEPRECATION
+                    })
+                }
+            }
+        };
+        let hide = env.hide;
+        let in_short_help = env.in_short_help;
+        let choices = env.choices.iter().map(|c| text(c)).collect::<Vec<_>>();
+        let choice_help = env.choice_help.iter().map(|h| text(h)).collect::<Vec<_>>();
+        let hide_choices = env.hide_choices;
+        quote! {
+            ::winnow_args::help::EnvVar {
+                name: #name,
+                help: #help,
+                long_help: #long_help,
+                default_note: #default_note,
+                deprecated: #deprecated,
+                hide: #hide,
+                in_short_help: #in_short_help,
+                choices: &[#(#choices),*],
+                choice_help: &[#(#choice_help),*],
+                hide_choices: #hide_choices,
+            }
+        }
+    });
+    let help_env_vars: Vec<TokenStream2> = help_env_vars.collect();
+    let help_env_vars = with_flattened(
+        quote!(&[#(#help_env_vars),*]),
+        &flattens,
+        quote!(env_vars),
+        quote!(::winnow_args::help::EnvVar),
+        quote!(concat_env_vars),
+    );
     // Ours first: what this struct says of a heading is what is read.
     let own_headings = headings.iter().map(|(title, help)| {
         let help = text(help);
         quote!(::winnow_args::help::Heading { title: #title, help: #help })
     });
     let own_headings = quote!(&[#(#own_headings),*]);
-    let help_headings = if flattens.is_empty() {
-        own_headings
-    } else {
-        let more = flattens
-            .iter()
-            .map(|(_, ty)| quote!(<#ty as ::winnow_args::Args>::HELP.headings));
-        let more: Vec<TokenStream2> = more.collect();
-        quote!({
-            const __OWN: &[::winnow_args::help::Heading] = #own_headings;
-            const __N: usize = __OWN.len() #(+ #more.len())*;
-            const __ALL: [::winnow_args::help::Heading; __N] =
-                ::winnow_args::__private::concat_headings::<__N>(&[__OWN, #(#more),*]);
-            &__ALL
-        })
-    };
+    let help_headings = with_flattened(
+        own_headings,
+        &flattens,
+        quote!(headings),
+        quote!(::winnow_args::help::Heading),
+        quote!(concat_headings),
+    );
     let mut spec_checks = Vec::new();
     if let Some(f) = subcommand.filter(|_| default_subcommand.is_some())
         && input.generics.params.is_empty()
@@ -6935,6 +6987,7 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                 effect,
                 outputs,
                 exit_codes,
+                env_vars,
             },
         )?;
     }
@@ -6977,6 +7030,7 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                 flatten_help: #flatten_help,
                 examples: &[#(#help_examples),*],
                 headings: #help_headings,
+                env_vars: #help_env_vars,
                 multicall: #multicall,
                 external_subcommands: #help_external,
                 brief_help: #brief_help,
@@ -7124,6 +7178,8 @@ struct StructOptions {
     outputs: Vec<spec::OutputDoc>,
     /// What each exit status means, for the documentation.
     exit_codes: Vec<(u8, String)>,
+    /// Each an environment variable the command documents but no flag reads.
+    env_vars: Vec<spec::EnvDoc>,
     /// A bare invocation asks for help.
     arg_required_else_help: bool,
     /// Called with the built struct, before it is returned.
@@ -7271,6 +7327,10 @@ fn struct_options(input: &DeriveInput) -> syn::Result<StructOptions> {
                     [code, header, help]
                 };
                 options.examples.push(example);
+                return Ok(());
+            }
+            if meta.path.is_ident("env") {
+                options.env_vars.push(env_doc(&meta)?);
                 return Ok(());
             }
             if meta.path.is_ident("validate") {
@@ -7453,6 +7513,96 @@ fn effect_name(meta: &syn::meta::ParseNestedMeta<'_>) -> syn::Result<String> {
             "expected \"read\", \"write\" or \"destructive\"",
         )),
     }
+}
+
+/// `own`, a `&'static [elem]` of the help data, then `field` of each
+/// flattened struct's help, joined at compile time by the `concat` helper.
+fn with_flattened(
+    own: TokenStream2,
+    flattens: &[(Ident, Type)],
+    field: TokenStream2,
+    elem: TokenStream2,
+    concat: TokenStream2,
+) -> TokenStream2 {
+    if flattens.is_empty() {
+        return own;
+    }
+    let more = flattens
+        .iter()
+        .map(|(_, ty)| quote!(<#ty as ::winnow_args::Args>::HELP.#field));
+    let more: Vec<TokenStream2> = more.collect();
+    quote!({
+        const __OWN: &[#elem] = #own;
+        const __N: usize = __OWN.len() #(+ #more.len())*;
+        const __ALL: [#elem; __N] =
+            ::winnow_args::__private::#concat::<__N>(&[__OWN, #(#more),*]);
+        &__ALL
+    })
+}
+
+/// One `env("NAME", …)`: an environment variable the command documents but
+/// no flag reads. Nothing is read at run time; the entry is help and pages
+/// data only.
+fn env_doc(meta: &syn::meta::ParseNestedMeta<'_>) -> syn::Result<spec::EnvDoc> {
+    let content;
+    syn::parenthesized!(content in meta.input);
+    let mut doc = spec::EnvDoc {
+        name: lit_text(&content)?.value(),
+        ..spec::EnvDoc::default()
+    };
+    while !content.is_empty() {
+        content.parse::<syn::Token![,]>()?;
+        if content.is_empty() {
+            break;
+        }
+        let key = content.parse::<Ident>()?;
+        if content.peek(syn::Token![=]) {
+            content.parse::<syn::Token![=]>()?;
+            let text = lit_text(&content)?.value();
+            match key.to_string().as_str() {
+                "help" => doc.help = text,
+                "long_help" => doc.long_help = text,
+                "default_note" => doc.default_note = text,
+                "deprecated" => doc.deprecated = Some((text, None, None)),
+                other => return Err(unknown_env_option(&key, other)),
+            }
+        } else if content.peek(syn::token::Paren) {
+            if key != "choices" {
+                return Err(unknown_env_option(&key, &key.to_string()));
+            }
+            let list;
+            syn::parenthesized!(list in content);
+            let choices =
+                syn::punctuated::Punctuated::<Choice, syn::Token![,]>::parse_terminated(&list)?;
+            doc.choices = choices.iter().map(|choice| choice.name.value()).collect();
+            let helps: Vec<String> = choices
+                .iter()
+                .map(|choice| choice.help.as_ref().map(LitStr::value).unwrap_or_default())
+                .collect();
+            if helps.iter().any(|help| !help.is_empty()) {
+                doc.choice_help = helps;
+            }
+        } else {
+            match key.to_string().as_str() {
+                "hide" => doc.hide = true,
+                "in_short_help" => doc.in_short_help = true,
+                "hide_choices" => doc.hide_choices = true,
+                other => return Err(unknown_env_option(&key, other)),
+            }
+        }
+    }
+    Ok(doc)
+}
+
+/// The error for an `env(…)` option the derive does not know.
+fn unknown_env_option(key: &Ident, name: &str) -> syn::Error {
+    syn::Error::new(
+        key.span(),
+        format!(
+            "unknown `env` option `{name}`; expected `help`, `long_help`, `default_note`, \
+             `deprecated`, `choices(…)`, `hide`, `in_short_help` or `hide_choices`"
+        ),
+    )
 }
 
 /// `key("text", name = "…", …)`: the text, and what each of `names` is

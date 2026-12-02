@@ -71,6 +71,23 @@ pub(crate) struct ArgsDoc {
     pub outputs: Vec<OutputDoc>,
     /// Each a status and what it means.
     pub exit_codes: Vec<(u8, String)>,
+    /// Each an environment variable the command documents but no flag reads.
+    pub env_vars: Vec<EnvDoc>,
+}
+
+/// A documented environment variable: `env("NAME", …)` on a command.
+#[derive(Default)]
+pub(crate) struct EnvDoc {
+    pub name: String,
+    pub help: String,
+    pub long_help: String,
+    pub default_note: String,
+    pub deprecated: Option<(String, Option<String>, Option<String>)>,
+    pub hide: bool,
+    pub in_short_help: bool,
+    pub choices: Vec<String>,
+    pub choice_help: Vec<String>,
+    pub hide_choices: bool,
 }
 
 /// A form a command's output takes.
@@ -273,6 +290,19 @@ fn args_toml(doc: &ArgsDoc) -> String {
         out.push_str("\n[[exit_code]]\n");
         out.push_str(&format!("code = {code}\n"));
         field(&mut out, "help", help);
+    }
+    for env in &doc.env_vars {
+        out.push_str("\n[[env]]\n");
+        pair(&mut out, "name", &env.name);
+        field(&mut out, "help", &env.help);
+        field(&mut out, "long_help", &env.long_help);
+        field(&mut out, "default_note", &env.default_note);
+        deprecated(&mut out, &env.deprecated);
+        flag(&mut out, "hide", env.hide);
+        flag(&mut out, "in_short_help", env.in_short_help);
+        strings(&mut out, "choices", &env.choices);
+        strings(&mut out, "choice_help", &env.choice_help);
+        flag(&mut out, "hide_choices", env.hide_choices);
     }
     out
 }

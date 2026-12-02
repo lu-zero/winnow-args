@@ -5,7 +5,7 @@ use roff::{Inline, Roff};
 use winnow_args_spec::marks::{Mark, pieces};
 use winnow_args_spec::words::{Word, example_words};
 use winnow_args_spec::{
-    Command, Deprecated, Item, Page, Sub, append_sentence, applet_aliases, pages,
+    Command, Deprecated, EnvVar, Item, Page, Sub, append_sentence, applet_aliases, pages,
 };
 
 /// Header fields of a manual page. They are not part of the command.
@@ -196,6 +196,13 @@ impl Manual {
                 item_tp(&mut doc, item);
             }
         }
+        let env_vars: Vec<&EnvVar> = command.env_vars.iter().filter(|e| !e.hide).collect();
+        if !env_vars.is_empty() {
+            doc.control("SH", ["ENVIRONMENT"]);
+            for env in env_vars {
+                env_tp(&mut doc, env);
+            }
+        }
         if !command.outputs.is_empty() {
             doc.control("SH", ["OUTPUT FORMATS"]);
             for output in &command.outputs {
@@ -356,6 +363,27 @@ fn term(doc: &mut Roff, tag: Vec<Inline>, body: &str) {
     }
 }
 
+/// An environment variable the command documents, as one `.TP` entry.
+fn env_tp(doc: &mut Roff, env: &EnvVar) {
+    term(doc, vec![bold(&env.name)], &env.description());
+    if let Some(choices) = env.listed_choices() {
+        doc.control("sp", std::iter::empty::<&str>());
+        doc.text([roman("Possible values:")]);
+        // A bullet a value, indented past the tag's column, as clap's pages.
+        doc.control("RS", ["14"]);
+        for (name, help) in choices {
+            doc.control("IP", ["\\(bu", "2"]);
+            let mut line = vec![bold(name)];
+            if !help.is_empty() {
+                line.push(roman(": "));
+                line.extend(prose(help));
+            }
+            doc.text(line);
+        }
+        doc.control("RE", std::iter::empty::<&str>());
+    }
+}
+
 fn item_tp(doc: &mut Roff, item: &Item) {
     term(doc, tag(item), &item.description());
     if let Some(choices) = item.listed_choices() {
@@ -426,6 +454,52 @@ mod tests {
         );
         assert!(page.lines().all(|line| !line.starts_with(".so")), "{page}");
         assert!(page.contains("evil"), "{page}");
+    }
+
+    #[test]
+    fn documented_environment_variables_get_a_section() {
+        let command = Command {
+            name: "tool".to_owned(),
+            about: "A tool.".to_owned(),
+            env_vars: vec![
+                EnvVar {
+                    name: "SHELL".to_owned(),
+                    help: "Which shell to run.".to_owned(),
+                    default_note: "bash".to_owned(),
+                    ..EnvVar::default()
+                },
+                EnvVar {
+                    name: "COLOR".to_owned(),
+                    help: "When to paint.".to_owned(),
+                    choices: vec!["always".to_owned(), "never".to_owned()],
+                    choice_help: vec!["Force color".to_owned(), String::new()],
+                    ..EnvVar::default()
+                },
+                EnvVar {
+                    name: "OLD".to_owned(),
+                    help: "Gone.".to_owned(),
+                    deprecated: Some(Deprecated {
+                        message: "use SHELL".to_owned(),
+                        warn_at: None,
+                        remove_at: None,
+                    }),
+                    hide: true,
+                    ..EnvVar::default()
+                },
+            ],
+            ..Command::default()
+        };
+        let page = Manual::default().render(&pages(&command, "tool").unwrap()[0]);
+        assert!(page.contains(".SH ENVIRONMENT\n"), "{page}");
+        assert!(page.contains("\\fBSHELL\\fR"), "{page}");
+        assert!(
+            page.contains("Which shell to run. [default: bash]"),
+            "{page}"
+        );
+        assert!(page.contains("Possible values:"), "{page}");
+        assert!(page.contains("\\fBalways\\fR: Force color"), "{page}");
+        // Hidden: no entry.
+        assert!(!page.contains("OLD"), "{page}");
     }
 
     #[test]

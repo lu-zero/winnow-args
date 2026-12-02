@@ -15,6 +15,13 @@ released together. Versions follow [semver](https://semver.org).
 - **New**: completion on an empty word, when no positional takes the next word
   and there is no subcommand to name, offers the command's visible flags
   instead of nothing.
+- **New**: `#[arg(env("NAME", …))]` on a struct documents an environment
+  variable no flag reads: listed in an Environment section of `--help` (and of
+  `-h` for the ones marked `in_short_help`), in the spec data, and in the man
+  (`.SH ENVIRONMENT`) and markdown (`## Environment`) pages, a flattened
+  struct's included. Documentation only — nothing is read, no default
+  applied, subcommands do not inherit it — where a field's
+  `#[arg(env = "VAR")]` reads the variable.
 
 ## 0.6.6 (2026-11-29)
 

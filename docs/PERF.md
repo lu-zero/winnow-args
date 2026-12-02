@@ -1513,3 +1513,44 @@ The base line is 1702 against step 64's 1707, so structs that do not opt in
 carry no measurable cost; `+3` and `-3` differ by 3 instructions, inside the
 noise. `Named` is 32 bytes on a 64-bit target, not the 24 the earlier entries
 claimed; the stale comments and claims are corrected here.
+
+## 66. Documented environment variables: `#[arg(env( … ))]`
+
+A command can document a variable it reads that no flag declares: name, help,
+long_help, default_note, deprecated, hide, choices, in_short_help. Nothing is
+read, no default is applied, subcommands do not inherit it. `--help` lists
+every visible variable in an Environment section after Global options, `-h`
+only those marked `in_short_help` and no section when none is; the man page
+gets `.SH ENVIRONMENT`, markdown `## Environment`. `EnvVar` is a `&'static`
+slice in the `HELP` const, so no builder runs at start-up and the generated
+parse code is untouched.
+
+Start-up, `PARSE_N=0`, cold process, `instructions:u`, median of 21:
+
+| program | before | after |
+|---|------:|------:|
+| `parse-n-mise-wa` | 278 801 | 278 823 |
+| `brush_builtins` | 248 884 | 248 883 |
+| `brush_builtins "pwd -P"` | 249 567 | 249 564 |
+
+Noise between medians is ~±150, so nothing measurable: neither program
+documents a variable, and documenting one is a const table. Warm instructions
+per render, `help-n-mise-wa`, `PARSE_N=200` minus `PARSE_N=0`, median of 21:
+
+| line | before | after |
+|---|------:|------:|
+| `--help` | 298 632 | 299 002 |
+| `-h` | 238 684 | 239 053 |
+| `use -h` | 3 128 | 3 128 |
+
++370 instructions (+0.12 %) on a top-level page that documents nothing, and
+none on a subcommand's. The pages are byte-identical either side (`cmp` on the
+gallery's `--help`, `-h` and `run --help`).
+
+Help pays for the renderer whether or not it is used, as step 24 did: the
+`help.rs` rows are linked beside `describe`, so `examples/gallery` gains
+5 440 bytes of `size` text and `help-n-mise-wa` 5 448. No file grows — the
+extra text still fits before the next page-aligned section — so the stripped
+sizes are unchanged to the byte (594 952 and 1 774 600). `Command` carries a
+16-byte `&'static [EnvVar]` for it: 2 960 bytes over mise's 185 commands,
+which is `parse-n-mise-wa`'s `.data` (314 744 → 317 704) and its `.text` +16.

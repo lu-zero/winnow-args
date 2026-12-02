@@ -66,6 +66,8 @@ pub struct Command {
     pub examples: &'static [Example],
     /// What `--help` says under a heading, before its entries.
     pub headings: &'static [Heading],
+    /// Environment variables the command documents but no flag reads.
+    pub env_vars: &'static [EnvVar],
     /// Whether a program run under a subcommand's name (a link to it, as
     /// busybox's applets are) is that subcommand.
     pub multicall: bool,
@@ -102,6 +104,7 @@ impl Command {
         flatten_help: false,
         examples: &[],
         headings: &[],
+        env_vars: &[],
         multicall: false,
         external_subcommands: false,
         brief_help: false,
@@ -146,6 +149,50 @@ pub struct Heading {
     pub title: &'static str,
     /// The paragraph under it, for `--help`.
     pub help: &'static str,
+}
+
+/// An environment variable a command documents but no flag reads: the
+/// program's own code reads it. Documentation only.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EnvVar {
+    /// Its name, as the environment spells it.
+    pub name: &'static str,
+    /// What it is for, in `-h`.
+    pub help: &'static str,
+    /// What it is for, in `--help`, when longer.
+    pub long_help: &'static str,
+    /// The text help shows for its default, when the program documents one.
+    pub default_note: &'static str,
+    /// Why, and until when, it is deprecated.
+    pub deprecated: Option<&'static crate::warn::Deprecation>,
+    /// Left out of the list.
+    pub hide: bool,
+    /// Listed by `-h` too: otherwise the short page leaves the Environment
+    /// section out, and `--help` has it alone.
+    pub in_short_help: bool,
+    /// The values it takes, shown in help and the pages.
+    pub choices: &'static [&'static str],
+    /// What each choice means, parallel to `choices`; empty when none says.
+    pub choice_help: &'static [&'static str],
+    /// The choices are left out of help and the pages.
+    pub hide_choices: bool,
+}
+
+impl EnvVar {
+    /// A variable that says nothing. A value written by hand ends in
+    /// `..EnvVar::EMPTY`, and a release that adds a field does not break it.
+    pub const EMPTY: EnvVar = EnvVar {
+        name: "",
+        help: "",
+        long_help: "",
+        default_note: "",
+        deprecated: None,
+        hide: false,
+        in_short_help: false,
+        choices: &[],
+        choice_help: &[],
+        hide_choices: false,
+    };
 }
 
 /// What an [`Admonition`] says: what to know, or what to know before using it.
@@ -494,6 +541,33 @@ pub const fn concat_items<const N: usize>(parts: &[&[Item]]) -> [Item; N] {
         p += 1;
     }
     assert!(n == N, "concat_items: the length is not the parts' total");
+    out
+}
+
+/// [`concat_items`] for documented environment variables: a struct's own,
+/// then those of the structs it flattens.
+///
+/// # Panics
+///
+/// At compile time, if `N` is not the total length.
+#[doc(hidden)]
+pub const fn concat_env_vars<const N: usize>(parts: &[&[EnvVar]]) -> [EnvVar; N] {
+    let mut out = [EnvVar::EMPTY; N];
+    let (mut n, mut p) = (0, 0);
+    while p < parts.len() {
+        let part = parts[p];
+        let mut i = 0;
+        while i < part.len() {
+            out[n] = part[i];
+            n += 1;
+            i += 1;
+        }
+        p += 1;
+    }
+    assert!(
+        n == N,
+        "concat_env_vars: the length is not the parts' total"
+    );
     out
 }
 
@@ -1096,6 +1170,16 @@ fn page(
         .collect();
     section(out, "Global options", None, &rows, layout);
 
+    // The long page lists every documented variable; the short one only those
+    // that say they belong there, and has no section when none does.
+    let env_rows: Vec<(Cell, String)> = command
+        .env_vars
+        .iter()
+        .filter(|e| !e.hide && (long || e.in_short_help))
+        .map(|e| (env_name(e, style), describe_env(e, long, style)))
+        .collect();
+    section(out, "Environment", None, &env_rows, layout);
+
     examples(out, command, path, full_path, inherited, layout);
 
     let after = if long && !command.after_long_help.is_empty() {
@@ -1639,6 +1723,74 @@ fn describe(item: &Item, long: bool, style: Style) -> String {
         add(format!("{label} {}", painted_marks(item.warning, style)));
     }
     if let Some(deprecation) = item.deprecated {
+        add(deprecated_note(deprecation, long, style));
+    }
+    text
+}
+
+/// A variable's name, as the left-hand cell of its Environment row.
+fn env_name(env: &EnvVar, style: Style) -> Cell {
+    let mut cell = Cell::default();
+    cell.push(style.env(), env.name);
+    cell
+}
+
+/// A variable's description: what it is for, its default note, the values
+/// it takes and its deprecation. Nothing is read, so the values are always
+/// possible ones, never suggested.
+fn describe_env(env: &EnvVar, long: bool, style: Style) -> String {
+    let help = if long && !env.long_help.is_empty() {
+        env.long_help
+    } else {
+        env.help
+    };
+    let mut text = painted_marks(help, style);
+    let mut add = |extra: String| {
+        if !text.is_empty() {
+            text.push(if long { '\n' } else { ' ' });
+        }
+        text.push_str(&extra);
+    };
+    let label = |label: &str| Style::paint(style.dim(), label);
+    let close = || Style::paint(style.dim(), "]");
+    if !env.default_note.is_empty() {
+        let default = Style::paint(style.default(), env.default_note);
+        add(format!("{}{default}{}", label("[default: "), close()));
+    }
+    let helps: Vec<&str> = env
+        .choice_help
+        .iter()
+        .copied()
+        .chain(std::iter::repeat(""))
+        .take(env.choices.len())
+        .collect();
+    if !env.choices.is_empty() && !env.hide_choices {
+        if long && helps.iter().any(|help| !help.is_empty()) {
+            // One a line, as clap's long help has them.
+            let mut list = format!("\n{}", label("Possible values:"));
+            for (choice, help) in env.choices.iter().zip(&helps) {
+                let name = Style::paint(style.choice(), choice);
+                list.push_str(&format!("\n- {name}"));
+                if !help.is_empty() {
+                    list.push_str(&format!(": {}", painted_marks(help, style)));
+                }
+            }
+            add(list);
+        } else {
+            let choices: Vec<String> = env
+                .choices
+                .iter()
+                .map(|c| Style::paint(style.choice(), c))
+                .collect();
+            add(format!(
+                "{}{}{}",
+                label("[possible values: "),
+                choices.join(", "),
+                close()
+            ));
+        }
+    }
+    if let Some(deprecation) = env.deprecated {
         add(deprecated_note(deprecation, long, style));
     }
     text

@@ -914,7 +914,7 @@ macro_rules! __text {
 pub mod __private {
     pub use crate::env;
     pub use crate::error::Error;
-    pub use crate::help::{concat_headings, concat_items, has_flag};
+    pub use crate::help::{concat_env_vars, concat_headings, concat_items, has_flag};
     pub use crate::stream::Argv;
     pub use crate::token::{
         Arg, ValueOptions, Word, arg, arg_plus, long_only, number, signed_number, split,
