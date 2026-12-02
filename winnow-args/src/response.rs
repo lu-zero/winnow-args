@@ -321,8 +321,8 @@ fn is_space(c: u8) -> bool {
 }
 
 /// Split a response file into words: ranges of `data` where nothing was
-/// unquoted, copies where something was. `None` on an unclosed quote or a
-/// trailing `\`.
+/// unquoted, copies where something was. An error on an unclosed quote or
+/// a trailing `\`.
 fn tokenize(data: &[u8]) -> Result<Vec<Token>, TokenError> {
     let mut tokens = Vec::new();
     let mut i = 0;
