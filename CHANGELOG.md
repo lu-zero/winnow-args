@@ -9,6 +9,9 @@ released together. Versions follow [semver](https://semver.org).
 - **Fixed**: an extra word before `--` is reported as an unexpected argument
   when the `double_dash = "required"` positional is hidden, instead of by the
   hidden positional's name.
+- **New**: completion on an empty word, when no positional takes the next word
+  and there is no subcommand to name, offers the command's visible flags
+  instead of nothing.
 
 ## 0.6.6 (2026-11-29)
 

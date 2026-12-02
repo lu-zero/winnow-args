@@ -526,3 +526,135 @@ fn flags_stop_where_the_parser_stops_them() {
     assert!(shell_values(&["script.sh", "--in"]).is_empty());
     assert!(shell_values(&["-c", "echo hi", "--in"]).is_empty());
 }
+
+#[test]
+fn an_empty_word_with_nothing_else_to_take_lists_the_flags() {
+    // `forms` has no positional and no subcommand: its flags fit an empty
+    // word, every visible spelling, the hidden ones left out.
+    assert_eq!(
+        forms(&[""]),
+        [
+            "-l",
+            "-L",
+            "--verbose",
+            "-v",
+            "-e",
+            "--platform",
+            "--include",
+            "--color"
+        ]
+    );
+    // A word that does not start with `-` still gets nothing.
+    assert!(forms(&["x"]).is_empty());
+    // Where a subcommand can be named, an empty word names it, not the flags.
+    assert_eq!(values(&[""]), ["build", "run"]);
+}
+
+#[test]
+fn past_double_dash_an_empty_word_gets_nothing() {
+    assert!(forms(&["--", ""]).is_empty());
+    assert_eq!(walk(&["--", ""]), Default::default());
+}
+
+/// One task word and flags: `run <Tab>` after the word is the flags.
+#[derive(Args, Debug)]
+#[arg(name = "run")]
+struct Runner {
+    /// Print what would run.
+    #[arg(short, long)]
+    quiet: bool,
+    /// What to run.
+    #[arg(positional)]
+    task: String,
+}
+
+fn runner(words: &[&str]) -> winnow_args::complete::Completions {
+    complete(Runner::HELP, words)
+}
+
+/// Words, as many as are given, and flags.
+#[derive(Args, Debug)]
+#[arg(name = "many")]
+struct Many {
+    /// Talk more.
+    #[arg(short, long)]
+    verbose: bool,
+    /// The words.
+    #[arg(positional)]
+    words: Vec<String>,
+}
+
+fn many(words: &[&str]) -> winnow_args::complete::Completions {
+    complete(Many::HELP, words)
+}
+
+#[test]
+fn a_filled_positional_leaves_the_flags() {
+    // The word is still to be typed: its values, not the flags.
+    let first = runner(&[""]);
+    assert!(first.candidates.is_empty(), "{first:?}");
+    assert_eq!(first.hint, Hint::Files);
+    // Filled, the word is the flags — the case `run <task> <Tab>` is.
+    let after: Vec<_> = runner(&["build", ""])
+        .candidates
+        .into_iter()
+        .map(|c| c.value)
+        .collect();
+    assert_eq!(after, ["--quiet", "-q", "-h", "--help"]);
+}
+
+#[test]
+fn a_multiple_positional_keeps_the_values() {
+    // A `Vec` positional takes every word, so an empty word stays its values
+    // and never becomes the flags.
+    let values = many(&["a", ""]);
+    assert!(values.candidates.is_empty(), "{values:?}");
+    assert_eq!(values.hint, Hint::Files);
+    // Its flags are still there before the first word.
+    assert_eq!(many(&["--v"]).candidates.len(), 1);
+}
+
+/// A default subcommand behind a hidden name: nothing to name on an empty
+/// word, so it is the flags — the default's own among them.
+#[derive(Args, Debug)]
+#[arg(name = "mise", default_subcommand = "run", default_subcommand_flags)]
+struct Mise {
+    /// Talk more.
+    #[arg(short, long)]
+    verbose: bool,
+    #[arg(subcommand)]
+    command: Option<Task>,
+}
+
+#[derive(Subcommand, Debug)]
+enum Task {
+    /// Run a task.
+    #[arg(hide)]
+    Run(RunTask),
+}
+
+#[derive(Args, Debug)]
+struct RunTask {
+    /// Print what would run.
+    #[arg(long)]
+    dry_run: bool,
+}
+
+fn mise(words: &[&str]) -> Vec<String> {
+    complete(Mise::HELP, words)
+        .candidates
+        .into_iter()
+        .map(|c| c.value)
+        .collect()
+}
+
+#[test]
+fn an_empty_word_offers_what_a_dash_does_for_a_default_subcommand() {
+    // The default's flags are handed over to a `-`, and to an empty word too:
+    // one helper decides both, so they cannot drift.
+    assert_eq!(
+        mise(&[""]),
+        ["--verbose", "-v", "-h", "--help", "--dry-run"]
+    );
+    assert_eq!(mise(&[""]), mise(&["-"]));
+}

@@ -303,6 +303,8 @@ Legend: `[x]` done, covered by a test · `[~]` partly · `[ ]` not yet.
       with a `PERF.md` entry
 - [x] A candidate of `complete` with a space or a shell character in it,
       quoted for each shell; clap and usage leave it split in bash
+- [x] On an empty word, with no positional to fill and no subcommand to name,
+      completion offers the command's visible flags, as usage 7.5 does
 
 ### Program surface
 

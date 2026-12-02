@@ -469,16 +469,7 @@ impl Walk {
                 }
                 return out;
             }
-            self.flag_names(current, &mut out);
-            // And those that select the default subcommand, less its own
-            // help and version.
-            if let Some(walk) = self.handed_over() {
-                let shorts = !current.starts_with("--");
-                let own = walk.command.items.iter().filter(|i| !i.positional);
-                for item in own.filter(|i| !i.hide && !self.takes(i)) {
-                    push_names(item, shorts, current, &mut out);
-                }
-            }
+            self.flag_names_with_handed_over(current, &mut out);
             return out;
         }
         if !self.stopped {
@@ -493,6 +484,15 @@ impl Walk {
             && let Some(sub) = self.command.default_target()
         {
             self.within(sub).positional(current, &mut out);
+        }
+        // An empty word that names no subcommand and fills no positional:
+        // the flags fit it, the same set a `-` would offer.
+        if current.is_empty()
+            && !self.stopped
+            && !self.positional_left()
+            && !self.command.subcommands.iter().any(|s| !s.hide)
+        {
+            self.flag_names_with_handed_over(current, &mut out);
         }
         out
     }
@@ -519,6 +519,21 @@ impl Walk {
     fn takes(&self, item: &Item) -> bool {
         item.long.is_some_and(|long| self.long(long).is_some())
             || item.short.is_some_and(|c| self.letter(c, false).is_some())
+    }
+
+    /// Every flag spelling that fits `current`: this command's own, then
+    /// those a flag hands over to the default subcommand — less its help and
+    /// version, which stay its own.
+    fn flag_names_with_handed_over(&self, current: &str, out: &mut Completions) {
+        self.flag_names(current, out);
+        let Some(walk) = self.handed_over() else {
+            return;
+        };
+        let shorts = !current.starts_with("--");
+        let own = walk.command.items.iter().filter(|i| !i.positional);
+        for item in own.filter(|i| !i.hide && !self.takes(i)) {
+            push_names(item, shorts, current, out);
+        }
     }
 
     fn flag_names(&self, current: &str, out: &mut Completions) {
