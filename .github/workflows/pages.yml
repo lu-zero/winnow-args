@@ -43,22 +43,24 @@ jobs:
           python3 site/stage.py "$GITHUB_REF_NAME"
           guidebook build target/site-src -o target/site
           touch target/site/.nojekyll
-      # On a release, deploy one site holding this tag at the root and under
-      # its tag, plus every earlier release from the storage branch.
+      # Every deploy holds the built ref at the root plus every release from
+      # the storage branch, so a manual run does not drop them; a release
+      # also adds itself under its tag.
       - name: Assemble versioned site
-        if: github.event_name == 'release'
         run: |
           mkdir -p target/deploy
           cp -r target/site/. target/deploy/
-          git fetch --depth=1 origin site-versions 2>/dev/null || true
+          git fetch --depth=1 origin +site-versions:refs/remotes/origin/site-versions 2>/dev/null || true
           if git show-ref --verify --quiet refs/remotes/origin/site-versions; then
             git archive origin/site-versions | tar -x -C target/deploy
           fi
-          mkdir -p "target/deploy/$GITHUB_REF_NAME"
-          cp -r target/site/. "target/deploy/$GITHUB_REF_NAME/"
+          if [ "$GITHUB_EVENT_NAME" = release ]; then
+            mkdir -p "target/deploy/$GITHUB_REF_NAME"
+            cp -r target/site/. "target/deploy/$GITHUB_REF_NAME/"
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: ${{ github.event_name == 'release' && 'target/deploy' || 'target/site' }}
+          path: target/deploy
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'release'
         with:
