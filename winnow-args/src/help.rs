@@ -1170,15 +1170,7 @@ fn page(
         .collect();
     section(out, "Global options", None, &rows, layout);
 
-    // The long page lists every documented variable; the short one only those
-    // that say they belong there, and has no section when none does.
-    let env_rows: Vec<(Cell, String)> = command
-        .env_vars
-        .iter()
-        .filter(|e| !e.hide && (long || e.in_short_help))
-        .map(|e| (env_name(e, style), describe_env(e, long, style)))
-        .collect();
-    section(out, "Environment", None, &env_rows, layout);
+    environment(out, command, layout);
 
     examples(out, command, path, full_path, inherited, layout);
 
@@ -1669,43 +1661,14 @@ fn describe(item: &Item, long: bool, style: Style) -> String {
         add(format!("{}{env}{}", label("[env: "), close()));
     }
     if let Some(default) = item.default {
-        let default = Style::paint(style.default(), default);
-        add(format!("{}{default}{}", label("[default: "), close()));
+        add(default_note(default, style));
     }
     let helps: Vec<&str> = match item.choice_help {
         Some(help) if long => (0..item.choices.len()).map(help).collect(),
         _ => Vec::new(),
     };
     if !item.choices.is_empty() && !item.hide_choices {
-        let (long_label, short_label) = if item.choices_open {
-            ("Suggested values:", "[suggested values: ")
-        } else {
-            ("Possible values:", "[possible values: ")
-        };
-        if helps.iter().any(|help| !help.is_empty()) {
-            // One a line, as clap's long help has them.
-            let mut list = format!("\n{}", label(long_label));
-            for (choice, help) in item.choices.iter().zip(&helps) {
-                let name = Style::paint(style.choice(), choice);
-                list.push_str(&format!("\n- {name}"));
-                if !help.is_empty() {
-                    list.push_str(&format!(": {}", painted_marks(help, style)));
-                }
-            }
-            add(list);
-        } else {
-            let choices: Vec<String> = item
-                .choices
-                .iter()
-                .map(|c| Style::paint(style.choice(), c))
-                .collect();
-            add(format!(
-                "{}{}{}",
-                label(short_label),
-                choices.join(", "),
-                close()
-            ));
-        }
+        add(choices_note(item.choices, &helps, item.choices_open, style));
     }
     for block in item
         .admonitions
@@ -1726,6 +1689,21 @@ fn describe(item: &Item, long: bool, style: Style) -> String {
         add(deprecated_note(deprecation, long, style));
     }
     text
+}
+
+/// The Environment section: every visible variable on the long page, and on
+/// the short one only those marked `in_short_help`. Out of line: inlined into
+/// [`page`], it made every page slower, with variables or without.
+#[inline(never)]
+fn environment(out: &mut String, command: &Command, layout: Layout) {
+    let Layout { long, style, .. } = layout;
+    let rows: Vec<(Cell, String)> = command
+        .env_vars
+        .iter()
+        .filter(|e| !e.hide && (long || e.in_short_help))
+        .map(|e| (env_name(e, style), describe_env(e, long, style)))
+        .collect();
+    section(out, "Environment", None, &rows, layout);
 }
 
 /// A variable's name, as the left-hand cell of its Environment row.
@@ -1751,49 +1729,60 @@ fn describe_env(env: &EnvVar, long: bool, style: Style) -> String {
         }
         text.push_str(&extra);
     };
-    let label = |label: &str| Style::paint(style.dim(), label);
-    let close = || Style::paint(style.dim(), "]");
     if !env.default_note.is_empty() {
-        let default = Style::paint(style.default(), env.default_note);
-        add(format!("{}{default}{}", label("[default: "), close()));
+        add(default_note(env.default_note, style));
     }
-    let helps: Vec<&str> = env
-        .choice_help
-        .iter()
-        .copied()
-        .chain(std::iter::repeat(""))
-        .take(env.choices.len())
-        .collect();
+    let helps: Vec<&str> = if long {
+        let helps = env.choice_help.iter().copied().chain(std::iter::repeat(""));
+        helps.take(env.choices.len()).collect()
+    } else {
+        Vec::new()
+    };
     if !env.choices.is_empty() && !env.hide_choices {
-        if long && helps.iter().any(|help| !help.is_empty()) {
-            // One a line, as clap's long help has them.
-            let mut list = format!("\n{}", label("Possible values:"));
-            for (choice, help) in env.choices.iter().zip(&helps) {
-                let name = Style::paint(style.choice(), choice);
-                list.push_str(&format!("\n- {name}"));
-                if !help.is_empty() {
-                    list.push_str(&format!(": {}", painted_marks(help, style)));
-                }
-            }
-            add(list);
-        } else {
-            let choices: Vec<String> = env
-                .choices
-                .iter()
-                .map(|c| Style::paint(style.choice(), c))
-                .collect();
-            add(format!(
-                "{}{}{}",
-                label("[possible values: "),
-                choices.join(", "),
-                close()
-            ));
-        }
+        add(choices_note(env.choices, &helps, false, style));
     }
     if let Some(deprecation) = env.deprecated {
         add(deprecated_note(deprecation, long, style));
     }
     text
+}
+
+/// `[default: …]`, the value painted on its own.
+fn default_note(default: &str, style: Style) -> String {
+    let default = Style::paint(style.default(), default);
+    let (open, close) = (
+        Style::paint(style.dim(), "[default: "),
+        Style::paint(style.dim(), "]"),
+    );
+    format!("{open}{default}{close}")
+}
+
+/// The values a flag or a variable takes: one a line with what each means
+/// when one of `helps` says something, as clap's long help has them, else
+/// `[possible values: …]`. `open` choices are suggested, not possible.
+fn choices_note(choices: &[&str], helps: &[&str], open: bool, style: Style) -> String {
+    let label = |label: &str| Style::paint(style.dim(), label);
+    let (long_label, short_label) = if open {
+        ("Suggested values:", "[suggested values: ")
+    } else {
+        ("Possible values:", "[possible values: ")
+    };
+    if helps.iter().any(|help| !help.is_empty()) {
+        let mut list = format!("\n{}", label(long_label));
+        for (choice, help) in choices.iter().zip(helps) {
+            let name = Style::paint(style.choice(), choice);
+            list.push_str(&format!("\n- {name}"));
+            if !help.is_empty() {
+                list.push_str(&format!(": {}", painted_marks(help, style)));
+            }
+        }
+        return list;
+    }
+    let choices: Vec<String> = choices
+        .iter()
+        .map(|c| Style::paint(style.choice(), c))
+        .collect();
+    format!("{}{}{}", label(short_label), choices.join(", "), label("]"))
 }
 
 /// `[deprecated]`, and in the long help why and until when: `Deprecated:
