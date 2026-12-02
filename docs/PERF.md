@@ -1535,21 +1535,24 @@ Start-up, `PARSE_N=0`, cold process, `instructions:u`, median of 21:
 
 Noise between medians is ~±150, so nothing measurable: neither program
 documents a variable, and documenting one is a const table. Warm instructions
-per render, `help-n-mise-wa`, `PARSE_N=200` minus `PARSE_N=0`, median of 21:
+per render, `help-n-mise-wa`, colored, `PARSE_N=200` minus `PARSE_N=0`, over
+200, median of 21, against `128ae1a`:
 
-| line | before | after |
-|---|------:|------:|
-| `--help` | 298 632 | 299 002 |
-| `-h` | 238 684 | 239 053 |
-| `use -h` | 3 128 | 3 128 |
+| line | before | inline | out of line |
+|---|------:|------:|------:|
+| `--help` | 298 887 | 299 258 | 298 992 |
+| `-h` | 238 939 | 239 308 | 239 045 |
+| `use -h` | 136 098 | 136 160 | 136 188 |
 
-+370 instructions (+0.12 %) on a top-level page that documents nothing, and
-none on a subcommand's. The pages are byte-identical either side (`cmp` on the
-gallery's `--help`, `-h` and `run --help`).
+Built into `page()`, the section cost +370 on a page that documents nothing,
+though an empty list renders nothing: the extra code changed how `page()`
+compiled. Out of line, `environment()` with `#[inline(never)]`, it costs about
+100 a page, the call and the empty list. The pages are byte-identical either side
+(`cmp` on the gallery's `--help`, `-h` and `run --help`).
 
 Help pays for the renderer whether or not it is used, as step 24 did: the
 `help.rs` rows are linked beside `describe`, so `examples/gallery` gains
-5 440 bytes of `size` text and `help-n-mise-wa` 5 448. No file grows — the
+5 100 bytes of `size` text and `help-n-mise-wa` 5 116. No file grows — the
 extra text still fits before the next page-aligned section — so the stripped
 sizes are unchanged to the byte (594 952 and 1 774 600). `Command` carries a
 16-byte `&'static [EnvVar]` for it: 2 960 bytes over mise's 185 commands,
