@@ -74,3 +74,21 @@ fn a_value_not_utf8_is_refused() {
     let e = Cli::parse_from(args).unwrap_err();
     assert_eq!(e.kind(), ErrorKind::InvalidValue);
 }
+
+#[derive(Args, Debug)]
+struct Capped {
+    // A `<` at the top of the closure, then another key: the closure ends at
+    // the comma.
+    #[arg(long, parse_with = |s: &str| if s.len() < 3 { s.parse::<u8>() } else { Ok(9) }, default = "20")]
+    n: u8,
+}
+
+#[test]
+fn a_comparison_in_a_closure_leaves_the_next_key() {
+    assert_eq!(
+        Capped::parse_from(std::iter::empty::<&str>()).unwrap().n,
+        20
+    );
+    assert_eq!(Capped::parse_from(["--n", "3"]).unwrap().n, 3);
+    assert_eq!(Capped::parse_from(["--n", "300"]).unwrap().n, 9);
+}
