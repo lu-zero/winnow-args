@@ -33,6 +33,9 @@ pub enum Word {
 /// or the next `values`, plain. After `--`, or a word that is neither,
 /// nothing is a subcommand; after `--` nothing is a flag either. A quoted or
 /// escaped space does not end a word.
+///
+/// `winnow_args::help` paints a line the same way; `winnow-args`'
+/// `tests/spec_fragments.rs` checks that the two agree.
 pub fn example_words<'a>(line: &'a str, page: &Page<'_>) -> Vec<(Word, &'a str)> {
     let mut out = Vec::new();
     let mut command = Some(page.command);

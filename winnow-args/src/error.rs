@@ -674,6 +674,13 @@ impl Error {
         let names = request.path.get(usize::from(request.applet)..);
         let mut path = vec![program];
         path.extend(names.unwrap_or_default());
+        // The line from the program's own name, which runs the subcommand too.
+        let full_path: Vec<&str> = match request.root {
+            Some(root) if request.applet => std::iter::once(root.name)
+                .chain(request.path.iter().copied())
+                .collect(),
+            _ => Vec::new(),
+        };
         let width = crate::help::width();
         let inherited = request
             .root
@@ -682,6 +689,7 @@ impl Error {
         Some(crate::help::render_page(
             request.command,
             &path,
+            &full_path,
             request.long,
             width,
             style,

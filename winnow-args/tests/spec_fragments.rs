@@ -205,6 +205,8 @@ fn types_of_one_name_are_told_apart() {
             "SpecLocal",
             "SpecNamedVariant",
             "SpecPages",
+            "SpecPaint",
+            "SpecPaintBox",
             "SpecPlace",
             "SpecSaid",
             "SpecSaidChoices",
@@ -843,4 +845,168 @@ fn a_constant_is_help_s_and_the_pages_say_what_they_would_without_it() {
     #[cfg(feature = "help-text")]
     assert_eq!(choices.items[0].choice_help, [kept]);
     let _ = choices;
+}
+
+/// Example lines that help paints and the pages read: both must say the same
+/// of each word.
+#[derive(Args)]
+#[arg(
+    name = "spec-paint",
+    example = "spec-paint -vj 2 --cd=src run <FILE>... -- 'a b' | wc # count",
+    example = "spec-paint run -x -9",
+    example = "spec-paint -j 1 | spec-paint run x"
+)]
+struct SpecPaint {
+    #[arg(short, long, count, global)]
+    verbose: u8,
+    #[arg(short, long)]
+    jobs: Option<u32>,
+    #[arg(long)]
+    cd: Option<String>,
+    #[arg(subcommand)]
+    command: Option<SpecPaintCommand>,
+}
+
+#[derive(Subcommand)]
+enum SpecPaintCommand {
+    /// Run.
+    #[arg(example = "spec-paint run -x --verbose <ARG> | spec-paint run -x")]
+    Run {
+        #[arg(short = 'x')]
+        x: bool,
+    },
+}
+
+/// An example line's words, each as `(kind, word)`, without the spaces.
+type Kinds = Vec<(&'static str, String)>;
+
+/// Help painted with one ink a role, which [`example_kinds`] reads back.
+#[cfg(feature = "help-text")]
+fn role_style() -> winnow_args::help::Style {
+    use winnow_args::color::{Color, Depth, Paint, Palette};
+    let ink = |n| Paint::fg(Color::Ansi256(n));
+    let palette = Palette {
+        flag: ink(1),
+        command: ink(2),
+        placeholder: ink(3),
+        dim: ink(4),
+        code: ink(5),
+        program: ink(5),
+        ..Palette::PLAIN
+    };
+    winnow_args::help::Style::at(palette, Depth::Ansi256)
+}
+
+/// What help, painted in [`role_style`], and the pages make of each of
+/// `page`'s examples.
+#[cfg(feature = "help-text")]
+fn example_kinds(page: &winnow_args_spec::Page<'_>, help: &str) -> Vec<(Kinds, Kinds)> {
+    use winnow_args_spec::words::{Word, example_words};
+    let kind = |sgr: &str| match sgr {
+        "38;5;1" => "flag",
+        "38;5;2" => "command",
+        "38;5;3" => "placeholder",
+        "38;5;4" => "dim",
+        "38;5;5" => "plain",
+        other => panic!("ink {other:?}"),
+    };
+    let painted = help
+        .lines()
+        .filter_map(|line| line.trim_start().strip_prefix("\u{1b}[38;5;4m$\u{1b}[0m "))
+        .map(|line| {
+            let mut out = Vec::new();
+            for piece in line.split("\u{1b}[").skip(1) {
+                let (sgr, text) = piece.split_once('m').unwrap();
+                if sgr != "0" {
+                    out.push((kind(sgr), text.to_owned()));
+                }
+            }
+            out
+        });
+    let read = page.command.examples.iter().map(|example| {
+        example_words(&example.code, page)
+            .into_iter()
+            .filter(|(_, text)| !text.trim().is_empty())
+            .map(|(word, text)| {
+                let kind = match word {
+                    Word::Flag => "flag",
+                    Word::Command => "command",
+                    Word::Placeholder => "placeholder",
+                    Word::Operator | Word::Comment => "dim",
+                    _ => "plain",
+                };
+                (kind, text.to_owned())
+            })
+            .collect()
+    });
+    painted.zip(read).collect()
+}
+
+#[cfg(feature = "help-text")]
+#[test]
+fn help_and_the_pages_read_example_lines_alike() {
+    let Some(dir) = option_env!("WINNOW_ARGS_SPEC").filter(|dir| !dir.is_empty()) else {
+        return;
+    };
+    let catalog = Catalog::load(Path::new(dir)).unwrap_or_else(|error| panic!("{error}"));
+    let command = catalog
+        .stitch("SpecPaint")
+        .unwrap_or_else(|error| panic!("{error}"));
+    let style = role_style();
+    let pages = winnow_args_spec::pages(&command, "spec-paint").unwrap();
+    assert_eq!(pages.len(), 2);
+    for page in &pages {
+        let mut line: Vec<&str> = page.path[1..].iter().map(String::as_str).collect();
+        line.push("--help");
+        let error = SpecPaint::parse_from(line).err().unwrap();
+        let help = winnow_args::with_env(&[], || {
+            error.render_help_styled("spec-paint", style).unwrap()
+        });
+        let lines = example_kinds(page, &help);
+        assert_eq!(lines.len(), page.command.examples.len(), "{help:?}");
+        for (painted, read) in lines {
+            assert_eq!(painted, read, "on {:?}", page.path);
+        }
+    }
+}
+
+#[derive(Args)]
+#[arg(multicall, name = "spec-paint-box")]
+struct SpecPaintBox {
+    #[arg(subcommand)]
+    applet: SpecPaintApplet,
+}
+
+#[derive(Subcommand)]
+enum SpecPaintApplet {
+    /// List.
+    #[arg(example = "spec-paint-box ls -l", example = "ls -l")]
+    Ls {
+        #[arg(short)]
+        l: bool,
+    },
+}
+
+#[cfg(feature = "help-text")]
+#[test]
+fn a_multicall_page_reads_example_lines_as_help_does() {
+    let Some(dir) = option_env!("WINNOW_ARGS_SPEC").filter(|dir| !dir.is_empty()) else {
+        return;
+    };
+    let catalog = Catalog::load(Path::new(dir)).unwrap_or_else(|error| panic!("{error}"));
+    let command = catalog
+        .stitch("SpecPaintBox")
+        .unwrap_or_else(|error| panic!("{error}"));
+    let style = role_style();
+    let pages = winnow_args_spec::pages(&command, "spec-paint-box").unwrap();
+    let ls = pages.iter().find(|page| page.path == ["ls"]).unwrap();
+    for argv in [&["ls", "--help"][..], &["spec-paint-box", "ls", "--help"]] {
+        let error = SpecPaintBox::parse_from_argv(argv.iter().copied())
+            .err()
+            .unwrap();
+        let help = winnow_args::with_env(&[], || error.render_help_styled(argv[0], style).unwrap());
+        for (painted, read) in example_kinds(ls, &help) {
+            assert_eq!(painted, read, "run as {argv:?}");
+        }
+    }
 }
