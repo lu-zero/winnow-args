@@ -2,7 +2,7 @@
 #![warn(missing_docs)]
 
 use winnow_args_spec::marks::{Mark, pieces};
-use winnow_args_spec::{Command, Item, Page, Sub, append_sentence, pages};
+use winnow_args_spec::{Command, EnvVar, Item, Page, Sub, append_sentence, pages};
 
 /// The root page and one page per visible subcommand.
 ///
@@ -91,6 +91,14 @@ pub fn render(page: &Page<'_>) -> String {
         }
         out.push('\n');
     }
+    let env_vars: Vec<&EnvVar> = command.env_vars.iter().filter(|e| !e.hide).collect();
+    if !env_vars.is_empty() {
+        heading(&mut out, "Environment");
+        for env in env_vars {
+            push_env(&mut out, env);
+        }
+        out.push('\n');
+    }
     let deprecated = page.deprecated.map(winnow_args_spec::Deprecated::note);
     for note in command.notes().into_iter().chain(deprecated.as_deref()) {
         out.push_str(note);
@@ -162,6 +170,21 @@ fn push_subcommand(out: &mut String, page: &Page<'_>, sub: &Sub, about: &str) {
         out.push_str(&escape(about));
     }
     out.push('\n');
+}
+
+/// An environment variable the command documents, as one list entry.
+fn push_env(out: &mut String, env: &EnvVar) {
+    push_term(out, &env.name, &escape(&env.description()), "");
+    if let Some(choices) = env.listed_choices() {
+        out.push_str("  Possible values:\n");
+        for (name, help) in choices {
+            out.push_str(&format!("  * `{name}`"));
+            if !help.is_empty() {
+                out.push_str(&format!(": {}", escape(help)));
+            }
+            out.push('\n');
+        }
+    }
 }
 
 fn push_item(out: &mut String, item: &Item, indent: &str) {
@@ -349,6 +372,52 @@ mod tests {
             package_version: Some("1.2.3".to_owned()),
             ..Command::default()
         }
+    }
+
+    #[test]
+    fn documented_environment_variables_are_listed_on_the_page() {
+        let command = Command {
+            name: "tool".to_owned(),
+            env_vars: vec![
+                EnvVar {
+                    name: "SHELL".to_owned(),
+                    help: "Which shell to run.".to_owned(),
+                    default_note: "bash".to_owned(),
+                    ..EnvVar::default()
+                },
+                EnvVar {
+                    name: "COLOR".to_owned(),
+                    help: "When to paint.".to_owned(),
+                    choices: vec!["always".to_owned(), "never".to_owned()],
+                    choice_help: vec!["Force color".to_owned(), String::new()],
+                    ..EnvVar::default()
+                },
+                EnvVar {
+                    name: "OLD".to_owned(),
+                    help: "Gone.".to_owned(),
+                    deprecated: Some(winnow_args_spec::Deprecated {
+                        message: "use SHELL".to_owned(),
+                        warn_at: None,
+                        remove_at: None,
+                    }),
+                    hide: true,
+                    ..EnvVar::default()
+                },
+            ],
+            ..Command::default()
+        };
+        let pages = render_pages(&command, "tool").unwrap();
+        let root = &pages[0].1;
+        assert!(root.contains("## Environment\n\n"), "{root}");
+        assert!(
+            root.contains("* `SHELL` — Which shell to run. \\[default: bash\\]\n"),
+            "{root}"
+        );
+        assert!(root.contains("* `COLOR` — When to paint.\n"), "{root}");
+        assert!(root.contains("  Possible values:\n"), "{root}");
+        assert!(root.contains("  * `always`: Force color\n"), "{root}");
+        // Hidden: not listed.
+        assert!(!root.contains("OLD"), "{root}");
     }
 
     #[test]

@@ -19,6 +19,8 @@ mod delimiter;
 mod deprecation;
 mod diagnostic;
 mod double_dash;
+#[cfg(feature = "help-text")]
+mod env_doc;
 mod external;
 mod fallbacks;
 mod flags;

@@ -202,6 +202,7 @@ fn types_of_one_name_are_told_apart() {
             "SpecDupA",
             "SpecDupB",
             "SpecEnv",
+            "SpecEnvViewer",
             "SpecLocal",
             "SpecNamedVariant",
             "SpecPages",
@@ -281,7 +282,19 @@ fn availability_metadata_is_carried() {
     example = "spec-pages query",
     heading("Roots", help = "Said by the command."),
     output("pretty", default, help = "For people"),
-    exit_code(0, "done")
+    exit_code(0, "done"),
+    env(
+        "WA_SPEC_ROOT",
+        help = "Where specs are read.",
+        default_note = "/etc",
+        in_short_help
+    ),
+    env(
+        "WA_SPEC_COLOR",
+        help = "When to paint.",
+        choices("always" = "Force color", "auto", "never")
+    ),
+    env("WA_OLD", help = "Gone.", deprecated = "use WA_SPEC_ROOT", hide)
 )]
 struct SpecPages {
     #[arg(flatten)]
@@ -362,6 +375,22 @@ fn what_a_page_says_beyond_its_lists_is_in_the_fragments() {
     let codes: Vec<u8> = command.exit_codes.iter().map(|e| e.code).collect();
     assert_eq!(codes, [0, 64]);
     assert!(matches!(&command.exit_codes[1], ExitCode { code: 64, .. }));
+    // The documented variables are in the fragments, hidden ones included.
+    let envs: Vec<_> = command.env_vars.iter().map(|e| e.name.as_str()).collect();
+    assert_eq!(envs, ["WA_SPEC_ROOT", "WA_SPEC_COLOR", "WA_OLD"]);
+    assert_eq!(command.env_vars[0].default_note, "/etc");
+    assert!(command.env_vars[0].in_short_help);
+    assert!(!command.env_vars[1].in_short_help);
+    assert_eq!(command.env_vars[1].choices, ["always", "auto", "never"]);
+    assert_eq!(command.env_vars[1].choice_help, ["Force color", "", ""]);
+    assert!(command.env_vars[2].hide);
+    assert_eq!(
+        command.env_vars[2]
+            .deprecated
+            .as_ref()
+            .map(|d| d.message.as_str()),
+        Some("use WA_SPEC_ROOT")
+    );
     // A variant with fields is a command of its own.
     let query = &command.subcommands[1].command;
     assert_eq!(query.name, "query");
@@ -1009,4 +1038,31 @@ fn a_multicall_page_reads_example_lines_as_help_does() {
             assert_eq!(painted, read, "run as {argv:?}");
         }
     }
+}
+
+#[derive(Args)]
+#[arg(env("WA_PAGER", help = "What shows long output."))]
+struct SpecEnvPaging {
+    #[arg(long)]
+    no_pager: bool,
+}
+
+#[derive(Args)]
+#[arg(env("WA_EDITOR", help = "What edits a file."))]
+struct SpecEnvViewer {
+    #[arg(flatten)]
+    paging: SpecEnvPaging,
+}
+
+#[test]
+fn a_flattened_struct_s_variables_are_in_the_fragments() {
+    let Some(dir) = option_env!("WINNOW_ARGS_SPEC").filter(|dir| !dir.is_empty()) else {
+        return;
+    };
+    let catalog = Catalog::load(Path::new(dir)).unwrap_or_else(|error| panic!("{error}"));
+    let command = catalog
+        .stitch("SpecEnvViewer")
+        .unwrap_or_else(|error| panic!("{error}"));
+    let names: Vec<_> = command.env_vars.iter().map(|e| e.name.as_str()).collect();
+    assert_eq!(names, ["WA_EDITOR", "WA_PAGER"]);
 }

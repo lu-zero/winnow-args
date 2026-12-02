@@ -95,6 +95,8 @@ pub struct Command {
     pub external_subcommands: bool,
     /// Run under a subcommand's name, the program is that subcommand.
     pub multicall: bool,
+    /// Environment variables the command documents but no flag reads.
+    pub env_vars: Vec<EnvVar>,
 }
 
 /// A command line to try.
@@ -115,6 +117,72 @@ pub struct Heading {
     pub title: String,
     /// The paragraph under it.
     pub help: String,
+}
+
+/// An environment variable a command documents but no flag reads.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct EnvVar {
+    /// Its name, as the environment spells it.
+    pub name: String,
+    /// What it is for, in short help.
+    pub help: String,
+    /// What it is for, in the long help, when longer.
+    pub long_help: String,
+    /// The text the pages show for its default, when the program documents one.
+    pub default_note: String,
+    /// Why, and until when, it is deprecated.
+    pub deprecated: Option<Deprecated>,
+    /// Left out of the list.
+    pub hide: bool,
+    /// Listed by the short page too, not only by `--help`.
+    pub in_short_help: bool,
+    /// The values it takes, shown in the pages.
+    pub choices: Vec<String>,
+    /// What each choice means, parallel to `choices`; empty when none says.
+    pub choice_help: Vec<String>,
+    /// The choices are left out of the pages.
+    pub hide_choices: bool,
+}
+
+impl EnvVar {
+    /// Description used on a long page: the long text, or the short one.
+    pub fn prose(&self) -> &str {
+        if self.long_help.is_empty() {
+            &self.help
+        } else {
+            &self.long_help
+        }
+    }
+
+    /// The choices with what each means, `(name, help)`, for a page to list
+    /// one a line: when they are shown and one of them says something.
+    /// [`description`](Self::description) then leaves them out.
+    pub fn listed_choices(&self) -> Option<Vec<(&str, &str)>> {
+        let said = self.choice_help.iter().any(|help| !help.is_empty());
+        (said && !self.hide_choices).then(|| {
+            let help = self.choice_help.iter().map(String::as_str);
+            let names = self.choices.iter().map(String::as_str);
+            names.zip(help.chain(std::iter::repeat(""))).collect()
+        })
+    }
+
+    /// [`prose`](Self::prose) plus the notes the pages append.
+    pub fn description(&self) -> String {
+        let mut text = self.prose().to_owned();
+        if !self.default_note.is_empty() {
+            append_note(&mut text, &format!("[default: {}]", self.default_note));
+        }
+        if self.listed_choices().is_none() && !self.choices.is_empty() && !self.hide_choices {
+            append_note(
+                &mut text,
+                &format!("[possible values: {}]", self.choices.join(", ")),
+            );
+        }
+        if let Some(deprecated) = &self.deprecated {
+            append_note(&mut text, &deprecated.note());
+        }
+        text
+    }
 }
 
 /// What an [`Admonition`] says it is.
@@ -448,6 +516,7 @@ struct ArgsFrag {
     effect: Option<Effect>,
     outputs: Vec<Output>,
     exit_codes: Vec<ExitCode>,
+    env_vars: Vec<EnvVar>,
 }
 
 #[derive(Debug)]
@@ -1327,6 +1396,20 @@ fn parse_args(table: &Table) -> Result<ArgsFrag, Error> {
                 help: opt_str(row, "help")?,
             })
         })?,
+        env_vars: rows(table, "env", |row| {
+            Ok(EnvVar {
+                name: req_str(row, "name")?,
+                help: opt_str(row, "help")?,
+                long_help: opt_str(row, "long_help")?,
+                default_note: opt_str(row, "default_note")?,
+                deprecated: deprecated(row)?,
+                hide: flag(row, "hide")?,
+                in_short_help: flag(row, "in_short_help")?,
+                choices: strings(row, "choices")?,
+                choice_help: strings(row, "choice_help")?,
+                hide_choices: flag(row, "hide_choices")?,
+            })
+        })?,
     })
 }
 
@@ -1598,6 +1681,7 @@ impl Catalog {
         let mut headings = args.headings.clone();
         let mut outputs = args.outputs.clone();
         let mut exit_codes = args.exit_codes.clone();
+        let mut env_vars = args.env_vars.clone();
         for name in &args.flatten {
             let flattened = self.command(at, name, stack)?;
             items.extend(flattened.items);
@@ -1606,6 +1690,7 @@ impl Catalog {
             headings.extend(flattened.headings);
             outputs.extend(flattened.outputs);
             exit_codes.extend(flattened.exit_codes);
+            env_vars.extend(flattened.env_vars);
         }
         if let Some(sequence) = &args.sequence {
             let (krate, entry) = self.fragment(at, sequence, OCCURRENCE, "an occurrence enum")?;
@@ -1666,6 +1751,7 @@ impl Catalog {
             exit_codes,
             external_subcommands: external,
             multicall: args.multicall,
+            env_vars,
         })
     }
 

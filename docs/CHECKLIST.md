@@ -108,6 +108,12 @@ Legend: `[x]` done, covered by a test · `[~]` partly · `[ ]` not yet.
 - [x] `env!("VAR")`, read by the derive, wherever an option takes a string
       and in a doc comment; help text, `version` and `long_version` from a
       constant, the pages saying what they would without it
+- [x] `env("VAR", …)` on a command: an environment variable it documents but
+      no flag reads — an Environment section of `--help`, the spec data, and
+      the man (`.SH ENVIRONMENT`) and markdown pages. Nothing is read, no
+      default applied, subcommands do not inherit, a flattened struct's are
+      included; `choices` shown as possible
+      values, never enforced
 - [x] Wrapping to `COLUMNS`, else the terminal (`terminal-size`), else 100;
       in terminal columns with `unicode`, else a column a character
 - [x] Colour: `help::Style`, `color::Theme` per depth (16, 256, 24-bit),
