@@ -192,3 +192,19 @@ fn a_variant_can_validate_with_a_closure() {
     assert_eq!(error.kind(), ErrorKind::Invalid);
     assert_eq!(error.to_string(), "no zero");
 }
+
+// A `<` in the closure, then another key: the closure ends at the comma.
+#[derive(Args, Debug)]
+#[arg(validate = |cli: &Below| if cli.n < 10 { Ok(()) } else { Err(Error::invalid("too big")) }, name = "below")]
+struct Below {
+    #[arg(long)]
+    n: u8,
+}
+
+#[test]
+fn a_comparison_in_a_closure_leaves_the_next_key() {
+    assert_eq!(Below::help_data().name, "below");
+    assert_eq!(Below::parse_from(["--n", "3"]).unwrap().n, 3);
+    let error = Below::parse_from(["--n", "12"]).unwrap_err();
+    assert_eq!(error.to_string(), "too big");
+}
