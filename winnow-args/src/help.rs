@@ -847,7 +847,7 @@ pub fn render_styled(
     width: usize,
     style: Style,
 ) -> String {
-    render_page(command, path, long, width, style, &[])
+    render_page(command, path, &[], long, width, style, &[])
 }
 
 /// [`render_styled`] for a subcommand, which also takes `inherited`: the
@@ -855,6 +855,7 @@ pub fn render_styled(
 pub(crate) fn render_page(
     command: &Command,
     path: &[&str],
+    full_path: &[&str],
     long: bool,
     width: usize,
     style: Style,
@@ -862,7 +863,7 @@ pub(crate) fn render_page(
 ) -> String {
     let mut out = String::new();
     let layout = Layout { long, width, style };
-    page(&mut out, command, path, layout, inherited, true);
+    page(&mut out, command, path, full_path, layout, inherited, true);
     // The default subcommand's own page. A flattened page has it already. Its
     // line in the list describes it, unless `--help` has more to say.
     if let Some(sub) = command.default_sub()
@@ -887,7 +888,7 @@ pub(crate) fn render_page(
         let mut path = path.to_vec();
         path.push(sub.name);
         // What it inherits is this command's, listed above.
-        page(&mut out, sub.command, &path, layout, &[], false);
+        page(&mut out, sub.command, &path, &[], layout, &[], false);
     }
     trim_blank_lines(&mut out);
     out
@@ -937,6 +938,7 @@ fn page(
     out: &mut String,
     command: &Command,
     path: &[&str],
+    full_path: &[&str],
     layout: Layout,
     inherited: &[&Item],
     described: bool,
@@ -1094,7 +1096,7 @@ fn page(
         .collect();
     section(out, "Global options", None, &rows, layout);
 
-    examples(out, command, path, inherited, layout);
+    examples(out, command, path, full_path, inherited, layout);
 
     let after = if long && !command.after_long_help.is_empty() {
         command.after_long_help
@@ -1185,6 +1187,7 @@ fn examples(
     out: &mut String,
     command: &Command,
     path: &[&str],
+    full_path: &[&str],
     inherited: &[&Item],
     layout: Layout,
 ) {
@@ -1213,7 +1216,15 @@ fn examples(
         out.push_str(if said { "    " } else { "  " });
         push_painted(out, style.dim(), "$");
         out.push(' ');
-        push_example_line(out, example.code, command, path, inherited, style);
+        push_example_line(
+            out,
+            example.code,
+            command,
+            path,
+            full_path,
+            inherited,
+            style,
+        );
         out.push('\n');
     }
     out.push('\n');
@@ -1223,18 +1234,24 @@ fn examples(
 /// the subcommands that lead from `path` on, flags, `<NAME>` and `[NAME]`, and
 /// a `# comment`. The values of flags, the positionals and what follows `--`
 /// or a shell operator stay in the `code` ink. A quoted or escaped space does
-/// not end a word, and the spacing is kept.
+/// not end a word, and the spacing is kept. Run as a `multicall` subcommand,
+/// a line may start with the program's name instead, and `full_path` follows.
+///
+/// `winnow_args_spec::words::example_words` reads a line the same way for
+/// the pages; `tests/spec_fragments.rs` checks that the two agree.
 fn push_example_line(
     out: &mut String,
     line: &str,
     command: &Command,
     path: &[&str],
+    full_path: &[&str],
     inherited: &[&Item],
     style: Style,
 ) {
     let mut command = Some(command);
     let mut ahead = path.get(1..).unwrap_or_default();
     let (mut program, mut flags, mut values) = (true, true, 0usize);
+    let mut first = true;
     let mut at = 0;
     for (start, end) in shell_words(line) {
         out.push_str(&line[at..start]);
@@ -1262,10 +1279,18 @@ fn push_example_line(
             values = values.saturating_sub(1);
             continue;
         }
-        if values > 0 || program {
+        if program {
             push_painted(out, style.code(), word);
-            values = values.saturating_sub(1);
-            program = false;
+            // `busybox ls -l` on `ls`'s page.
+            if first && full_path.first() == Some(&word) {
+                ahead = &full_path[1..];
+            }
+            (program, first) = (false, false);
+            continue;
+        }
+        if values > 0 {
+            push_painted(out, style.code(), word);
+            values -= 1;
             continue;
         }
         if flags && word == "--" {
