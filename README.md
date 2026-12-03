@@ -138,10 +138,10 @@ a hot loop.
 
 | | example, instructions | time | mise, instructions | time |
 |---|---:|---:|---:|---:|
-| winnow-args | 2 962 | 207 ns | 4 164 | 365 ns |
-| usage 7 | 5 233 | 494 ns | 7 408 | 782 ns |
-| clap 4 | 134 882 | 15.0 µs | 4 886 044 | 755 µs |
-| bpaf 0.9 | 142 110 | 14.9 µs | 21 866 995 | 2.63 ms |
+| winnow-args | 2 977 | 196 ns | 4 071 | 333 ns |
+| usage 7 | 5 418 | 507 ns | 7 454 | 777 ns |
+| clap 4 | 152 716 | 17.5 µs | 5 075 251 | 789 µs |
+| bpaf 0.9 | 150 129 | 15.9 µs | 21 877 989 | 2.65 ms |
 
 Parse time comes first here: a feature costs nothing to a program that does
 not use it, and each one was measured as it was added.

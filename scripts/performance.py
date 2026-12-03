@@ -8,8 +8,8 @@ FONT = "ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif"
 TEAL, GREY = "accent", "muted"
 COLOURS = {"winnow-args": "green", "usage 7": "partial", "clap 4": "warn", "bpaf 0.9": "bad"}
 PANELS = [
-    ("example -v --path /tmp/x a b c", [("winnow-args", 207, "207 ns"), ("usage 7", 494, "494 ns"), ("clap 4", 15000, "15.0 µs"), ("bpaf 0.9", 14900, "14.9 µs")]),
-    ("mise use -g node@20, 211 commands", [("winnow-args", 365, "365 ns"), ("usage 7", 782, "782 ns"), ("clap 4", 755000, "755 µs"), ("bpaf 0.9", 2630000, "2.63 ms")]),
+    ("example -v --path /tmp/x a b c", [("winnow-args", 196, "196 ns"), ("usage 7", 507, "507 ns"), ("clap 4", 17500, "17.5 µs"), ("bpaf 0.9", 15900, "15.9 µs")]),
+    ("mise use -g node@20, 211 commands", [("winnow-args", 333, "333 ns"), ("usage 7", 777, "777 ns"), ("clap 4", 789000, "789 µs"), ("bpaf 0.9", 2650000, "2.65 ms")]),
 ]
 TICKS = ["100 ns", "1 µs", "10 µs", "100 µs", "1 ms", "10 ms"]
 W, X0, DECADE, ROW, BAR, SIZE = 720, 104, 112, 26, 16, 13
