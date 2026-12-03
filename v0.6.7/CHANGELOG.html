@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en" data-guidebook>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Changelog | winnow-args</title>
+    
+    <link rel="stylesheet" href=".&#x2F;gitbook/gitbook.css">
+    
+    <link rel="stylesheet" href=".&#x2F;gitbook/style.css">
+    
+    <link rel="apple-touch-icon-precomposed" sizes="152x152" href=".&#x2F;gitbook/images/apple-touch-icon-precomposed-152.png">
+    <link rel="shortcut icon" href=".&#x2F;gitbook/images/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <script>mermaid.initialize({startOnLoad:true});</script>
+    
+    
+</head>
+<body class="book font-family-1" data-root-path=".&#x2F;">
+    <div class="book-summary">
+        <div class="search-wrapper">
+            <input type="text" class="search-input" placeholder="Search..." aria-label="Search">
+            <div class="search-results"></div>
+        </div>
+        <nav role="navigation">
+            <ul class="summary">
+                <li class="chapter"><a href="./README.html">winnow-args</a></li><li class="part-title"><span>Guide</span></li><li class="chapter"><a href="./docs/DESIGN.html">Design notes</a></li><li class="chapter"><a href="./docs/ARCHITECTURE.html">Architecture</a></li><li class="chapter"><a href="./docs/COMPARISON.html">Compared with usage, bpaf and clap</a></li><li class="chapter"><a href="./docs/CHECKLIST.html">Checklist</a></li><li class="chapter"><a href="./docs/PERF.html">Performance log</a></li><li class="part-title"><span>Project</span></li><li class="chapter active"><a href="./CHANGELOG.html">Changelog</a></li><li class="chapter"><a href="./CONTRIBUTING.html">Contributing</a></li>
+            </ul>
+        </nav>
+    </div>
+
+    <div class="book-body">
+        <div class="sidebar-toggle" title="Toggle Sidebar">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+        </div>
+        
+        <div class="fontsettings-toolbar" title="Font Settings">
+            <button class="fontsettings-decrease" title="Decrease font size">A-</button>
+            <button class="fontsettings-increase" title="Increase font size">A+</button>
+            <span class="fontsettings-separator"></span>
+            <button class="fontsettings-theme" data-theme="white" title="White theme"></button>
+            <button class="fontsettings-theme" data-theme="sepia" title="Sepia theme"></button>
+            <button class="fontsettings-theme" data-theme="night" title="Night theme"></button>
+        </div>
+        
+        
+        <div class="toc-toggle" title="Toggle Table of Contents">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="3" y1="6" x2="15" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="18" y2="18"></line>
+                <polyline points="17 4 21 6 17 8"></polyline>
+            </svg>
+        </div>
+        <nav class="page-toc">
+            <div class="toc-header">On This Page</div>
+            <ul class="toc-list"><li class="toc-h2"><a href="#067-2026-12-03">0.6.7 (2026-12-03)</a></li><li class="toc-h2"><a href="#066-2026-11-29">0.6.6 (2026-11-29)</a></li><li class="toc-h2"><a href="#065-2026-11-24">0.6.5 (2026-11-24)</a></li><li class="toc-h2"><a href="#064-2026-11-18">0.6.4 (2026-11-18)</a></li><li class="toc-h2"><a href="#063-2026-11-14">0.6.3 (2026-11-14)</a></li><li class="toc-h2"><a href="#062-2026-11-13">0.6.2 (2026-11-13)</a></li><li class="toc-h2"><a href="#061-2026-11-07">0.6.1 (2026-11-07)</a></li><li class="toc-h2"><a href="#060-2026-10-31">0.6.0 (2026-10-31)</a></li><li class="toc-h2"><a href="#050-2026-10-24">0.5.0 (2026-10-24)</a></li><li class="toc-h2"><a href="#040-2026-10-24">0.4.0 (2026-10-24)</a></li><li class="toc-h2"><a href="#033-2026-10-18">0.3.3 (2026-10-18)</a></li><li class="toc-h2"><a href="#032-2026-10-17">0.3.2 (2026-10-17)</a></li><li class="toc-h2"><a href="#031-2026-10-17">0.3.1 (2026-10-17)</a></li><li class="toc-h2"><a href="#030-2026-10-12">0.3.0 (2026-10-12)</a></li><li class="toc-h2"><a href="#021-2026-10-11">0.2.1 (2026-10-11)</a></li><li class="toc-h2"><a href="#020-2026-10-11">0.2.0 (2026-10-11)</a></li><li class="toc-h2"><a href="#012-2026-10-07">0.1.2 (2026-10-07)</a></li><li class="toc-h2"><a href="#011-2026-10-03">0.1.1 (2026-10-03)</a></li><li class="toc-h2"><a href="#010-2026-10-03">0.1.0 (2026-10-03)</a></li></ul>
+        </nav>
+        
+        <div class="body-inner">
+            
+            <a class="page-nav prev" href=".&#x2F;docs/PERF.html" title="Performance log">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+            </a>
+            
+            
+            <a class="page-nav next" href=".&#x2F;CONTRIBUTING.html" title="Contributing">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+            </a>
+            
+            <div class="page-wrapper">
+                <div class="page-inner">
+                    <section class="markdown-section">
+                        <h1 id="changelog">Changelog</h1>
+<p>What changed in each release of <code>winnow-args</code>, <code>winnow-args-derive</code>,
+<code>winnow-args-spec</code>, <code>winnow-args-man</code> and <code>winnow-args-markdown</code>, which are
+released together. Versions follow <a href="https://semver.org" target="_blank" rel="noopener noreferrer">semver</a>.</p>
+<h2 id="067-2026-12-03">0.6.7 (2026-12-03)</h2>
+<ul>
+<li><strong>Fixed</strong>: an extra word before <code>--</code> is reported as an unexpected argument
+when the <code>double_dash = "required"</code> positional is hidden, instead of by the
+hidden positional's name.</li>
+<li><strong>Fixed</strong>: help run under a <code>multicall</code> subcommand's name (<code>ls --help</code>)
+paints an example line that starts with the program's name, <code>busybox ls -l</code>,
+as the pages do: <code>ls</code> as the subcommand and <code>-l</code> as its flag.</li>
+<li><strong>New</strong>: completion on an empty word, when no positional takes the next word
+and there is no subcommand to name, offers the command's visible flags
+instead of nothing.</li>
+<li><strong>New</strong>: <code>#[arg(env("NAME", …))]</code> on a struct documents an environment
+variable no flag reads: listed in an Environment section of <code>--help</code> (and of
+<code>-h</code> for the ones marked <code>in_short_help</code>), in the spec data, and in the man
+(<code>.SH ENVIRONMENT</code>) and markdown (<code>## Environment</code>) pages, a flattened
+struct's included. The parse reads none of them — no default applied,
+subcommands do not inherit them — where a field's <code>#[arg(env = "VAR")]</code>
+reads the variable.</li>
+<li><strong>New</strong>: <code>env_var!(Cli, "NAME")</code> reads a variable <code>Cli</code> documents with
+<code>env("NAME", …)</code>: a name it does not document is a compile error, a value
+outside its <code>choices</code> or refused by the type an error naming <code>$NAME</code>, as
+for a flag's variable; a deprecated one records a warning.</li>
+<li><strong>New</strong>: <code>#[arg(env = "VAR", no_flag)]</code>, a field set by its variable only:
+parsed and checked as a flag's variable is, listed in the Environment
+section of <code>-h</code>, <code>--help</code> and the pages rather than among the options.</li>
+<li><strong>Changed</strong>: <code>help::Command</code> and the spec's <code>Command</code> gain <code>env_vars</code>,
+<code>help::Item</code> and the spec's <code>Item</code> gain <code>no_flag</code>. A value written by hand
+that ends in <code>..Command::EMPTY</code>, <code>..Item::EMPTY</code> or <code>..Default::default()</code>
+builds as before; one that lists every field needs the new ones.</li>
+</ul>
+<h2 id="066-2026-11-29">0.6.6 (2026-11-29)</h2>
+<ul>
+<li>
+<p><strong>New</strong>: <code>#[arg(numeric)]</code> on a flag or positional makes <code>+N</code> and <code>-N</code> values
+instead of flags, with the sign kept by <code>value::Signed&lt;T&gt;</code>; a plain word on a
+numeric positional declines to the next one, a malformed <code>+</code> word is an
+invalid value, and declared digit shorts and <code>--</code> still win. Combinators get
+<code>Named::allow_signed_numbers</code> and <code>token::signed_number</code>.</p>
+</li>
+<li>
+<p><strong>New</strong>: an argument group held as one enum: <code>#[derive(ArgGroup)]</code> on the
+enum (each unit variant is one switch, a tuple variant holding one value
+takes it), and a field marked <code>#[arg(arg_group)]</code> holding it as <code>Mode</code>,
+<code>Option&lt;Mode&gt;</code> or <code>Vec&lt;Mode&gt;</code>. Two different members given together
+conflict unless the field is a <code>Vec</code>, which keeps every occurrence in
+command-line order; a bare <code>Mode</code> must be given. Relations name the group
+by its field, and help lists one row per member, as do the pages a
+documentation build makes, after the other options.</p>
+</li>
+<li><strong>New</strong>: <code>conflicts(global("--flag"))</code> and <code>requires(global("--flag"))</code> on
+a subcommand name a <code>global</code> flag of an ancestor (own or of a flattened
+struct) by <code>--long</code> or <code>-s</code>, checked after the parse against the ancestors'
+given flags, <code>env</code> and defaults. A spelling naming no global anywhere is a
+runtime error; any other selector that names nothing stays a compile error.</li>
+<li><strong>Fixed</strong>: a flag with <code>override_self = "first"</code> that is given again after an
+<code>overrides</code> winner displaced it keeps the re-given value, instead of losing
+it: a required flag is no longer reported missing, and a flattened flag no
+longer ends up with no value. <code>override_self = "error"</code> still reports the
+re-given flag as a repeat.</li>
+</ul>
+<h2 id="065-2026-11-24">0.6.5 (2026-11-24)</h2>
+<ul>
+<li><strong>Fixed</strong>: a closure written as <code>validate</code> on a subcommand variant with
+fields is called, instead of being read as a call of its own result.</li>
+<li><strong>Fixed</strong>: <code>`quoted`</code>, <code>*emphasized*</code> and <code>**strong**</code> spans in
+<code>after_help</code>, <code>after_long_help</code>, <code>before_help</code> and <code>before_long_help</code> are
+painted in <code>--help</code>, as they are in the rest of the page.</li>
+<li><strong>Fixed</strong>: prose is painted before it is wrapped, so a span crossing a line
+break still pairs. Whitespace at a painted word's end stays outside the
+paint, so wrapping can trim it as before.</li>
+<li><strong>Fixed</strong>: a glob in ordinary prose (<code>--include=*.rs</code>, <code>src/**/*.rs</code>) keeps
+its stars: a span again opens only at a boundary and closes only before one.</li>
+<li><strong>Fixed</strong>: <code>help &lt;topic&gt;</code> for a heading with no paragraph shows the command's
+page, as a word naming no heading does, instead of failing to render.</li>
+<li><strong>Changed</strong>: the marks in a line indented four spaces or a tab stay as
+written in painted help, so a command example keeps its stars. A glob in
+other prose goes in backticks. Man and Markdown pages use the same marks
+grammar as <code>--help</code>, so the same prose string is marked the same way. A
+heading title's marks are painted in the man page too.</li>
+<li><strong>Changed</strong>: <code>validate</code> now takes an expression, so a closure can be written
+inline; a function path still works. It was already an expression on a
+subcommand variant with fields.</li>
+<li><strong>Added</strong>: <code>conflicts("…")</code> and <code>requires("…")</code> on a struct can name a flag
+of a <code>#[arg(flatten)]</code> struct by <code>--long</code> or <code>-s</code>, at any depth. Only the
+parent declares the relation; a flattened flag from the environment counts
+as supplied, and a default satisfies <code>requires</code>. A switch from the
+environment counts only when it is true, and a computed default satisfies
+<code>requires</code> too. The other rules stay local. A missing target is named in
+the error. Generated code qualifies the runtime crate, so a local
+<code>winnow_args</code> module cannot shadow it.</li>
+<li><strong>Added</strong>: <code>surface = "…"</code> and <code>available_if("…", …)</code> on a subcommand
+variant, carried into that subcommand's <code>Command</code> in the documentation data.
+On a variant that holds a type, its <code>surface</code> replaces the type's and its
+conditions add to them, without repeating one the type already has.
+Repeated <code>available_if</code> on a struct, field or variant adds every condition.</li>
+</ul>
+<h2 id="064-2026-11-18">0.6.4 (2026-11-18)</h2>
+<ul>
+<li><strong>Added</strong>: <code>surface = "…"</code> and <code>available_if("…", …)</code> on a struct or a field,
+carried into the documentation data (<code>winnow_args_spec::Command</code> and
+<code>Item</code>). They do not affect help or parsing, and subcommand variants do not
+carry them yet.</li>
+<li><strong>Added</strong>: <code>help &lt;topic&gt;</code> shows just the paragraph under that heading,
+after following subcommand names. <code>help::resolve_topic</code> finds it, and
+<code>Error::topic</code> asks for it; a word that names no heading still shows the
+command's page.</li>
+<li><strong>Added</strong>: <code>Error::render_with_line(program, words, style)</code> renders a failure
+with the command line and a caret under the byte it points at. <code>report_argv</code>
+and <code>report_with_argv</code> print that report. <code>Error::render</code> and <code>report</code> keep
+their text, so this is opt-in for programs that want the caret.</li>
+<li><strong>Added</strong>: <code>response::split(text)</code> splits one string with the response-file
+rules, for a value read from the environment or a configuration file. It
+borrows the words with nothing to unquote and copies only the rest. An
+unclosed quote, a trailing <code>\</code> or bytes left invalid UTF-8 by unquoting is a
+<code>SplitError</code>, with the cause in its Display; <code>@x</code> stays an ordinary word.</li>
+<li><strong>Changed</strong>: an unreadable <code>@file</code> is kept as a word instead of failing the
+expansion, both as an argument and nested in another response file, as GNU
+ld does. A file that cannot be tokenized, or a depth or count limit, is
+still an error, and <code>expand</code> no longer returns <code>ResponseErrorKind::Io</code> for a
+file it cannot read.</li>
+<li><strong>Changed</strong>: a <code>complete</code> candidate with a space or a shell character is
+stated to be inserted as one word by each shell's script and covered by a
+test. A tab or a newline still cannot be sent in one answer line.</li>
+</ul>
+<h2 id="063-2026-11-14">0.6.3 (2026-11-14)</h2>
+<ul>
+<li><strong>Added</strong>: <code>short_alias('P', 'd')</code>, several letters in one <code>short_alias</code>,
+as <code>alias("a", "b")</code> is for long names. A repeated <code>short_alias</code> is
+flagged by clippy's <code>duplicated_attributes</code> as a repeated <code>short</code> is.</li>
+<li><strong>Added</strong>: <code>#[arg(dont_delimit_trailing_values)]</code> on a struct: a positional's
+<code>delimiter</code> splits no word after <code>--</code>, nor those of a
+<code>double_dash = "automatic"</code> positional. Unlike clap's, it is not inherited
+by subcommands.</li>
+<li><strong>Added</strong>: <code>#[arg(note = "…")]</code> on a flag or positional, as usage's <code>note</code>.
+The long <code>--help</code> shows <code>Note: …</code> and <code>Warning: …</code> in the order they are
+written, and either may be given again; the spec catalog (<code>admonitions</code>),
+man and Markdown pages carry them. The short page leaves them out.</li>
+<li><strong>Added</strong>: <code>choices_strict = false</code> on a field with <code>choices(…)</code>: the choices
+are suggestions, any other value is accepted. Help, completion and the
+pages list them as <code>suggested values</code>. A field whose type has choices of
+its own (a <code>ValueEnum</code>) fails the build; the enum form waits for 0.7.</li>
+<li><strong>Changed</strong>: <code>help::Item</code> and <code>winnow_args_spec::Item</code> have the fields
+<code>admonitions</code> and <code>choices_open</code>. A value written by hand that ends in
+<code>..Item::EMPTY</code> or <code>..Default::default()</code> is unaffected; one written out in
+full needs them.
+<code>warning</code> stays and is shown after the admonitions, but the derive now
+puts a field's warnings in <code>admonitions</code> and leaves <code>warning</code> empty.</li>
+</ul>
+<h2 id="062-2026-11-13">0.6.2 (2026-11-13)</h2>
+<ul>
+<li><strong>Added</strong>: a user palette from the environment, as <code>GCC_COLORS</code>:
+<code>Palette::with_env("PROG_COLORS")</code> and <code>Style::with_env</code> repaint the roles
+a variable names (<code>error=01;31:flag=38;5;71</code>, the roles the field names of
+<code>Palette</code>). <code>Palette::with_spec</code> takes the text, and <code>Paint::parse_sgr</code>
+one paint; an entry that is not understood is skipped.</li>
+<li><strong>Added</strong>: <code>short_alias = 'x'</code>, another letter for a flag, shown as a
+second <code>short</code> is. A second <code>short</code> still works, but clippy's
+<code>duplicated_attributes</code> flags it in a derive's attributes.</li>
+<li><strong>Added</strong>: <code>#[arg(ignore_case)]</code> on a <code>ValueEnum</code>: a value matches whatever
+its ASCII case, as clap's <code>ignore_case</code>. The exact spelling is tried first
+and an enum without it generates the same code as before; two spellings
+that differ only in case are a compile error.</li>
+<li><strong>Added</strong>: <code>ValueEnum::help()</code>, what a variant means: its <code>help</code>, else
+the doc comment's first paragraph, beside <code>name()</code>. It is empty for a
+hand-written implementation, which needs no change, and in a build without
+<code>help-text</code>. A trait of your own with a <code>help(&amp;self)</code> method on the same
+enum needs <code>Trait::help(&amp;x)</code> where <code>x.help()</code> is now ambiguous.</li>
+<li><strong>Added</strong>: <code>override_self = "last" | "first" | "error"</code>, on a field or on
+the struct: a flag given twice keeps its last value (as before), its
+first, or fails with the new <code>ErrorKind::RepeatedFlag</code>, last in the enum,
+and <code>Error::repeated</code> (the enum is <code>#[non_exhaustive]</code>, so a <code>match</code> has an
+arm for it already). It is usage's
+<code>args_override_self</code>, which is a boolean and has no <code>first</code>. A count and a
+list collect whatever it says, and say so at compile time if it is set.</li>
+<li><strong>Added</strong>: three command settings after clap's and usage's, each on a struct
+with a <code>subcommand</code> field: <code>subcommand_negates_reqs</code> (naming a subcommand
+leaves the struct's requirements unmet), <code>args_conflicts_with_subcommands</code>
+(its own flags and positionals exclude one, <code>ErrorKind::Conflict</code>) and
+<code>subcommand_precedence_over_arg</code> (a subcommand's name ends a <code>values = n..</code>
+flag, and wins over a filled positional). The conflict also holds when the
+default subcommand is taken for an empty line or an unknown flag. The
+derive reads a <code>values = n..</code> flag through the new <code>Arg::read_more_unless</code>.</li>
+</ul>
+<h2 id="061-2026-11-07">0.6.1 (2026-11-07)</h2>
+<ul>
+<li><strong>Added</strong>: the <code>ValueEnum</code> trait, which <code>#[derive(ValueEnum)]</code> implements:
+<code>name()</code> is the spelling a variant is given on the command line,
+<code>names()</code> that and its aliases, and <code>variants()</code> every variant, as clap's
+<code>to_possible_value</code> and <code>value_variants</code>.</li>
+<li><strong>Added</strong>: wherever an option takes a string, and in a <code>#[doc = …]</code>,
+<code>env!("VAR")</code> is the variable's value: <code>version = env!("GIT_VERSION")</code>,
+from a build script. The derive reads the variable itself, so help and
+the pages say the same; it is not rustc's <code>env!</code>, and no other macro is
+read. A <code>#[doc = …]</code> it cannot read, <code>include_str!</code> or <code>concat!</code>, is
+still left out of help and the pages, now with a warning: a crate that
+denies warnings sees it as an error.</li>
+<li><strong>Added</strong>: <code>version = EXPR</code> and <code>long_version = EXPR</code>, any <code>&amp;'static str</code>
+a constant can be, as <code>help = EXPR</code> takes. The man pages list <code>-V</code>
+without a VERSION section, as they cannot read the constant.</li>
+<li><strong>Added</strong>: <code>about</code>, <code>long_about</code>, <code>before_help</code>, <code>after_help</code> and their
+<code>long</code> forms, <code>usage</code>, a field's <code>help</code>, <code>long_help</code>, <code>warning</code>,
+<code>default_note</code> and <code>deprecated</code>, and a variant's <code>help</code> and <code>deprecated</code>
+take a constant too. Help shows it; the pages say what they would without
+the option.</li>
+<li><strong>Fixed</strong>: a field's <code>help = env!("VAR")</code> is the variable's value in the
+pages too, not the doc comment.</li>
+<li><strong>Fixed</strong>: <code>version = ""</code> lists <code>-V</code> in the pages, as help does.</li>
+</ul>
+<h2 id="060-2026-10-31">0.6.0 (2026-10-31)</h2>
+<ul>
+<li><strong>Added</strong>: a <code>Vec&lt;bool&gt;</code> with <code>plus</code> equal to <code>short</code> records every
+spelling in order: <code>true</code> for each <code>-x</code>, <code>false</code> for each <code>+x</code>. For a
+command where the last one does not simply win: in bash's <code>declare</code>, <code>+x</code>
+wins in either order.</li>
+<li><strong>Added</strong>: an <code>Option&lt;Option&lt;T&gt;&gt;</code> flag, whose value may be left out:
+absent is <code>None</code>, <code>--color</code> alone <code>Some(None)</code>, <code>--color never</code> or
+<code>--color=never</code> <code>Some(Some(…))</code>. With <code>require_equals</code>, only the attached
+value. Help shows <code>--color [&lt;COLOR&gt;]</code>.</li>
+<li><strong>Added</strong>: <code>Option&lt;Vec&lt;T&gt;&gt;</code>, <code>None</code> where the flag (or positional) is
+never given; <code>Vec&lt;Vec&lt;T&gt;&gt;</code>, the values of each occurrence apart, for
+<code>values = a..=b</code> or <code>delimiter</code>; <code>Vec&lt;Option&lt;T&gt;&gt;</code>, each occurrence's
+value, <code>None</code> for a bare flag. A <code>Vec&lt;Vec&lt;T&gt;&gt;</code>'s defaults are one group.
+<code>Vec&lt;u8&gt;</code> stays one value, its bytes: <code>Option&lt;Vec&lt;u8&gt;&gt;</code> and
+<code>Vec&lt;Vec&lt;u8&gt;&gt;</code> mean what they did.</li>
+<li><strong>Added</strong>: <code>parse_with = f</code> on a field: its value is <code>f(text)</code>, a
+function or closure returning <code>Result&lt;T, E&gt;</code>, as clap's <code>value_parser</code>.
+Flags, positionals, <code>env</code>, defaults and the values rules compare against
+all go through it.</li>
+<li><strong>Added</strong>: <code>-o v</code> and <code>+o v</code> in command-line order, as bash's <code>set</code>
+applies them: a <code>Vec&lt;(bool, T)&gt;</code> with <code>plus</code> equal to <code>short</code> holds
+<code>(true, v)</code> for each <code>-o v</code> and <code>(false, v)</code> for each <code>+o v</code>, a
+<code>delimiter</code>'s pieces each with their occurrence's sign; an
+<code>Occurrence</code> variant takes <code>plus = 'o'</code>, so a <code>sequence</code> keeps <code>+x</code>
+spellings in order with the rest. With <code>short</code> the same letter, one
+variant holds the sign: <code>Errexit(bool)</code>, <code>Named(bool, String)</code>.</li>
+<li><strong>Added</strong>: <code>detached_only</code> on a flag or an <code>Occurrence</code> variant (and
+<code>Named::detached_only</code>, <code>ValueOptions::detached_only</code>): its <code>-x</code> value is
+only the next word, never the rest of its bundle, so bash's <code>set -oe</code> is
+a bare <code>-o</code> (its <code>default_missing</code>), then <code>-e</code>.</li>
+<li><strong>Added</strong>: <code>author</code>, or <code>author = "…"</code>, on a command: the man pages'
+AUTHORS section, one author a line. With no string, the crate's
+<code>CARGO_PKG_AUTHORS</code>.</li>
+<li><strong>Added</strong>: <code>Palette::usage</code>, the <code>Usage:</code> heading's paint, which clap
+styles apart from the other headings. <code>None</code>, as in the built-in
+palettes, paints it as <code>header</code>, so a theme looks as it did.</li>
+<li><strong>Changed</strong>: a <code>Vec&lt;bool&gt;</code> with <code>plus</code> equal to <code>short</code> takes no value.
+Before, it took one each time (<code>-x true</code>), as any <code>Vec&lt;bool&gt;</code>.</li>
+<li><strong>Changed</strong>: <code>help::Item</code> has the field <code>stop_flags</code>, <code>color::Palette</code>
+<code>usage</code>, <code>token::ValueOptions</code> <code>detached_only</code>, and
+<code>winnow_args_spec::Command</code> <code>author</code>. A value written by hand that ends in
+<code>..Item::EMPTY</code>, <code>..Palette::DEFAULT</code>, <code>..ValueOptions::DEFAULT</code> or
+<code>..Default::default()</code> is unaffected; one written out in full needs them.</li>
+<li><strong>Changed</strong>: the derives mark their impls <code>#[automatically_derived]</code>, as
+std's and clap's do, so tools such as <code>cargo public-api</code> list them as
+derived.</li>
+<li><strong>Changed</strong>: man pages as clap's: the title as the command is written,
+not in capitals; a heading's section name in capitals, as the others;
+possible values as a bulleted list; a VERSION section when the command
+has a version. An empty <code>Manual::manual</code> (or <code>source</code>, <code>date</code>) after the
+last one given is left out, so <code>man</code> shows its default manual name.</li>
+<li><strong>Changed</strong>: a usage line written by hand (<code>usage = "…"</code>) is painted as a
+made one: the program's words, flags, placeholders, and its brackets as
+frames. Without colour it is as written.</li>
+<li><strong>Fixed</strong>: <code>report</code> printed a blank line after the help page.</li>
+<li><strong>Fixed</strong>: completion stops offering flags where the parser stops reading
+them: after a positional with <code>stop_flags</code> or <code>double_dash = "automatic"</code>, as a shell's script name, or <code>-c</code>'s command string.</li>
+<li><strong>Fixed</strong>: a negative number with a default subcommand. It goes to the
+default subcommand when that one's first positional has
+<code>allow_negative_numbers</code>, or its own default subcommand's, at any depth;
+to the root's own positional when only the root's opts in. It was an
+unknown flag in both cases. A word that spells a declared short (<code>-1</code>),
+the struct's own, a flattened struct's or an ancestor's global, is that
+flag, where a positional opts in too.</li>
+<li><strong>Fixed</strong>: in the man and markdown pages, a <code>use</code> inside a function no
+longer names a field's type for its whole module; a type derived in that
+function still sees it.</li>
+</ul>
+<h2 id="050-2026-10-24">0.5.0 (2026-10-24)</h2>
+<ul>
+<li><strong>Added</strong>: what a choice means. A <code>ValueEnum</code> variant's doc comment or
+<code>help = "…"</code>, and <code>choices("fast" = "…", "slow")</code> on a field: the long
+help and the pages list each value with it, one a line, as clap's long
+help does; the short help keeps <code>[possible values: …]</code>. The pages show
+the text as written, the field's before the type's. Help asks
+<code>FromArg::choice_help(index, default)</code>, <code>default</code> being the field's text,
+so a <code>FromArg</code> written by hand can answer from what only the running
+program has, as another crate's enum's docs, when it sets
+<code>DESCRIBES_CHOICES</code>. <code>winnow_args_spec::Item::listed_choices</code> gives them
+to a page.</li>
+<li><strong>Added</strong>: <code>hide_choices</code> on a field: help and the pages leave its choices
+out, which are still the only values accepted, and still completed.</li>
+<li><strong>Added</strong>: <code>help = EXPR</code> on a field, a <code>&amp;'static str</code> constant: what help
+shows, short and long, as a text made per target; <code>long_help</code> beside it
+is an error. The pages keep the doc comment.</li>
+<li><strong>Added</strong>: <code>brief_help</code> on a struct: <code>--help</code>, and <code>help &lt;command&gt;</code> from
+the command above, print the short page, as <code>-h</code> does, and its row says
+"Print help".</li>
+<li><strong>Changed</strong>: <code>help::Item</code> has two more fields (<code>choice_help</code>,
+<code>hide_choices</code>), <code>help::Command</code> one (<code>brief_help</code>), and
+<code>winnow_args_spec::Item</code> two and <code>Command</code> one of the same names. A value
+written by hand that ends in <code>..Item::EMPTY</code>, <code>..Command::EMPTY</code> or
+<code>..Default::default()</code> is unaffected. <code>choice_help</code> is a function, <code>None</code>
+unless something describes the choices: mise's binary is 8 KB larger,
+with 2 more relocations, and parsing takes no more instructions.</li>
+<li><strong>Added</strong>: <code>deprecated</code>, or <code>deprecated = "use --new"</code>, on a flag, a
+positional or a subcommand variant, with <code>deprecated_warn_at</code> and
+<code>deprecated_remove_at</code>. Giving it records a <code>warn::Warning</code>: <code>Args::parse</code>
+prints those due on standard error, and <code>Args::warnings</code> returns them
+after any other entry point. One whose <code>deprecated_warn_at</code> is a later
+release than the program's <code>version</code> is quiet. Help marks a flag or a
+positional <code>[deprecated]</code>, and its long help and the pages say why and
+until when; a command is <code>(deprecated)</code> in the list, and its own page
+says why. The <code>warn</code> module has <code>Warning</code>, <code>WarningKind</code> and
+<code>Deprecation</code>; <code>winnow_args_spec</code> has <code>Deprecated</code>, and
+<code>Command::sub_about</code> gives a command's line with <code>(default)</code> and
+<code>(deprecated)</code>.</li>
+<li><strong>Added</strong>: <code>env_fallback("A", "B")</code> on a field: more variables, read in
+order after <code>env</code>; and <code>deprecated_env("OLD")</code>, read last, whose value
+records a warning naming <code>env</code>. The pages list every name.</li>
+<li><strong>Changed</strong>: <code>help::Item</code> and <code>help::Sub</code> have the field <code>deprecated</code>, and
+<code>winnow_args_spec::Item</code> the fields <code>deprecated</code>, <code>env_fallback</code> and
+<code>deprecated_env</code>, and <code>Sub</code> <code>deprecated</code>. mise's binary is 8 KB larger
+for it, the pointer on each item; parsing takes no more instructions.</li>
+<li><strong>Changed</strong>: <code>color::Depth</code>, and <code>winnow_args_spec</code>'s <code>Effect</code>, <code>Mark</code> and
+<code>Word</code> are <code>#[non_exhaustive]</code>, so a later release can add to them: a
+<code>match</code> on one needs a <code>_</code> arm. <code>token::Arg</code> and <code>Kind</code> stay exhaustive,
+as every derived parser matches on them.</li>
+</ul>
+<h2 id="040-2026-10-24">0.4.0 (2026-10-24)</h2>
+<ul>
+<li><strong>Added</strong>: <code>#[arg(external)]</code> on a <code>Subcommand</code> variant holding a <code>Vec</code>:
+an external subcommand, as <code>cargo foo</code> runs <code>cargo-foo</code>. A word that names
+no other variant and is not a flag, where nothing else takes it, is its
+first value, and the words after it the rest, as typed.
+<code>Subcommand::EXTERNAL</code> says an enum has one. A struct with
+<code>default_subcommand</code> cannot hold such an enum. Completion offers nothing
+after its name, and the pages say a word that names no command is an
+external one.</li>
+<li><strong>Added</strong>: <code>multicall</code> on a struct or a <code>Subcommand</code> enum: run under the
+name of one of its subcommands, as busybox's applets are linked, the
+program is that subcommand. Its help names it by the name it was run as,
+and an error's offset counts from the first word after that name. Under
+any other name the line is read as usual. <code>parse</code>, <code>try_parse</code> and
+<code>parse_from_argv</code> do this; <code>parse_words</code> has no program name. Completion
+follows the name typed, and <code>completion_script</code> completes each command's
+name and shown aliases too, asking the program itself, so a name not
+linked to it never runs. The pages say so.</li>
+<li><strong>Added</strong>: <code>complete::scripts(&amp;[program, names…], shell)</code>: one script for
+a program and the names it is linked as, each asking the program.</li>
+<li><strong>Added</strong>: a <code>multicall</code> program's commands have pages of their own name,
+<code>ls.1</code> and <code>ls.md</code> in place of <code>busybox-ls.1</code>, whose synopsis gives
+<code>ls</code> and <code>busybox ls</code>; in a man page, a shown alias is a page that sources
+its command's with <code>.so</code>. Such a page's <code>path</code> starts at the command's
+name, and its <code>full_path</code> at the program's. <code>Page</code> has the methods
+<code>usage</code> and <code>sub_stem</code>. <code>applet_aliases(root, &amp;pages)</code> lists the shown
+aliases and the command each stands for, and is an error when one is a
+page's name.</li>
+<li><strong>Added</strong>: <code>bool_value</code> on a <code>bool</code> flag: it also takes <code>--flag=true</code> and
+<code>--flag=false</code>, attached, and alone is true. Help shows <code>--flag[=&lt;BOOL&gt;]</code>
+and its two values. <code>Arg::switch_value</code> reads one.</li>
+<li><strong>Added</strong>: <code>value_names("X", "Y")</code> on a <code>Vec</code> flag: one placeholder a word,
+<code>--point &lt;X&gt; &lt;Y&gt;</code>, and as many words each time.</li>
+<li><strong>Added</strong>: <code>long_version = "…"</code> on a struct: what <code>--version</code> prints,
+where <code>-V</code> keeps <code>version</code>. <code>Error::long_version</code> is its request.</li>
+<li><strong>Added</strong>: <code>before_help</code> and <code>before_long_help</code> on a struct: text before
+the description, in help and the pages.</li>
+<li><strong>Added</strong>: <code>usage = "…"</code> on a struct: the usage lines as written, in help
+and the pages, in place of the ones made from the fields.</li>
+<li><strong>Added</strong>: a bare <code>env</code> on a field reads the variable of the field's name
+in capitals: <code>jobs</code> reads <code>JOBS</code>.</li>
+<li><strong>Added</strong>: <code>default</code> repeated on a <code>Vec</code>, one value each, in order. Help
+shows them all.</li>
+<li><strong>Added</strong>: <code>required_if_all(…)</code>, written as <code>required_if</code> and repeated:
+the field is required only when every one of them holds.</li>
+<li><strong>Added</strong>: <code>visible_alias</code> on an <code>Args</code> flag or an <code>Occurrence</code> variant:
+another long name, listed in help, suggestions and completion. <code>alias</code> and
+a second <code>long</code> stay hidden.</li>
+<li><strong>Added</strong>: <code>requires</code> names a group. When the field is supplied, one of the
+group's members has a value. <code>message</code> works as for a field: <code>{0}</code> is this
+field and <code>{1}</code> the members. The error is <code>Error::one_of_required_by</code>, of
+the kind <code>MissingOneOf</code>, with the group's name as its token. If a field has
+the group's name, the field is meant.</li>
+<li><strong>Added</strong>: <code>conflicts</code> and <code>requires</code> take <code>message = "…"</code> after their
+names, and <code>group</code> takes it among its options: the program's own words in
+place of the default error, <code>{0}</code> and <code>{1}</code> the two names. The error's kind
+is unchanged.</li>
+<li><strong>Added</strong>: the <code>unicode</code> feature measures help in terminal columns, so a
+wide character takes two and a combining mark none, as clap's does.</li>
+<li><strong>Added</strong>: <code>verbatim_doc_comment</code> keeps a doc comment's lines as written,
+on a field, a struct, a <code>Subcommand</code> enum or a variant.</li>
+<li><strong>Changed</strong>: smaller generated parsers: a non-ASCII short letter is decoded
+out of line, and the lexer has no inlined panic paths. The bench's mise
+binary is 5 % smaller, and no slower.</li>
+<li><strong>Changed</strong>: every required flag and positional left without a value is
+reported at once, under "the following required arguments were not
+provided", each as <code>--help</code> lists it: its spellings, value, description
+and possible values. The error's kind and token are the first one's.</li>
+<li><strong>Changed</strong>: <code>winnow_args_spec::Page</code> is <code>#[non_exhaustive]</code>, and has the
+field <code>full_path</code>: it is no longer built by a struct literal.</li>
+<li><strong>Changed</strong>: <code>help::Command</code> has six more fields (<code>before_help</code>,
+<code>before_long_help</code>, <code>usage</code>, <code>long_version</code>, <code>multicall</code>,
+<code>external_subcommands</code>) and
+<code>winnow_args_spec::Command</code> five (<code>before_help</code>, <code>before_long_help</code>,
+<code>usage</code>, <code>external_subcommands</code>, <code>multicall</code>). A value written by hand
+that ends in <code>..Command::EMPTY</code> or <code>..Command::default()</code> is unaffected.</li>
+<li><strong>Changed</strong>: <code>help::Item</code> and <code>winnow_args_spec::Item</code> have two more
+fields, <code>visible_aliases</code> and <code>value_names</code>. A value written by hand that
+ends in <code>..Item::EMPTY</code> or <code>..Item::default()</code> is unaffected.</li>
+<li><strong>Fixed</strong>: a doc comment's paragraph is wrapped to the terminal, not where
+its source lines break; an indented line is kept as written.</li>
+</ul>
+<h2 id="033-2026-10-18">0.3.3 (2026-10-18)</h2>
+<ul>
+<li><strong>Added</strong>: <code>Args</code> derives for a unit struct (<code>struct Noop;</code>), which takes
+no words.</li>
+<li><strong>Fixed</strong>: deriving <code>Args</code> on a struct with a field named with a leading
+<code>_</code>, such as <code>_args</code>, no longer raises a <code>non_snake_case</code> warning in the
+crate that derives it.</li>
+</ul>
+<h2 id="032-2026-10-17">0.3.2 (2026-10-17)</h2>
+<ul>
+<li><strong>Added</strong>: <code>examples/gallery.rs</code> uses every item help renders.</li>
+<li><strong>Changed</strong>: help paints an example's line word by word: the program, its
+subcommands, its flags, <code>&lt;NAME&gt;</code> placeholders and a <code># comment</code>. The text
+is unchanged.</li>
+<li><strong>Changed</strong>: a man page sets an example's line as a synopsis: the
+program, its subcommands and flags in bold, <code>&lt;NAME&gt;</code> in italic, the rest
+roman, where the whole line was bold. <code>winnow_args_spec::words</code> reads the
+line as help does.</li>
+<li><strong>Changed</strong>: a <code>*emphasized*</code> or <code>**strong**</code> span loses its stars where
+it is rendered: in painted help, where it was painted with its stars kept;
+in a man page, now in italic or bold; and in Markdown, where it was
+escaped and is now Markdown's own. A <code>`code`</code> span keeps its
+backticks, in bold on a man page. Unpainted help is unchanged.</li>
+<li><strong>Changed</strong>: with <code>default_subcommand_help</code>, the default subcommand's page
+follows a <code>Default command: name</code> line, without the sentence that
+explained it or the description its line in the list gives. <code>--help</code>
+keeps what the description says beyond that line.</li>
+<li><strong>Fixed</strong>: a <code>Vec</code> flag with <code>values = 1..</code> is shown as <code>--tag &lt;TAG&gt;...</code>
+in help and the pages, not with a second <code>...</code>.</li>
+<li><strong>Fixed</strong>: on a man or Markdown page, a sentence the page adds after a
+description (<code>Warning: …</code>, <code>The default.</code>) follows a period when the
+description ends in none, as help's descriptions often do.</li>
+</ul>
+<h2 id="031-2026-10-17">0.3.1 (2026-10-17)</h2>
+<ul>
+<li><strong>Added</strong>: <code>validate = function</code> on a struct, called with the struct once
+it is built: the program's own check of what the rules do not say. A
+variant with fields takes it too, and its function is given the enum.
+<code>Error::invalid</code> is the error for a fault that is not one value's, of the
+new kind <code>ErrorKind::Invalid</code>.</li>
+<li><strong>Added</strong>: <code>required_if("--flag")</code> and <code>required_if("--flag", "value")</code> on
+a field: required when that flag was given, or given that value; repeated,
+any one condition is enough. <code>required_unless_all(…)</code>: required unless all
+of those have a value.</li>
+<li><strong>Added</strong>: <code>requires_if("x", "--other")</code> on a field: when its value is <code>x</code>,
+<code>--other</code> needs one. <code>exclusive</code>: no other field of the struct is given
+with it.</li>
+<li><strong>Added</strong>: <code>default_from(field, …, function)</code> on a field: a default made
+from other fields' values by a function or a closure, after their own
+defaults. The field keeps its type, and help says what it is made from.</li>
+<li><strong>Added</strong>: <code>default_subcommand_on_empty</code> on a struct: a line that names no
+subcommand and gives no positional and no <code>--</code>, its own flags aside, runs
+the default subcommand, as in usage.</li>
+<li><strong>Added</strong>: <code>hide_default_value</code> and <code>hide_env</code> on a field leave its default
+or its environment variable out of help and the pages; <code>display_order = n</code>
+moves a flag in help.</li>
+<li><strong>Changed</strong>: help paints the flag named in the help flag's own description
+(<code>see a summary with '-h'</code>) as a flag.</li>
+</ul>
+<h2 id="030-2026-10-12">0.3.0 (2026-10-12)</h2>
+<ul>
+<li><strong>Added</strong>: a subcommand's help lists the global flags it inherits, under
+<code>Global options:</code>. A parse through <code>parse_words</code> and what is built on it
+knows them; a page rendered with <code>help::render</code> from one command alone
+does not.</li>
+<li><strong>Added</strong>: help marks the default subcommand <code>(default)</code>, and
+<code>default_subcommand_help</code> has its page follow the command's own.
+Completion offers what the default subcommand takes where it is not
+named: its first word, and its flags under <code>default_subcommand_flags</code>.</li>
+<li><strong>Added</strong>: <code>example = "…"</code> and <code>example("…", header = "…", help = "…")</code> on
+a struct: an Examples section after the lists.</li>
+<li><strong>Added</strong>: <code>next_help_heading = "…"</code> on a struct, the heading of its fields
+that name none, and <code>heading("Title", help = "…")</code>, a paragraph <code>--help</code>
+shows under a heading.</li>
+<li><strong>Added</strong>: <code>flatten_help</code> on a struct with subcommands: each one's usage
+line, description and arguments stand where their list would.</li>
+<li><strong>Added</strong>: <code>warning = "…"</code> on a field, shown by <code>--help</code>.</li>
+<li><strong>Added</strong>: a <code>Subcommand</code> variant may have named fields. They are parsed as
+a struct's are, with the variant's doc comment and options as the
+command's: <code>Build { #[arg(long)] release: bool }</code>.</li>
+<li><strong>Added</strong>: <code>effect</code>, <code>output(…)</code> and <code>exit_code(…)</code> on a struct, and
+<code>effect</code> on a field, for the man and markdown pages, which also show the
+examples, the paragraphs under headings, the warnings and the default
+subcommand.</li>
+<li><strong>Added</strong>: <code>from_str</code> on a field: its value is parsed with the type's
+<code>FromStr</code>, for a type of another crate that is not <code>FromArg</code>, with no
+<code>Parsed&lt;T&gt;</code> in the field.</li>
+<li><strong>Fixed</strong>: after a <code>double_dash = "automatic"</code> positional stopped flags, a
+<code>--</code> before the next automatic positional has a value is a separator and
+not that value: <code>tool name -- -x</code> leaves <code>-x</code>. Only the first is: a
+second <code>--</code> is a word.</li>
+<li><strong>Fixed</strong>: a markdown page had trailing spaces on the blank line between
+two paragraphs of a description, and backticks in a flag's spelling ended
+its code span: a span or a fence is now longer than any run it holds.</li>
+<li><strong>Changed</strong>: <code>help::Command</code> has six more fields (<code>default_subcommand</code>,
+<code>default_subcommand_flags</code>, <code>default_subcommand_help</code>, <code>flatten_help</code>,
+<code>examples</code>, <code>headings</code>) and <code>help::Item</code> one (<code>warning</code>). Both now have a
+public <code>EMPTY</code>: a value written by hand ends in <code>..Command::EMPTY</code> or
+<code>..Item::EMPTY</code>, and later fields do not break it. What a derive writes is
+unaffected.</li>
+<li><strong>Changed</strong>: <code>winnow_args_spec::Command</code> and <code>Item</code> have more fields; both
+have a <code>Default</code>.</li>
+</ul>
+<h2 id="021-2026-10-11">0.2.1 (2026-10-11)</h2>
+<ul>
+<li><strong>Added</strong>: <code>default_subcommand_flags</code> on a struct with a
+<code>default_subcommand</code>. A flag the struct does not take selects the default
+subcommand, which reads it as its own: <code>em -pu @world</code> is
+<code>em emerge -pu @world</code>. Every later word is then that subcommand's.</li>
+<li><strong>Added</strong>: a flattened struct may have <code>global</code> flags. They are global
+from the struct that flattens it: its subcommands take them at any depth,
+as they take its own.</li>
+<li><strong>Added</strong>: <code>#[arg(run)]</code> and <code>#[arg(run_async)]</code> on a <code>Subcommand</code> enum,
+with the traits <code>run::Run</code> and <code>run::RunAsync</code>. Each command implements the
+trait, and the enum implements it by calling the one it holds, with
+whatever context the commands take. A parse pays nothing for it.</li>
+</ul>
+<h2 id="020-2026-10-11">0.2.0 (2026-10-11)</h2>
+<ul>
+<li><strong>Added</strong>: an unknown flag or subcommand, or a value that is not one of
+its choices, is reported with what was probably meant: <code>tip: a similar flag exists: --force</code>. <code>Error::similar</code> has it, <code>Error::tip</code> the line, and
+<code>Error::suggested</code> looks for it for a parse that does not go through
+<code>parse_words</code>. Only an error pays for it.</li>
+<li><strong>Added</strong>: completion of a value that is no file. <code>hint = "dir"</code>,
+<code>"command"</code> or <code>"none"</code> on a field says what the shell is asked for, and
+<code>complete = function</code> has the program answer, given what is typed. With no
+hint, the type says (<code>FromArg::HINT</code>): a <code>PathBuf</code>, a <code>String</code> or an
+<code>OsString</code> is a file. A value attached to its flag, <code>--dir=sr</code>, is
+completed too.</li>
+<li><strong>Changed</strong>: a number, or a type that is not a path or a word, is no
+longer completed as a file. 0.1 offered files for every value with no
+choices; a type of the program that holds a path now needs
+<code>hint = "file"</code>, and a <code>String</code> that is no file can say <code>hint = "none"</code>.</li>
+<li><strong>Changed</strong>: <code>help::Item</code> has two more fields, <code>hint</code> and <code>complete</code>, and
+<code>complete::Completions</code> has <code>hint</code> and <code>before</code> where it had <code>files</code>.</li>
+<li><strong>Added</strong>: <code>*emphasized*</code> and <code>**strong**</code> spans of a description are
+painted in help, italic and bold by default, as <code>`quoted`</code> ones are. The
+command's own description is painted too, and a span of a heading is
+painted as the heading and as what its marks say.</li>
+<li><strong>Changed</strong>: <code>Palette</code> has two more fields, <code>emphasis</code> and <code>strong</code>. A
+palette written out in full names them; one that ends in
+<code>..Palette::DEFAULT</code> is unaffected.</li>
+<li><strong>Added</strong>: man and markdown pages for a derived command. With
+<code>WINNOW_ARGS_SPEC</code> set to an absolute directory, each derive also writes a
+TOML description of its type; <code>winnow-args-spec</code> stitches them into a
+command, <code>winnow-args-man</code> and <code>winnow-args-markdown</code> render one page per
+command. The program is only checked, so pages can describe a target that
+is installed and cannot be run. Unset, nothing is written and the generated
+parser is unchanged.</li>
+<li><strong>Added</strong>: <code>spec = "Name"</code> on a derived type, and on a field or a variant
+that holds one: the name the documentation files the type under, for two
+types of one name that their source files do not tell apart.</li>
+<li><strong>Added</strong>: <code>winnow_args::complete::Shell</code> as a field's type has its choices
+in the pages.</li>
+<li><strong>Added</strong>: a hidden <code>SPEC</code> constant on <code>Args</code>, <code>Subcommand</code>, <code>Occurrence</code>
+and <code>FromArg</code>, which the derives set: a documentation build uses it to
+refuse a field that names a type other than as it is filed, or a value
+whose choices it cannot find.</li>
+<li><strong>Changed</strong>: the MSRV is 1.88, where a derive can tell which source file a
+type is in.</li>
+<li><strong>Changed</strong>: the examples are in <code>examples/</code> at the top of the repository,
+with a guide and two documentation generators, an xtask and a justfile.</li>
+</ul>
+<h2 id="012-2026-10-07">0.1.2 (2026-10-07)</h2>
+<ul>
+<li><strong>Added</strong>: an <code>Option</code> field with <code>require_equals</code> holds <code>None</code> for a bare
+flag — getopt's <code>optional_argument</code>, without the <code>"\0"</code> sentinel a
+<code>default_missing</code> needed. Help shows the value as optional, the combinators
+gain <code>argument_opt</code> and <code>argument_opt_as</code>, the token layer
+<code>Arg::read_value_opt_with</code>. A detached <code>Option</code> field still refuses a bare
+flag, as usage's corpus has it.</li>
+<li><strong>Documentation</strong>: a graph of the performance table.</li>
+</ul>
+<h2 id="011-2026-10-03">0.1.1 (2026-10-03)</h2>
+<ul>
+<li><strong>Fixed</strong>: the crate did not build for a 32-bit target, wasm32 included. A
+compile-time assertion required <code>Argv</code> to be exactly 32 bytes, which holds
+only where pointers are 64 bits; it now requires at most 32.</li>
+</ul>
+<h2 id="010-2026-10-03">0.1.0 (2026-10-03)</h2>
+<p>The first release.</p>
+<ul>
+<li><strong>Parsing</strong>: short and long flags, bundles, values attached or in the next
+word, positionals, <code>--</code>, subcommands with global flags, <code>flatten</code>. Words are
+borrowed, never copied or re-split, and need not be UTF-8.</li>
+<li><strong>The derives</strong>: <code>Args</code>, <code>Subcommand</code>, <code>ValueEnum</code> and <code>Occurrence</code>. The
+parser is generated at compile time; conflicts, requirements and groups are
+declared on the fields, and their flag names are checked at compile time.</li>
+<li><strong>By hand</strong>: the lexer (<code>token</code>) and the combinators (<code>combinator</code>) the
+derive is built on, as winnow parsers.</li>
+<li><strong>Values</strong>: <code>FromArg</code>, with <code>Parsed&lt;T&gt;</code> for any <code>FromStr</code> type, C-syntax
+integers, <code>key=value</code>, environment variables and defaults.</li>
+<li><strong>Shell and linker conventions</strong>: <code>+x</code> options, unknown flags kept as
+words, long options with one dash, <code>-z</code> keywords, flags kept in
+command-line order, <code>@file</code> response files.</li>
+<li><strong>Help and completion</strong>: help from doc comments, wrapped and coloured;
+completion scripts for bash, zsh, fish, elvish and PowerShell.</li>
+<li><strong>Cargo features</strong>: <code>derive</code> and <code>help-text</code> (both default), and
+<code>terminal-size</code>.</li>
+</ul>
+<p>The MSRV is 1.85.</p>
+
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+    <a href="#" class="back-to-top" title="Back to top">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 15l-6-6-6 6"/>
+        </svg>
+    </a>
+    
+
+    <script src=".&#x2F;gitbook/gitbook.js"></script>
+    
+    <script src=".&#x2F;gitbook/collapsible.js"></script>
+    
+    
+    <script src=".&#x2F;gitbook/fontsettings.js"></script>
+    
+    <script src=".&#x2F;gitbook/search.js"></script>
+</body>
+</html>

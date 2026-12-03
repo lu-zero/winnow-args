@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="en" data-guidebook>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Performance log | winnow-args</title>
+    
+    <link rel="stylesheet" href="..&#x2F;gitbook/gitbook.css">
+    
+    <link rel="stylesheet" href="..&#x2F;gitbook/style.css">
+    
+    <link rel="apple-touch-icon-precomposed" sizes="152x152" href="..&#x2F;gitbook/images/apple-touch-icon-precomposed-152.png">
+    <link rel="shortcut icon" href="..&#x2F;gitbook/images/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <script>mermaid.initialize({startOnLoad:true});</script>
+    
+    
+</head>
+<body class="book font-family-1" data-root-path="..&#x2F;">
+    <div class="book-summary">
+        <div class="search-wrapper">
+            <input type="text" class="search-input" placeholder="Search..." aria-label="Search">
+            <div class="search-results"></div>
+        </div>
+        <nav role="navigation">
+            <ul class="summary">
+                <li class="chapter"><a href="../README.html">winnow-args</a></li><li class="part-title"><span>Guide</span></li><li class="chapter"><a href="../docs/DESIGN.html">Design notes</a></li><li class="chapter"><a href="../docs/ARCHITECTURE.html">Architecture</a></li><li class="chapter"><a href="../docs/COMPARISON.html">Compared with usage, bpaf and clap</a></li><li class="chapter"><a href="../docs/CHECKLIST.html">Checklist</a></li><li class="chapter active"><a href="../docs/PERF.html">Performance log</a></li><li class="part-title"><span>Project</span></li><li class="chapter"><a href="../CHANGELOG.html">Changelog</a></li><li class="chapter"><a href="../CONTRIBUTING.html">Contributing</a></li>
+            </ul>
+        </nav>
+    </div>
+
+    <div class="book-body">
+        <div class="sidebar-toggle" title="Toggle Sidebar">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+        </div>
+        
+        <div class="fontsettings-toolbar" title="Font Settings">
+            <button class="fontsettings-decrease" title="Decrease font size">A-</button>
+            <button class="fontsettings-increase" title="Increase font size">A+</button>
+            <span class="fontsettings-separator"></span>
+            <button class="fontsettings-theme" data-theme="white" title="White theme"></button>
+            <button class="fontsettings-theme" data-theme="sepia" title="Sepia theme"></button>
+            <button class="fontsettings-theme" data-theme="night" title="Night theme"></button>
+        </div>
+        
+        
+        <div class="toc-toggle" title="Toggle Table of Contents">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="3" y1="6" x2="15" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="18" y2="18"></line>
+                <polyline points="17 4 21 6 17 8"></polyline>
+            </svg>
+        </div>
+        <nav class="page-toc">
+            <div class="toc-header">On This Page</div>
+            <ul class="toc-list"><li class="toc-h2"><a href="#0-flags">0. Flags: </a></li><li class="toc-h2"><a href="#1-positionals">1. Positionals: </a></li><li class="toc-h2"><a href="#2-counting-switch">2. Counting switch: </a></li><li class="toc-h2"><a href="#3-repeatable-options">3. Repeatable options: </a></li><li class="toc-h2"><a href="#4-combinators-on-the-item-kind">4. Combinators:  on the item kind</a></li><li class="toc-h2"><a href="#5-full-dispatch-on-flag-names-and-three-layout-fixes">5. Full dispatch on flag names, and three layout fixes</a></li><li class="toc-h2"><a href="#6-subcommands">6. Subcommands: </a></li><li class="toc-h2"><a href="#7-global-flags-becomes">7. Global flags:  becomes </a></li><li class="toc-h2"><a href="#8-aliases">8. Aliases:  / ,  / </a></li><li class="toc-h2"><a href="#9-value-delimiters">9. Value delimiters: </a></li><li class="toc-h2"><a href="#10-choices">10. Choices: </a></li><li class="toc-h2"><a href="#11-and-default-4">11.  and : , , default 4</a></li><li class="toc-h2"><a href="#12-constraints">12. Constraints: , , , , , </a></li><li class="toc-h2"><a href="#13">13. : </a></li><li class="toc-h2"><a href="#14-and">14.  () and </a></li><li class="toc-h2"><a href="#15-and">15.  and </a></li><li class="toc-h2"><a href="#16-help-and-version">16. Help and version</a></li><li class="toc-h2"><a href="#17-mise-at-full-scale">17. mise at full scale</a></li><li class="toc-h2"><a href="#18">18. : </a></li><li class="toc-h2"><a href="#19">19. : </a></li><li class="toc-h2"><a href="#20">20. : </a></li><li class="toc-h2"><a href="#21">21. : </a></li><li class="toc-h2"><a href="#22">22. </a></li><li class="toc-h2"><a href="#23-lenient-unknown-flags">23. : lenient unknown flags</a></li><li class="toc-h2"><a href="#24-help-wraps-to-the-terminal-width">24. Help wraps to the terminal width</a></li><li class="toc-h2"><a href="#25-for-fields">25.  for  fields</a></li><li class="toc-h2"><a href="#26-leave-help-prose-out">26. : leave help prose out</a></li><li class="toc-h2"><a href="#27-wrap-to-the-terminal-codegen-units-and-size">27. : wrap to the terminal; codegen units and size</a></li><li class="toc-h2"><a href="#28-a-profile-one-codegen-unit-fat-lto">28. A  profile: one codegen unit, fat LTO</a></li><li class="toc-h2"><a href="#29-color">29. Color</a></li><li class="toc-h2"><a href="#30-default-colors-usages-palette-cyan-values">30. Default colors: usage's palette, cyan values</a></li><li class="toc-h2"><a href="#31-size-stores-out-of-line-cold-error-paths">31. Size: stores out of line, cold error paths</a></li><li class="toc-h2"><a href="#32-speed-first-out-of-line-stores-reverted-cold-errors-kept">32. Speed first: out-of-line stores reverted, cold errors kept</a></li><li class="toc-h2"><a href="#33-color-depth-and-themes">33. Color depth and themes</a></li><li class="toc-h2"><a href="#34-default-palettes-greens-and-teals-no-yellow">34. Default palettes: greens and teals, no yellow</a></li><li class="toc-h2"><a href="#35-default-and-possible-values-highlighted">35. Default and possible values highlighted</a></li><li class="toc-h2"><a href="#36-env-default-and-possible-values-each-their-own-color">36. Env, default and possible values each their own color</a></li><li class="toc-h2"><a href="#37-palette-roles-flagcommand-dim-code">37. Palette roles: flag/command, dim, code</a></li><li class="toc-h2"><a href="#38-gnus-dash-rules-ld-phase-1">38. : GNU's dash rules (ld phase 1)</a></li><li class="toc-h2"><a href="#39-lds-values-ld-phase-2">39. ld's values (ld phase 2)</a></li><li class="toc-h2"><a href="#40-options-brush-phase-3">40.  options (brush phase 3)</a></li><li class="toc-h2"><a href="#41-keywords-ld-phase-3">41.  keywords (ld phase 3)</a></li><li class="toc-h2"><a href="#42-order-as-meaning-and-ld-phase-4">42. Order as meaning:  and  (ld phase 4)</a></li><li class="toc-h2"><a href="#43-response-files-ld-phase-5">43. Response files (ld phase 5)</a></li><li class="toc-h2"><a href="#44-unknown-and-ignored-options-ld-phase-6">44. Unknown and ignored options (ld phase 6)</a></li><li class="toc-h2"><a href="#45">45. </a></li><li class="toc-h2"><a href="#46-a-positional-sized-once">46. A positional  sized once</a></li><li class="toc-h2"><a href="#47-a-whole-linkers-command-line-as-one-sequence-mold">47. A whole linker's command line as one sequence (mold)</a></li><li class="toc-h2"><a href="#48-the-examples-brushs-builtins-and-molds-command-line">48. The examples: brush's builtins and mold's command line</a></li><li class="toc-h2"><a href="#49-a-review-pass">49. A review pass</a></li><li class="toc-h2"><a href="#50-a-full-pass-after-the-review">50. A full pass, after the review</a></li><li class="toc-h2"><a href="#51-help-spells-every-form">51. Help spells every form</a></li><li class="toc-h2"><a href="#52-the-brush-port-phase-by-phase">52. The brush port, phase by phase</a></li><li class="toc-h2"><a href="#53-after-the-api-and-documentation-rework">53. After the API and documentation rework</a></li><li class="toc-h2"><a href="#54-on-releases-only-winnow-104-bpaf-09">54. On releases only: winnow 1.0.4, bpaf 0.9</a></li><li class="toc-h2"><a href="#55-value-ranges">55. Value ranges, , </a></li><li class="toc-h2"><a href="#56-a-bare-flag-is">56.  + : a bare flag is </a></li><li class="toc-h2"><a href="#57-usage-7">57. usage 7</a></li><li class="toc-h2"><a href="#58-a-tip-for-what-was-meant-and-a-values-completion">58. A tip for what was meant, and a value's completion</a></li><li class="toc-h2"><a href="#59-measured-again">59. Measured again</a></li><li class="toc-h2"><a href="#60-size-the-lexers-cold-paths">60. Size: the lexer's cold paths</a></li><li class="toc-h2"><a href="#61-help-prose-and-documentation-metadata">61. Help prose and documentation metadata</a></li><li class="toc-h2"><a href="#62-relations-across-a-flatten">62. Relations across a flatten</a></li><li class="toc-h2"><a href="#63-expressions">63.  expressions</a></li><li class="toc-h2"><a href="#64-arggroup-one-field-as-an-enum-of-flags">64. ArgGroup: one field as an enum of flags</a></li><li class="toc-h2"><a href="#65-and-as-values">65. :  and  as values</a></li><li class="toc-h2"><a href="#66-documented-environment-variables">66. Documented environment variables: </a></li><li class="toc-h2"><a href="#67-reading-a-variable-no-flag-sets-and">67. Reading a variable no flag sets:  and </a></li></ul>
+        </nav>
+        
+        <div class="body-inner">
+            
+            <a class="page-nav prev" href="..&#x2F;docs/CHECKLIST.html" title="Checklist">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+            </a>
+            
+            
+            <a class="page-nav next" href="..&#x2F;CHANGELOG.html" title="Changelog">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+            </a>
+            
+            <div class="page-wrapper">
+                <div class="page-inner">
+                    <section class="markdown-section">
+                        <h1 id="performance-log">Performance log</h1>
+<p>One entry per feature. Each adds the feature to all five bench CLIs, re-runs
+every line in <code>benchmarks/argv.txt</code>, and keeps the earlier lines so the cost of
+merely <em>carrying</em> a feature shows up next to the cost of <em>using</em> it.
+<code>benchmarks/tests/agree.rs</code> checks the frameworks parse each line to the same
+fields. bpaf is skipped on a line it cannot represent; <a href="https://github.com/lu-zero/winnow-args/blob/v0.6.7/benchmarks/README.md" target="_blank" rel="noopener noreferrer"><code>benchmarks/README.md</code></a>
+says which. An entry below describes the tree at that step: a "not yet" there
+is not <a href="./CHECKLIST.html"><code>CHECKLIST.md</code></a>.</p>
+<p>Method (<code>just perf</code>, aarch64 host):</p>
+<ul>
+<li><strong>instr</strong>: one cold parse, <code>PARSE_N=1</code> minus <code>PARSE_N=0</code>, <code>perf stat -e instructions:u</code> median of 31 runs (valgrind can't run here); ±~150 noise.</li>
+<li><strong>cold ns</strong>: first parse in a fresh process, median of 31 processes; ±~300 noise.</li>
+<li><strong>warm ns</strong>: in-process min over 2000 rounds (<code>time-sweep</code>); ±~5 noise.</li>
+</ul>
+<p>Compare ratios and deltas larger than the noise, not individual digits. The
+re-measurement with rustc 1.100.0, and what it did to warm times, is in
+<a href="https://github.com/lu-zero/winnow-args/blob/v0.6.7/benchmarks/TOOLCHAIN.md" target="_blank" rel="noopener noreferrer"><code>benchmarks/TOOLCHAIN.md</code></a>.</p>
+<h2 id="0-flags">0. Flags: <code>-v/--verbose -p/--path=PATH</code></h2>
+<p><code>-v --path /tmp/x</code></p>
+<table><thead><tr><th>framework</th><th style="text-align: right">instr</th><th style="text-align: right">cold ns</th><th style="text-align: right">warm ns</th></tr></thead><tbody>
+<tr><td>usage</td><td style="text-align: right">1360</td><td style="text-align: right">3080</td><td style="text-align: right">142</td></tr>
+<tr><td>wa</td><td style="text-align: right">598</td><td style="text-align: right">1200</td><td style="text-align: right">46</td></tr>
+<tr><td>wa-comb</td><td style="text-align: right">1156</td><td style="text-align: right">1460</td><td style="text-align: right">169</td></tr>
+<tr><td>bpaf 0.10</td><td style="text-align: right">31304</td><td style="text-align: right">46761</td><td style="text-align: right">3436</td></tr>
+<tr><td>clap 4</td><td style="text-align: right">24535</td><td style="text-align: right">22120</td><td style="text-align: right">2558</td></tr>
+</tbody></table>
+<h2 id="1-positionals">1. Positionals: <code>[FILE]...</code></h2>
+<p>Required, optional and one trailing <code>Vec</code> positional, in declaration order,
+interleaved with flags. The derive tracks the next positional with one counter
+and matches words against it.</p>
+<p><code>-v --path /tmp/x</code> (carrying the feature, not using it)</p>
+<table><thead><tr><th>framework</th><th style="text-align: right">instr</th><th style="text-align: right">cold ns</th><th style="text-align: right">warm ns</th><th style="text-align: right">Δ warm vs 0</th></tr></thead><tbody>
+<tr><td>usage</td><td style="text-align: right">1410</td><td style="text-align: right">2440</td><td style="text-align: right">143</td><td style="text-align: right">+1</td></tr>
+<tr><td>wa</td><td style="text-align: right">442</td><td style="text-align: right">1340</td><td style="text-align: right">45</td><td style="text-align: right">−1</td></tr>
+<tr><td>wa-comb</td><td style="text-align: right">1346</td><td style="text-align: right">1840</td><td style="text-align: right">183</td><td style="text-align: right">+14</td></tr>
+<tr><td>bpaf 0.10</td><td style="text-align: right">34778</td><td style="text-align: right">76201</td><td style="text-align: right">3866</td><td style="text-align: right">+430</td></tr>
+<tr><td>clap 4</td><td style="text-align: right">26402</td><td style="text-align: right">26660</td><td style="text-align: right">2835</td><td style="text-align: right">+277</td></tr>
+</tbody></table>
+<p><code>-v --path /tmp/x a b c</code></p>
+<table><thead><tr><th>framework</th><th style="text-align: right">instr</th><th style="text-align: right">cold ns</th><th style="text-align: right">warm ns</th></tr></thead><tbody>
+<tr><td>usage</td><td style="text-align: right">3943</td><td style="text-align: right">4180</td><td style="text-align: right">328</td></tr>
+<tr><td>wa</td><td style="text-align: right">1900</td><td style="text-align: right">2420</td><td style="text-align: right">135</td></tr>
+<tr><td>wa-comb</td><td style="text-align: right">3494</td><td style="text-align: right">2220</td><td style="text-align: right">422</td></tr>
+<tr><td>bpaf 0.10</td><td style="text-align: right">47725</td><td style="text-align: right">70501</td><td style="text-align: right">5335</td></tr>
+<tr><td>clap 4</td><td style="text-align: right">38740</td><td style="text-align: right">30920</td><td style="text-align: right">3882</td></tr>
+</tbody></table>
+<p>The derive pays nothing to carry positionals. The combinators pay ~14 ns per
+parse for one more <code>alt</code> branch, which every word and the final end-of-line
+attempt try. Using them costs about 30 ns per <code>PathBuf</code> word for wa, most of
+it the allocation; usage pays about 60 ns.</p>
+<h2 id="2-counting-switch">2. Counting switch: <code>-v/--verbose...</code></h2>
+<p><code>verbose</code> becomes a count in every framework (<code>#[arg(count)]</code>, clap <code>ArgAction::Count</code>,
+bpaf <code>req_flag(()), count</code>, usage <code>count</code>). The derive's slot is the integer
+itself, incremented with <code>saturating_add</code>; the combinators fold <code>switch()</code>.</p>
+<table><thead><tr><th>framework</th><th style="text-align: right"><code>-v --path /tmp/x</code></th><th style="text-align: right">Δ vs 1</th><th style="text-align: right"><code>… a b c</code></th><th style="text-align: right">Δ vs 1</th><th style="text-align: right"><code>-vvv --path /tmp/x</code></th></tr></thead><tbody>
+<tr><td>usage</td><td style="text-align: right">143</td><td style="text-align: right">0</td><td style="text-align: right">330</td><td style="text-align: right">+2</td><td style="text-align: right">201</td></tr>
+<tr><td>wa</td><td style="text-align: right">49</td><td style="text-align: right">+4</td><td style="text-align: right">131</td><td style="text-align: right">−4</td><td style="text-align: right">64</td></tr>
+<tr><td>wa-comb</td><td style="text-align: right">181</td><td style="text-align: right">−2</td><td style="text-align: right">418</td><td style="text-align: right">−4</td><td style="text-align: right">212</td></tr>
+<tr><td>bpaf 0.10</td><td style="text-align: right">4645</td><td style="text-align: right">+779</td><td style="text-align: right">6117</td><td style="text-align: right">+782</td><td style="text-align: right">6842</td></tr>
+<tr><td>clap 4</td><td style="text-align: right">2735</td><td style="text-align: right">−100</td><td style="text-align: right">3942</td><td style="text-align: right">+60</td><td style="text-align: right">3510</td></tr>
+</tbody></table>
+<p>Warm ns (min). Instructions and cold times are in the <code>just perf</code> output
+and track the same way: wa 553 / 1840 / 726 instr against usage's 1382 / 3938 / 1953.</p>
+<p>Only bpaf pays to carry a count (~780 ns, its <code>req_flag(()).count()</code> repeat
+machinery); the rest is noise. Each extra letter in <code>-vvv</code> costs wa ~8 ns,
+the combinators ~16, usage ~29, clap ~390, bpaf ~1100.</p>
+<h2 id="3-repeatable-options">3. Repeatable options: <code>-I/--include=DIR...</code></h2>
+<p>A <code>Vec&lt;T&gt;</code> flag collects one value per occurrence, in order (clap and bpaf
+infer it from <code>Vec</code>; usage says <code>var</code>). The derive pushes into the slot; the
+combinators fold <code>argument_as()</code> into a <code>Vec</code>.</p>
+<table><thead><tr><th>framework</th><th style="text-align: right"><code>-v --path /tmp/x</code></th><th style="text-align: right">Δ vs 2</th><th style="text-align: right"><code>… a b c</code></th><th style="text-align: right">Δ vs 2</th><th style="text-align: right"><code>-vvv …</code></th><th style="text-align: right"><code>… -I a -I b -I c</code></th></tr></thead><tbody>
+<tr><td>usage</td><td style="text-align: right">157</td><td style="text-align: right">+14</td><td style="text-align: right">342</td><td style="text-align: right">+12</td><td style="text-align: right">210</td><td style="text-align: right">360</td></tr>
+<tr><td>wa</td><td style="text-align: right">53</td><td style="text-align: right">+4</td><td style="text-align: right">136</td><td style="text-align: right">+5</td><td style="text-align: right">69</td><td style="text-align: right">165</td></tr>
+<tr><td>wa-comb</td><td style="text-align: right">226</td><td style="text-align: right">+45</td><td style="text-align: right">567</td><td style="text-align: right">+149</td><td style="text-align: right">254</td><td style="text-align: right">525</td></tr>
+<tr><td>bpaf 0.10</td><td style="text-align: right">5518</td><td style="text-align: right">+873</td><td style="text-align: right">6917</td><td style="text-align: right">+800</td><td style="text-align: right">7658</td><td style="text-align: right">7869</td></tr>
+<tr><td>clap 4</td><td style="text-align: right">2978</td><td style="text-align: right">+243</td><td style="text-align: right">4049</td><td style="text-align: right">+107</td><td style="text-align: right">3858</td><td style="text-align: right">5196</td></tr>
+</tbody></table>
+<p>Warm ns (min); three repeated sweeps agreed within 1 ns, so the carrying costs
+are real, not drift. Instructions track the same way (wa 631 / 1905 / 812 / 2188
+against usage's 1441 / 3997 / 1985 / 4437).</p>
+<p>The combinators now show their structural cost: every word goes through each
+flag branch of the <code>alt</code>, each of which lexes, fails, and resets, before
+reaching the positional. <code>… a b c</code> got 149 ns slower from one more flag,
+~50 ns per word. The derive's <code>match</code> does not grow with the flag count.</p>
+<h2 id="4-combinators-on-the-item-kind">4. Combinators: <code>dispatch!</code> on the item kind</h2>
+<p>Not a feature: the combinator CLI now classifies each item once with
+<code>token::kind</code> (a peek, no consumption) and <code>dispatch!</code>es it, so a word only
+meets the positional parser and a flag only the flag <code>alt</code>.</p>
+<table><thead><tr><th>line</th><th style="text-align: right">wa-comb before (3)</th><th style="text-align: right">wa-comb after</th><th style="text-align: right">Δ</th><th style="text-align: right">wa derive</th></tr></thead><tbody>
+<tr><td><code>-v --path /tmp/x</code></td><td style="text-align: right">226</td><td style="text-align: right">134</td><td style="text-align: right">−92</td><td style="text-align: right">52</td></tr>
+<tr><td><code>… a b c</code></td><td style="text-align: right">567</td><td style="text-align: right">230</td><td style="text-align: right">−337</td><td style="text-align: right">141</td></tr>
+<tr><td><code>-vvv --path /tmp/x</code></td><td style="text-align: right">254</td><td style="text-align: right">180</td><td style="text-align: right">−74</td><td style="text-align: right">68</td></tr>
+<tr><td><code>… -I a -I b -I c</code></td><td style="text-align: right">525</td><td style="text-align: right">455</td><td style="text-align: right">−70</td><td style="text-align: right">167</td></tr>
+</tbody></table>
+<p>Warm ns (min). Instructions: 1140 / 2705 / 1603 / 4120 (were 1510 / 4340 / 1934 / 4341).</p>
+<p>Words are now cheap. Flags still pay per preceding branch: every <code>-I</code> lexes and
+fails <code>VERBOSE</code> and <code>PATH</code> before <code>INCLUDE</code> matches, which is why the last line
+barely moved. The derive remains ~2.5× cheaper there.</p>
+<h2 id="5-full-dispatch-on-flag-names-and-three-layout-fixes">5. Full dispatch on flag names, and three layout fixes</h2>
+<p><code>token::arg</code> now returns an <code>Arg</code> whose variants carry their offset and whose
+fields are plain (<code>LongFlag { name: &amp;[u8], .. }</code>, <code>ShortFlag { letter, .. }</code>),
+so one <code>dispatch!</code> can match both spellings of a flag as a pattern (<code>wa-disp</code>).
+Its first version made <strong>everything slower despite executing fewer
+instructions</strong>; <code>stall_backend</code> showed why, and three fixes followed:</p>
+<table><thead><tr><th>change</th><th style="text-align: right">wa derive, <code>… a b c</code></th><th style="text-align: right">cycles / parse</th><th style="text-align: right">backend stalls / parse</th></tr></thead><tbody>
+<tr><td>before (step 4)</td><td style="text-align: right">130</td><td style="text-align: right">452</td><td style="text-align: right">19</td></tr>
+<tr><td><code>Arg</code> grows to 48 bytes, <code>arg</code> not <code>#[inline]</code></td><td style="text-align: right">187</td><td style="text-align: right">662</td><td style="text-align: right">207</td></tr>
+<tr><td><code>#[inline]</code> on <code>token::arg</code></td><td style="text-align: right">145</td><td style="text-align: right">~520</td><td style="text-align: right">~100</td></tr>
+<tr><td>continuations as <code>&amp;self</code> methods, not closures</td><td style="text-align: right">117</td><td style="text-align: right">~395</td><td style="text-align: right">~23</td></tr>
+<tr><td><code>Argv</code> counters <code>u32</code>: 48 → 32 bytes</td><td style="text-align: right">116</td><td style="text-align: right">~430</td><td style="text-align: right">~32</td></tr>
+</tbody></table>
+<p>Warm ns (min); cycles and stalls from <code>perf stat</code> over 1M warm parses, ±15%.
+The stalls are store-to-load forwarding failures: a value written field by field
+(the <code>Result&lt;Arg, Error&gt;</code> returned through memory, a closure capturing the
+enum, an <code>Argv</code> checkpoint) read back at once with wider loads. The last row
+mostly helps the combinators, whose <code>repeat</code>/<code>alt</code> copy <code>Argv</code> per item
+(stalls ~136 → ~65).</p>
+<table><thead><tr><th>framework</th><th style="text-align: right"><code>-v --path /tmp/x</code></th><th style="text-align: right"><code>… a b c</code></th><th style="text-align: right"><code>-vvv …</code></th><th style="text-align: right"><code>… -I a -I b -I c</code></th></tr></thead><tbody>
+<tr><td>usage</td><td style="text-align: right">157</td><td style="text-align: right">341</td><td style="text-align: right">209</td><td style="text-align: right">366</td></tr>
+<tr><td>wa</td><td style="text-align: right">46</td><td style="text-align: right">115</td><td style="text-align: right">57</td><td style="text-align: right">130</td></tr>
+<tr><td>wa-disp</td><td style="text-align: right">99</td><td style="text-align: right">196</td><td style="text-align: right">131</td><td style="text-align: right">230</td></tr>
+<tr><td>wa-comb</td><td style="text-align: right">125</td><td style="text-align: right">216</td><td style="text-align: right">175</td><td style="text-align: right">415</td></tr>
+<tr><td>bpaf 0.10</td><td style="text-align: right">5449</td><td style="text-align: right">6872</td><td style="text-align: right">7594</td><td style="text-align: right">7752</td></tr>
+<tr><td>clap 4</td><td style="text-align: right">3031</td><td style="text-align: right">4140</td><td style="text-align: right">3789</td><td style="text-align: right">5238</td></tr>
+</tbody></table>
+<p>Warm ns (min). Against step 4 the derive gained 6–37 ns per line. <code>wa-disp</code>
+costs the same per flag however many flags there are; <code>wa-comb</code> still pays per
+preceding flag (the <code>-I</code> line). What separates <code>wa-disp</code> from the derive is
+winnow's <code>repeat</code>/<code>alt</code> bookkeeping in <code>args</code>, not the matching.</p>
+<h2 id="6-subcommands">6. Subcommands: <code>[use -g/--global [TOOL]...]</code></h2>
+<p><code>#[arg(subcommand)]</code> holds a <code>#[derive(Subcommand)]</code> enum; a word selects it
+only before any positional is filled and never after <code>--</code>, and the child parses
+the rest of the line. bpaf 0.10 needed the command field <em>before</em> its greedy
+<code>FILE</code> positional, or it took <code>use</code> as a file.</p>
+<table><thead><tr><th>framework</th><th style="text-align: right"><code>-v --path /tmp/x</code></th><th style="text-align: right">Δ vs 5</th><th style="text-align: right"><code>… a b c</code></th><th style="text-align: right">Δ vs 5</th><th style="text-align: right"><code>-vvv …</code></th><th style="text-align: right"><code>-I …</code></th><th style="text-align: right"><code>… use -g node@20</code></th></tr></thead><tbody>
+<tr><td>usage</td><td style="text-align: right">160</td><td style="text-align: right">+3</td><td style="text-align: right">353</td><td style="text-align: right">+12</td><td style="text-align: right">216</td><td style="text-align: right">371</td><td style="text-align: right">344</td></tr>
+<tr><td>wa</td><td style="text-align: right">49</td><td style="text-align: right">+3</td><td style="text-align: right">119</td><td style="text-align: right">+4</td><td style="text-align: right">59</td><td style="text-align: right">134</td><td style="text-align: right">109</td></tr>
+<tr><td>wa-disp</td><td style="text-align: right">106</td><td style="text-align: right">+7</td><td style="text-align: right">205</td><td style="text-align: right">+9</td><td style="text-align: right">144</td><td style="text-align: right">243</td><td style="text-align: right">220</td></tr>
+<tr><td>wa-comb</td><td style="text-align: right">133</td><td style="text-align: right">+8</td><td style="text-align: right">254</td><td style="text-align: right">+38</td><td style="text-align: right">188</td><td style="text-align: right">430</td><td style="text-align: right">251</td></tr>
+<tr><td>bpaf 0.10</td><td style="text-align: right">6169</td><td style="text-align: right">+720</td><td style="text-align: right">7872</td><td style="text-align: right">+1000</td><td style="text-align: right">8326</td><td style="text-align: right">8501</td><td style="text-align: right">9633</td></tr>
+<tr><td>clap 4</td><td style="text-align: right">4191</td><td style="text-align: right">+1160</td><td style="text-align: right">5225</td><td style="text-align: right">+1085</td><td style="text-align: right">5041</td><td style="text-align: right">6335</td><td style="text-align: right">7137</td></tr>
+</tbody></table>
+<p>Warm ns (min). Cold ns was unusually noisy this run for everyone (usage
+3.9–8.6 µs), so this entry leans on warm time and instructions (wa 487 / 1664
+/ 593 / 1955 / 1386 against usage's 1518 / 4100 / 2027 / 4415 / 3680).</p>
+<p>The first measurement showed wa ~30 ns slower on every line <em>with or without</em>
+the subcommand field. Adding <code>Word::after_separator</code> had pushed <code>token::arg</code>
+past rustc's inlining threshold, which brought back the step-5 stall. It is now
+<code>#[inline(always)]</code>; warm per-parse on <code>… a b c</code> is 1315 instructions, ~412
+cycles and ~24 stall cycles, against 1282 / ~434 / ~35 before the feature.
+Routing itself costs the derive ~15–30 instructions per parse: one inlined
+<code>matches!</code> of the word against the enum's names (<code>Subcommand::has</code>).</p>
+<p>The combinators' <code>cond(files.is_empty(), command("use", …))</code> branch is tried
+by every word, hence <code>wa-comb</code>'s +38 on <code>… a b c</code>; <code>wa-disp</code> does the same
+check in a match guard.</p>
+<h2 id="7-global-flags-becomes">7. Global flags: <code>-v/--verbose</code> becomes <code>global</code></h2>
+<p>A parent's <code>global</code> flag is accepted after its subcommand word at any depth,
+and a subcommand's own declaration of the same name wins. The parent hands its
+subcommand a <code>Globals</code> handler (a closure over its global fields, then its own
+parent's handler); the subcommand offers it only flags it does not declare, so
+recognised flags never touch it. bpaf's derive has no <code>global</code>, so its field is
+<code>external(short('v')…count().global())</code>.</p>
+<table><thead><tr><th>framework</th><th style="text-align: right"><code>-v --path /tmp/x</code></th><th style="text-align: right"><code>… a b c</code></th><th style="text-align: right"><code>-vvv …</code></th><th style="text-align: right"><code>-I …</code></th><th style="text-align: right"><code>… use -g node@20</code></th><th style="text-align: right">Δ vs 6</th><th style="text-align: right"><code>--path /tmp/x use -v -g node@20</code></th></tr></thead><tbody>
+<tr><td>usage</td><td style="text-align: right">160</td><td style="text-align: right">362</td><td style="text-align: right">215</td><td style="text-align: right">366</td><td style="text-align: right">351</td><td style="text-align: right">+7</td><td style="text-align: right">377</td></tr>
+<tr><td>wa</td><td style="text-align: right">48</td><td style="text-align: right">123</td><td style="text-align: right">56</td><td style="text-align: right">135</td><td style="text-align: right">118</td><td style="text-align: right">+9</td><td style="text-align: right">118</td></tr>
+<tr><td>wa-disp</td><td style="text-align: right">104</td><td style="text-align: right">204</td><td style="text-align: right">142</td><td style="text-align: right">244</td><td style="text-align: right">231</td><td style="text-align: right">+11</td><td style="text-align: right">230</td></tr>
+<tr><td>wa-comb</td><td style="text-align: right">133</td><td style="text-align: right">272</td><td style="text-align: right">185</td><td style="text-align: right">425</td><td style="text-align: right">261</td><td style="text-align: right">+10</td><td style="text-align: right">281</td></tr>
+<tr><td>bpaf 0.10</td><td style="text-align: right">6080</td><td style="text-align: right">7863</td><td style="text-align: right">8147</td><td style="text-align: right">8570</td><td style="text-align: right">9684</td><td style="text-align: right">+51</td><td style="text-align: right">9728</td></tr>
+<tr><td>clap 4</td><td style="text-align: right">4749</td><td style="text-align: right">5822</td><td style="text-align: right">5482</td><td style="text-align: right">6789</td><td style="text-align: right">8736</td><td style="text-align: right">+1599</td><td style="text-align: right">8688</td></tr>
+</tbody></table>
+<p>Warm ns (min); three repeated sweeps of the <code>use</code> line agreed at 118.</p>
+<p>Lines without a subcommand did not move. Entering one costs wa ~9 ns more:
+the child's <code>parse_argv_with</code> now takes the handler and stays out of line
+(inlining every subcommand into its parent would not scale to mise's 211).
+Binding a global through the handler is free next to that: the global line
+costs the same as the local one. clap pays ~0.6–1.6 µs for <code>global = true</code>
+everywhere, since it propagates the argument into every subcommand at build time.</p>
+<h2 id="8-aliases">8. Aliases: <code>--path</code> / <code>--dir</code>, <code>use</code> / <code>u</code></h2>
+<p>Long flags and subcommands take <code>alias = "…"</code> or <code>alias("…", …)</code>; mise has 77
+aliased names. The derive adds them to the same <code>match</code> arm as or-patterns
+(<code>b"path" | b"dir" =&gt;</code>); the combinators take <code>short('p').longs(["path", "dir"])</code>
+and <code>command(["use", "u"], …)</code>.</p>
+<table><thead><tr><th>framework</th><th style="text-align: right"><code>-v --path /tmp/x</code></th><th style="text-align: right">Δ vs 7</th><th style="text-align: right"><code>-v --dir /tmp/x</code></th><th style="text-align: right"><code>… use -g node@20</code></th><th style="text-align: right"><code>… u -g node@20</code></th><th style="text-align: right"><code>-I …</code></th></tr></thead><tbody>
+<tr><td>usage</td><td style="text-align: right">159</td><td style="text-align: right">−1</td><td style="text-align: right">158</td><td style="text-align: right">342</td><td style="text-align: right">343</td><td style="text-align: right">362</td></tr>
+<tr><td>wa</td><td style="text-align: right">48</td><td style="text-align: right">0</td><td style="text-align: right">47</td><td style="text-align: right">116</td><td style="text-align: right">114</td><td style="text-align: right">138</td></tr>
+<tr><td>wa-disp</td><td style="text-align: right">104</td><td style="text-align: right">0</td><td style="text-align: right">104</td><td style="text-align: right">231</td><td style="text-align: right">232</td><td style="text-align: right">246</td></tr>
+<tr><td>wa-comb</td><td style="text-align: right">134</td><td style="text-align: right">+1</td><td style="text-align: right">133</td><td style="text-align: right">265</td><td style="text-align: right">261</td><td style="text-align: right">411</td></tr>
+<tr><td>bpaf 0.10</td><td style="text-align: right">6431</td><td style="text-align: right">+351</td><td style="text-align: right">6353</td><td style="text-align: right">10049</td><td style="text-align: right">10007</td><td style="text-align: right">8924</td></tr>
+<tr><td>clap 4</td><td style="text-align: right">4782</td><td style="text-align: right">+33</td><td style="text-align: right">4755</td><td style="text-align: right">8959</td><td style="text-align: right">8961</td><td style="text-align: right">6905</td></tr>
+</tbody></table>
+<p>Warm ns (min). An alias costs exactly what the name costs, everywhere.</p>
+<p>The first combinator version put the aliases in <code>Named</code> as a slice, taking it
+from 24 to 40 bytes, and <code>wa-comb</code> got 20–25 % slower on every line (<code>-I …</code>
+425 → 526 ns, backend stalls ~300 → ~600 per parse): <code>dispatch!</code> rebuilds its
+arm parsers per item, each copying <code>Named</code>. A 32-byte enum layout did not help
+(the separately written tag is its own forwarding hazard); only the old
+24-byte layout did. <code>Named&lt;const N: usize = 1&gt;</code> keeps it: a plain <code>Named</code> is
+the old 24 bytes, and only a flag with aliases is a larger <code>Named&lt;2&gt;</code>.</p>
+<h2 id="9-value-delimiters">9. Value delimiters: <code>-I/--include=DIR[,DIR]...</code></h2>
+<p><code>delimiter = ','</code> on a <code>Vec</code> flag or positional splits each value; every piece
+is converted on its own and a positional piece keeps its own offset. The derive
+splits inline and pushes into the field; <code>Named::arguments_as(b',')</code> returns a
+<code>Vec</code> per occurrence; a <code>dispatch!</code> arm can loop over <code>token::split</code> instead.
+bpaf has no delimiter, so its field splits after <code>many()</code>.</p>
+<table><thead><tr><th>framework</th><th style="text-align: right"><code>-v --path /tmp/x</code></th><th style="text-align: right"><code>-vvv …</code></th><th style="text-align: right"><code>-I a -I b -I c</code></th><th style="text-align: right">Δ vs 8</th><th style="text-align: right"><code>-I a,b,c</code></th><th style="text-align: right"><code>… use -g node@20</code></th></tr></thead><tbody>
+<tr><td>usage</td><td style="text-align: right">161</td><td style="text-align: right">212</td><td style="text-align: right">378</td><td style="text-align: right">+16</td><td style="text-align: right">286</td><td style="text-align: right">364</td></tr>
+<tr><td>wa</td><td style="text-align: right">55</td><td style="text-align: right">67</td><td style="text-align: right">136</td><td style="text-align: right">−2</td><td style="text-align: right">122</td><td style="text-align: right">123</td></tr>
+<tr><td>wa-disp</td><td style="text-align: right">103</td><td style="text-align: right">140</td><td style="text-align: right">243</td><td style="text-align: right">−3</td><td style="text-align: right">200</td><td style="text-align: right">228</td></tr>
+<tr><td>wa-comb</td><td style="text-align: right">134</td><td style="text-align: right">188</td><td style="text-align: right">545</td><td style="text-align: right">+134</td><td style="text-align: right">340</td><td style="text-align: right">258</td></tr>
+<tr><td>bpaf 0.10</td><td style="text-align: right">6536</td><td style="text-align: right">8537</td><td style="text-align: right">9383</td><td style="text-align: right">+459</td><td style="text-align: right">7511</td><td style="text-align: right">9993</td></tr>
+<tr><td>clap 4</td><td style="text-align: right">4832</td><td style="text-align: right">5723</td><td style="text-align: right">7236</td><td style="text-align: right">+331</td><td style="text-align: right">6164</td><td style="text-align: right">9056</td></tr>
+</tbody></table>
+<p>Warm ns (min). One word with three values is cheaper than three occurrences
+for everyone.</p>
+<p>Two things moved that the feature did not ask for:</p>
+<ul>
+<li>The larger generated loop pushed <code>Arg::check_switch</code> and <code>Arg::read_value</code>
+out of line, so every letter of <code>-vvv</code> became a call (56 → 69 ns). Both are
+<code>#[inline(always)]</code> now, like <code>token::arg</code>.</li>
+<li>After that, the flags-only line still reads ~6 ns above step 8 with the same
+instructions (529 vs 526) and backend stalls (~32) but ~10 % more cycles:
+code placement, not work. Deltas under ~10 % between builds are not signal
+without instructions and stalls agreeing.</li>
+</ul>
+<p><code>wa-comb</code>'s <code>-I a -I b -I c</code> got 134 ns slower because <code>arguments_as</code> allocates
+a <code>Vec</code> per occurrence; <code>wa-disp</code>'s loop over <code>split</code> does not.</p>
+<h2 id="10-choices">10. Choices: <code>--color &lt;auto|always|never&gt;</code></h2>
+<p><code>#[derive(ValueEnum)]</code> implements <code>FromArg</code> as a <code>match</code> on the value's bytes
+(kebab-case names, <code>name</code>/<code>alias</code> overrides), so it composes with <code>Option</code>,
+<code>Vec</code>, delimiters, positionals and <code>argument_as::&lt;E&gt;()</code> unchanged. String
+fields take <code>choices("a", "b")</code>, checked before conversion. Both fail with
+<code>invalid_choice</code> listing the names. bpaf has no value enum; its <code>Color</code> is a
+<code>FromStr</code>.</p>
+<table><thead><tr><th>framework</th><th style="text-align: right"><code>-v --path /tmp/x</code></th><th style="text-align: right">Δ vs 9</th><th style="text-align: right"><code>… --color always</code></th><th style="text-align: right">Δ vs flags-only</th></tr></thead><tbody>
+<tr><td>usage</td><td style="text-align: right">166</td><td style="text-align: right">+5</td><td style="text-align: right">277</td><td style="text-align: right">+111</td></tr>
+<tr><td>wa</td><td style="text-align: right">47</td><td style="text-align: right">−8</td><td style="text-align: right">62</td><td style="text-align: right">+15</td></tr>
+<tr><td>wa-disp</td><td style="text-align: right">106</td><td style="text-align: right">+3</td><td style="text-align: right">132</td><td style="text-align: right">+26</td></tr>
+<tr><td>wa-comb</td><td style="text-align: right">138</td><td style="text-align: right">+4</td><td style="text-align: right">232</td><td style="text-align: right">+94</td></tr>
+<tr><td>bpaf 0.10</td><td style="text-align: right">6962</td><td style="text-align: right">+426</td><td style="text-align: right">7342</td><td style="text-align: right">+380</td></tr>
+<tr><td>clap 4</td><td style="text-align: right">5269</td><td style="text-align: right">+437</td><td style="text-align: right">6097</td><td style="text-align: right">+828</td></tr>
+</tbody></table>
+<p>Warm ns (min); wa's −8 is the code-placement wobble noted in step 9 (instructions
+513 against 573). One more flag and an enum match cost the derive 15 ns; the
+<code>Named</code>/<code>alt</code> form pays per preceding branch again, since <code>--color</code> is tried
+last.</p>
+<h2 id="11-and-default-4">11. <code>env</code> and <code>default</code>: <code>-j/--jobs &lt;N&gt;</code>, <code>$EXAMPLE_JOBS</code>, default 4</h2>
+<p>The command line wins, then the environment, then the default; a switch from
+the environment is true unless <code>""</code>, <code>0</code>, <code>false</code>, <code>no</code> or <code>off</code>, as in usage.
+Environment reads go through <code>winnow_args::env::var</code>, which <code>with_env</code> can point
+at a fixed set for tests. The variable is unset while measuring, so every line
+without <code>-j</code> pays one lookup and a default conversion.</p>
+<table><thead><tr><th>framework</th><th style="text-align: right"><code>-v --path /tmp/x</code></th><th style="text-align: right">Δ vs 10</th><th style="text-align: right"><code>-v --path /tmp/x -j 8</code></th><th style="text-align: right"><code>… a b c</code></th><th style="text-align: right"><code>… use -g node@20</code></th></tr></thead><tbody>
+<tr><td>usage</td><td style="text-align: right">238</td><td style="text-align: right">+72</td><td style="text-align: right">239</td><td style="text-align: right">480</td><td style="text-align: right">444</td></tr>
+<tr><td>wa</td><td style="text-align: right">120</td><td style="text-align: right">+73</td><td style="text-align: right">69</td><td style="text-align: right">198</td><td style="text-align: right">183</td></tr>
+<tr><td>wa-disp</td><td style="text-align: right">162</td><td style="text-align: right">+56</td><td style="text-align: right">125</td><td style="text-align: right">251</td><td style="text-align: right">273</td></tr>
+<tr><td>wa-comb</td><td style="text-align: right">205</td><td style="text-align: right">+67</td><td style="text-align: right">259</td><td style="text-align: right">334</td><td style="text-align: right">318</td></tr>
+<tr><td>bpaf 0.10</td><td style="text-align: right">7878</td><td style="text-align: right">+916</td><td style="text-align: right">8214</td><td style="text-align: right">9577</td><td style="text-align: right">11599</td></tr>
+<tr><td>clap 4</td><td style="text-align: right">6097</td><td style="text-align: right">+828</td><td style="text-align: right">6607</td><td style="text-align: right">7757</td><td style="text-align: right">10399</td></tr>
+</tbody></table>
+<p>Warm ns (min). One environment lookup costs everyone ~70 ns: <code>std::env::var_os</code>
+takes the environment lock, scans every variable and copies the match. usage
+pays exactly the same, since that is the whole cost; with <code>-j 8</code> the derive
+skips the lookup and is back to 69 ns. It scales with the size of the
+environment, so these numbers depend on the shell that ran them.</p>
+<h2 id="12-constraints">12. Constraints: <code>conflicts</code>, <code>overrides</code>, <code>requires</code>, <code>group</code>, <code>required</code>, <code>required_unless</code></h2>
+<p>After the loop: environment fallbacks, then exclusivity (<code>conflicts</code>, at-most-one
+groups) on what was <em>supplied</em>, then defaults, then requiredness (<code>required</code>,
+<code>required_unless</code>, required groups, <code>requires</code> targets) on what <em>has a value</em>;
+<code>overrides</code> unsets the loser while binding and keeps the environment and default
+from refilling it. Selectors resolve to fields at compile time, so each check is
+a couple of slot tests. The bench adds <code>-q</code> conflicting with <code>--verbose</code>,
+<code>--json</code>/<code>--toml</code> in an at-most-one group and <code>--strict</code> requiring <code>--json</code>;
+clap uses <code>conflicts_with</code>/<code>ArgGroup</code>/<code>requires</code>, bpaf a struct-level <code>guard</code>,
+the combinators plain Rust after the parse. Every framework was checked to
+reject each violation.</p>
+<table><thead><tr><th>framework</th><th style="text-align: right"><code>-v --path /tmp/x</code></th><th style="text-align: right">Δ vs 11</th><th style="text-align: right"><code>… a b c</code></th><th style="text-align: right"><code>-vvv …</code></th><th style="text-align: right"><code>--json --strict</code></th></tr></thead><tbody>
+<tr><td>usage</td><td style="text-align: right">251</td><td style="text-align: right">+13</td><td style="text-align: right">486</td><td style="text-align: right">308</td><td style="text-align: right">366</td></tr>
+<tr><td>wa</td><td style="text-align: right">120</td><td style="text-align: right">0</td><td style="text-align: right">193</td><td style="text-align: right">129</td><td style="text-align: right">136</td></tr>
+<tr><td>wa-disp</td><td style="text-align: right">185</td><td style="text-align: right">+23</td><td style="text-align: right">303</td><td style="text-align: right">232</td><td style="text-align: right">238</td></tr>
+<tr><td>wa-comb</td><td style="text-align: right">213</td><td style="text-align: right">+8</td><td style="text-align: right">329</td><td style="text-align: right">271</td><td style="text-align: right">590</td></tr>
+<tr><td>bpaf 0.10</td><td style="text-align: right">9439</td><td style="text-align: right">+1561</td><td style="text-align: right">11128</td><td style="text-align: right">11303</td><td style="text-align: right">9939</td></tr>
+<tr><td>clap 4</td><td style="text-align: right">9944</td><td style="text-align: right">+3847</td><td style="text-align: right">11610</td><td style="text-align: right">10788</td><td style="text-align: right">11642</td></tr>
+</tbody></table>
+<p>Warm ns (min). Carrying the constraints costs the derive nothing measurable;
+clap pays ~3.8 µs per start building the groups and conflict tables into its
+command tree. <code>wa-comb</code>'s <code>--json --strict</code> pays for being the 9th and 11th
+branches of its <code>alt</code>.</p>
+<h2 id="13">13. <code>double_dash</code>: <code>[-- CMD...]</code></h2>
+<p><code>double_dash = "required"</code> takes a positional out of the ordinary sequence:
+every word after <code>--</code> goes to it (past a greedy <code>Vec</code> before it), and a word
+that would reach it before <code>--</code> is <code>arg_requires_double_dash</code>.
+<code>double_dash = "automatic"</code> calls <code>Argv::stop_flags()</code> once the argument has a
+value. The bench's root gains mise-<code>exec</code>'s shape: <code>[FILE]... [-- CMD...]</code>
+(clap <code>last = true</code>). <strong>bpaf 0.10 cannot express it</strong>: a <code>strict</code> positional
+errors on a plain word instead of missing it, so its <code>FILE</code> also takes the words
+after <code>--</code>; its number on that line is not the same work, and the agreement
+test skips bpaf there.</p>
+<p><strong>Measured under heavy load</strong> (load average ~115 on 128 cores): times moved
+10–25 ns for every framework on lines this step does not touch, usage included.
+Warm instructions per parse against the step-12 build decide it instead:
+1291 → 1299 on <code>-v --path /tmp/x</code>, 2109 → 2121 on <code>… a b c</code> — one more branch
+per word.</p>
+<table><thead><tr><th>framework</th><th style="text-align: right"><code>-v --path /tmp/x</code></th><th style="text-align: right"><code>… a b c</code></th><th style="text-align: right"><code>… a -- node app.js -v</code></th></tr></thead><tbody>
+<tr><td>usage</td><td style="text-align: right">271</td><td style="text-align: right">500</td><td style="text-align: right">581</td></tr>
+<tr><td>wa</td><td style="text-align: right">134</td><td style="text-align: right">210</td><td style="text-align: right">272</td></tr>
+<tr><td>wa-disp</td><td style="text-align: right">186</td><td style="text-align: right">302</td><td style="text-align: right">393</td></tr>
+<tr><td>wa-comb</td><td style="text-align: right">219</td><td style="text-align: right">400</td><td style="text-align: right">452</td></tr>
+<tr><td>bpaf 0.10</td><td style="text-align: right">10005</td><td style="text-align: right">12077</td><td style="text-align: right">(12533, different parse)</td></tr>
+<tr><td>clap 4</td><td style="text-align: right">10394</td><td style="text-align: right">12088</td><td style="text-align: right">13625</td></tr>
+</tbody></table>
+<p>Warm ns (min), under load; compare within a row, not against step 12.</p>
+<h2 id="14-and">14. <code>default_missing</code> (<code>-w/--write[=PATH]</code>) and <code>restart_token</code></h2>
+<p><code>default_missing = "…"</code> makes a value-taking
+flag's value optional, per usage's corpus: a bare <code>--write</code>, or one followed by
+a flag-like word, gives the missing default; <code>--write=x</code>, <code>-wx</code> and <code>--write x</code>
+give <code>x</code>. It is <code>Arg::read_value_or</code> — <code>read_value</code> with the missing default
+where it would report a missing value — and <code>Named::argument_or</code> for the
+combinators. clap spells it <code>num_args = 0..=1, default_missing_value</code>; bpaf's
+combinator <code>on_missing_value</code>. A struct-level <code>restart_token = ":::"</code> restarts
+positionals and resumes flags; it is not in the bench, since mise's <code>run</code> has no
+static positionals for it to act on.</p>
+<p>Measured on a quiet machine (load ~3).</p>
+<table><thead><tr><th>framework</th><th style="text-align: right"><code>-v --path /tmp/x</code></th><th style="text-align: right"><code>… --write</code></th><th style="text-align: right"><code>-v -w ./x --path /tmp/x</code></th><th style="text-align: right"><code>… a b c</code></th></tr></thead><tbody>
+<tr><td>usage</td><td style="text-align: right">271</td><td style="text-align: right">351</td><td style="text-align: right">335</td><td style="text-align: right">484</td></tr>
+<tr><td>wa</td><td style="text-align: right">130</td><td style="text-align: right">168</td><td style="text-align: right">164</td><td style="text-align: right">201</td></tr>
+<tr><td>wa-disp</td><td style="text-align: right">186</td><td style="text-align: right">240</td><td style="text-align: right">237</td><td style="text-align: right">298</td></tr>
+<tr><td>wa-comb</td><td style="text-align: right">226</td><td style="text-align: right">506</td><td style="text-align: right">508</td><td style="text-align: right">416</td></tr>
+<tr><td>bpaf 0.10</td><td style="text-align: right">10761</td><td style="text-align: right">11213</td><td style="text-align: right">11234</td><td style="text-align: right">12916</td></tr>
+<tr><td>clap 4</td><td style="text-align: right">10403</td><td style="text-align: right">11523</td><td style="text-align: right">11616</td><td style="text-align: right">12154</td></tr>
+</tbody></table>
+<p>Warm ns (min). <code>wa-comb</code> now needs nested <code>alt</code>s: winnow's <code>alt</code> takes at most
+9 parsers, and the root has 10 flags. <code>--write</code> is the last branch of the second
+one, which is why it costs <code>wa-comb</code> ~280 ns more than the flags-only line.</p>
+<h2 id="15-and">15. <code>default_subcommand</code> and <code>arg_required_else_help</code></h2>
+<p><code>#[arg(default_subcommand = "run")]</code> on a struct: a word naming no subcommand
+selects <code>run</code>, which reads that word again as its own (<code>lint</code> → <code>run lint</code>);
+flags before the word stay with the parent, words after <code>--</code> do not route, and
+only the struct that declares it has it. Tests mirror usage's
+<code>09-default-subcommand.json</code> vectors, except where winnow-args is strict about
+unknown flags. <code>#[arg(arg_required_else_help)]</code> makes a bare invocation return
+<code>ErrorKind::HelpRequested</code>.</p>
+<p>Not benchmarked: clap and bpaf 0.10 cannot express a default subcommand, and
+declaring one on the bench root would change what every positional line means
+for usage and winnow-args but not for them. When unused it costs nothing —
+warm instructions are unchanged from step 14 (1308 on <code>-v --path /tmp/x</code>,
+1952 on <code>… use -g node@20</code>); when used, the derive copies the 32-byte <code>Argv</code> once
+per item to re-read the word.</p>
+<h2 id="16-help-and-version">16. Help and version</h2>
+<p>The derive emits each command's help as <code>static</code> data (<code>Args::HELP</code>: doc
+comments, <code>help</code>/<code>long_help</code>/<code>help_heading</code>/<code>hide</code>, value names, <code>[env]</code>,
+<code>[default]</code>, <code>[possible values]</code>, visible aliases, subcommands with their own
+help). <code>-h</code>/<code>--help</code>/<code>-V</code>/<code>--version</code> are extra arms of the generated <code>match</code>
+(skipped where the command declares those names or disables them), as is the
+<code>help &lt;cmd…&gt;</code> word, which walks the help data like usage's parser does — clap and
+bpaf 0.10 supply it too. Help comes back as <code>ErrorKind::HelpRequested</code>; each
+subcommand level adds its name for the usage line; <code>report</code> prints it.</p>
+<table><thead><tr><th></th><th style="text-align: right"><code>-v --path /tmp/x</code></th><th style="text-align: right"><code>… use -g node@20</code></th><th style="text-align: right">stripped bytes</th></tr></thead><tbody>
+<tr><td>wa, step 15</td><td style="text-align: right">1308 instr, 130 ns</td><td style="text-align: right">1952 instr</td><td style="text-align: right">368 984</td></tr>
+<tr><td>wa, with help</td><td style="text-align: right">1300 instr, 131 ns</td><td style="text-align: right">1971 instr</td><td style="text-align: right">375 696</td></tr>
+<tr><td>usage</td><td style="text-align: right">274 ns</td><td style="text-align: right">485 ns</td><td style="text-align: right">390 104</td></tr>
+</tbody></table>
+<p>Warm instructions per parse and warm ns (min). Carrying help costs a parse
+nothing measurable; the <code>+19</code> on the subcommand line is the <code>map_err</code> that
+records the subcommand's name. The text costs 6.7 KB of binary.</p>
+<h2 id="17-mise-at-full-scale">17. mise at full scale</h2>
+<p><code>xtask gen mise-shadow</code> translates usage's shadow of <code>mise.usage.kdl</code> (211
+commands, 40 subcommand enums, 23 value enums) into winnow-args' vocabulary,
+dropping only metadata that does not affect parsing (listed in the checklist)
+and dropping no selector. It compiled after four fixes the toy CLI had not
+needed: a repeated <code>long</code> as another spelling, <code>help</code> on a variant,
+<code>required</code> on a switch, and <code>double_dash = "automatic"</code> next to <code>"required"</code>
+(mise's <code>run</code>), which needed <code>Mode::Values</code> so an automatic stop is not
+mistaken for a <code>--</code>. <code>SUITE=mise just perf</code> runs it against usage's own
+shadows, unmodified. <code>benchmarks/tests/mise.rs</code> checks that the benchmark line binds
+the same fields in all four, and that usage and winnow-args accept and reject
+the same 19 varied lines.</p>
+<table><thead><tr><th><code>mise …</code></th><th style="text-align: right">usage</th><th style="text-align: right">wa</th><th style="text-align: right">bpaf 0.10</th><th style="text-align: right">clap 4</th></tr></thead><tbody>
+<tr><td><code>use -g node@20</code> instr</td><td style="text-align: right">7 549</td><td style="text-align: right">3 810 (0.5×)</td><td style="text-align: right">1 195 054 (158×)</td><td style="text-align: right">4 944 348 (654×)</td></tr>
+<tr><td>cold ns</td><td style="text-align: right">13 980</td><td style="text-align: right">9 920</td><td style="text-align: right">444 766</td><td style="text-align: right">1 498 040</td></tr>
+<tr><td>warm ns</td><td style="text-align: right">783</td><td style="text-align: right">320</td><td style="text-align: right">166 360</td><td style="text-align: right">766 525</td></tr>
+<tr><td><code>-C /tmp install node@20 python@3.12</code> warm ns</td><td style="text-align: right">921</td><td style="text-align: right">442</td><td style="text-align: right">167 029</td><td style="text-align: right">770 596</td></tr>
+<tr><td><code>ls --json</code> warm ns</td><td style="text-align: right">598</td><td style="text-align: right">281</td><td style="text-align: right">167 604</td><td style="text-align: right">765 835</td></tr>
+<tr><td><code>settings set color false</code> warm ns</td><td style="text-align: right">700</td><td style="text-align: right">278</td><td style="text-align: right">171 928</td><td style="text-align: right">802 250</td></tr>
+<tr><td>stripped bytes</td><td style="text-align: right">1 174 488</td><td style="text-align: right">1 611 408</td><td style="text-align: right">2 951 704</td><td style="text-align: right">2 243 536</td></tr>
+</tbody></table>
+<p>Load ~6 of 128. The ratio against usage holds from the toy CLI (0.4–0.6× on
+instructions, ~0.4× warm): the derive's cost stays per command in scope, not per
+command in the CLI. The binary is 37 % larger than usage's: each struct's loop
+inlines the lexer and its continuations (<code>#[inline(always)]</code>, steps 5, 9, 14),
+where usage walks shared static tables with one parser. Cold times, which
+include first-touch page faults, gain less than warm ones for the same reason.
+<code>run build</code> is rejected by every shadow: mise's tasks arrive through <code>mount</code>,
+which none of them model.</p>
+<h2 id="18">18. <code>allow_negative_numbers</code>: <code>--offset -3</code></h2>
+<p>A flag or positional opts in; a negative number is digits, at most one <code>.</code> and
+an optional exponent (usage's rule, so <code>-inf</code> and <code>-1x</code> stay flag-like). A flag
+takes it as a detached value through <code>ValueOptions</code>, which the next grammar
+steps extend; a positional takes it when it is the next to fill, through a check
+the derive emits only for structs that have such a positional; a declared digit
+short (<code>-0</code>) still wins. <code>Named::allow_negative_numbers</code> keeps <code>Named</code> at 24
+bytes (it sits in padding). bpaf uses <code>negative_lit</code>, clap <code>allow_negative_numbers</code>.</p>
+<table><thead><tr><th>framework</th><th style="text-align: right"><code>-v --path /tmp/x</code></th><th style="text-align: right"><code>… a b c</code></th><th style="text-align: right"><code>… --offset -3</code></th></tr></thead><tbody>
+<tr><td>usage</td><td style="text-align: right">286</td><td style="text-align: right">503</td><td style="text-align: right">369</td></tr>
+<tr><td>wa</td><td style="text-align: right">133</td><td style="text-align: right">215</td><td style="text-align: right">159</td></tr>
+<tr><td>wa-disp</td><td style="text-align: right">186</td><td style="text-align: right">300</td><td style="text-align: right">238</td></tr>
+<tr><td>wa-comb</td><td style="text-align: right">229</td><td style="text-align: right">432</td><td style="text-align: right">517</td></tr>
+<tr><td>bpaf 0.10</td><td style="text-align: right">11151</td><td style="text-align: right">13366</td><td style="text-align: right">11723</td></tr>
+<tr><td>clap 4</td><td style="text-align: right">10786</td><td style="text-align: right">12727</td><td style="text-align: right">12006</td></tr>
+</tbody></table>
+<p>Warm ns (min), load rising 5 → 11 during the run. Warm instructions against
+step 17 are +10 and +19 on the first two lines — the bench CLI's new <code>--offset</code>
+slot and arm — so the rest of the drift is load.</p>
+<h2 id="19">19. <code>allow_hyphen_values</code>: <code>--args -destroy</code></h2>
+<p>A flag declared <code>allow_hyphen_values</code> takes the next word whatever it looks
+like, <code>--</code> included (usage's corpus; the <code>--args -- -x</code> vector then needs
+lenient unknown flags, which winnow-args does not have yet). It is a second
+<code>ValueOptions</code> field, so derive, <code>Named::allow_hyphen_values</code> and <code>dispatch!</code>
+arms share it, and <code>Named</code> stays 24 bytes. clap says <code>allow_hyphen_values</code>;
+bpaf 0.10 has no equivalent — pairing <code>literal</code> with <code>any</code> broke <code>optional()</code> —
+so its field refuses <code>-destroy</code> and the agreement test skips bpaf there.</p>
+<table><thead><tr><th>framework</th><th style="text-align: right"><code>-v --path /tmp/x</code></th><th style="text-align: right"><code>… a b c</code></th><th style="text-align: right"><code>… --args -destroy</code></th></tr></thead><tbody>
+<tr><td>usage</td><td style="text-align: right">280</td><td style="text-align: right">492</td><td style="text-align: right">363</td></tr>
+<tr><td>wa</td><td style="text-align: right">139</td><td style="text-align: right">225</td><td style="text-align: right">179</td></tr>
+<tr><td>wa-disp</td><td style="text-align: right">185</td><td style="text-align: right">300</td><td style="text-align: right">238</td></tr>
+<tr><td>wa-comb</td><td style="text-align: right">231</td><td style="text-align: right">426</td><td style="text-align: right">544</td></tr>
+<tr><td>bpaf 0.10</td><td style="text-align: right">11995</td><td style="text-align: right">14136</td><td style="text-align: right">—</td></tr>
+<tr><td>clap 4</td><td style="text-align: right">10794</td><td style="text-align: right">12750</td><td style="text-align: right">—</td></tr>
+</tbody></table>
+<p>Warm ns (min) under heavy load (average 22 → 29); <code>perf.sh</code> stopped after bpaf
+refused the last line, so clap has no number there. Warm instructions are the
+evidence: 1326 and 2158 per parse against step 18's 1323 and 2167.</p>
+<h2 id="20">20. <code>require_equals</code>: <code>--inspect a</code></h2>
+<p>A flag declared <code>require_equals</code> binds only an attached value (<code>--inspect=9229</code>,
+<code>-i9229</code>, <code>-i=9229</code>); a detached one is a missing value, and with
+<code>default_missing</code> (aube's <code>--inspect[=PORT]</code>) the next word stays a positional.
+It is a third <code>ValueOptions</code> field; <code>Named::argument_or</code> and <code>arguments_as</code> now
+honour a <code>Named</code>'s options too, and <code>Arg::value_or_with</code> joins the <code>dispatch!</code>
+forms. clap says <code>require_equals = true, num_args = 0..=1</code>; bpaf 0.10's
+<code>adjacent</code> reports <code>--inspect a</code> as not adjacent rather than missing, so
+<code>on_missing_value</code> never fires (and loops until bpaf's no-progress check
+panics); an <code>adjacent</code> argument or a bare <code>req_flag("9229")</code> spells it instead.</p>
+<table><thead><tr><th>framework</th><th style="text-align: right"><code>-v --path /tmp/x</code></th><th style="text-align: right"><code>… a b c</code></th><th style="text-align: right"><code>… --inspect a</code></th></tr></thead><tbody>
+<tr><td>usage</td><td style="text-align: right">283</td><td style="text-align: right">495</td><td style="text-align: right">483</td></tr>
+<tr><td>wa</td><td style="text-align: right">130</td><td style="text-align: right">199</td><td style="text-align: right">190</td></tr>
+<tr><td>wa-disp</td><td style="text-align: right">189</td><td style="text-align: right">300</td><td style="text-align: right">287</td></tr>
+<tr><td>wa-comb</td><td style="text-align: right">240</td><td style="text-align: right">435</td><td style="text-align: right">679</td></tr>
+<tr><td>bpaf 0.10</td><td style="text-align: right">13858</td><td style="text-align: right">15963</td><td style="text-align: right">15274</td></tr>
+<tr><td>clap 4</td><td style="text-align: right">11058</td><td style="text-align: right">13340</td><td style="text-align: right">13742</td></tr>
+</tbody></table>
+<p>Warm ns (min), load average ~13–18. <code>wa-comb</code> tries <code>--inspect</code> eighth in its
+flag <code>alt</code>, and <code>argument_or</code> reads the value before failing the other branches:
+the linear <code>alt</code> cost again. Warm instructions per parse against step 19:
+wa 1326 → 1329 and 2158 → 2158; wa-disp 1626 → 1626 and 2685 → 2688.</p>
+<h2 id="21">21. <code>negate</code>: <code>--no-cache</code></h2>
+<p>usage's <code>negate = "--no-color"</code>: a second long spelling that sets a <code>bool</code>
+false. <code>#[arg(long, negate)]</code> derives <code>--no-&lt;long&gt;</code>; the last spelling given
+wins, and a <code>default</code> ("true" or "false") or <code>env</code> fills only what neither
+spelling set, so the slot is an <code>Option&lt;bool&gt;</code> until the struct is built. Help
+lists <code>--color / --no-color</code>. Combinators: <code>Named::negated_by(no)</code> gives <code>true</code>
+or <code>false</code>; <code>dispatch!</code> needs only two arms. clap has no negation — the usual
+two flags with <code>overrides_with</code> each other; bpaf 0.10 takes two <code>req_flag</code>s,
+<code>last()</code>, <code>fallback(true)</code>.</p>
+<table><thead><tr><th>framework</th><th style="text-align: right"><code>-v --path /tmp/x</code></th><th style="text-align: right"><code>… a b c</code></th><th style="text-align: right"><code>… --no-cache</code></th></tr></thead><tbody>
+<tr><td>usage</td><td style="text-align: right">295</td><td style="text-align: right">500</td><td style="text-align: right">386</td></tr>
+<tr><td>wa</td><td style="text-align: right">129</td><td style="text-align: right">199</td><td style="text-align: right">139</td></tr>
+<tr><td>wa-disp</td><td style="text-align: right">188</td><td style="text-align: right">303</td><td style="text-align: right">222</td></tr>
+<tr><td>wa-comb</td><td style="text-align: right">236</td><td style="text-align: right">428</td><td style="text-align: right">626</td></tr>
+<tr><td>bpaf 0.10</td><td style="text-align: right">15526</td><td style="text-align: right">17413</td><td style="text-align: right">17292</td></tr>
+<tr><td>clap 4</td><td style="text-align: right">12911</td><td style="text-align: right">15187</td><td style="text-align: right">13557</td></tr>
+</tbody></table>
+<p>Warm ns (min), load average ~4–8. Warm instructions per parse against step 20:
+wa 1329 → 1338 and 2158 → 2167, the default filled into the new slot and
+unwrapped on every parse; wa-disp 1626 → 1628 and 2688 → 2690.</p>
+<h2 id="22">22. <code>double_dash = "preserve"</code></h2>
+<p>usage's fourth <code>double_dash</code> mode: when a <code>--</code> arrives while a <code>preserve</code>
+positional is next to fill, the <code>--</code> is one of its values and flags go on
+being flags (<code>wrap npm -- -v</code> gives <code>ARGS = ["--"]</code> and <code>-v</code>). The derive
+emits the check in its <code>Separator</code> arm only for a struct that declares one,
+and rejects <code>preserve</code> beside a <code>double_dash = "required"</code> positional, whose
+<code>--</code> it would keep. Combinators take <code>token::separator_word</code>, <code>--</code> as a word.</p>
+<p>Neither clap nor bpaf 0.10 keeps <code>--</code> as a value, mise does not use it, and the
+benchmark CLI's trailing <code>CMD</code> needs its <code>--</code>, so no line is added. What a CLI
+without <code>preserve</code> pays is nothing: warm instructions per parse are identical
+to step 21 (wa 1338 and 2167, wa-disp 1628 and 2690), and <code>… a -- node app.js -v</code> runs in 252 ns for wa against usage's 573.</p>
+<h2 id="23-lenient-unknown-flags">23. <code>unknown_flags = "value"</code>: lenient unknown flags</h2>
+<p>usage's default: a flag-like word that names no flag is offered to the
+positionals whole (<code>wrap --wat keep</code>), is never a subcommand word, and with no
+positional left to take it is an unexpected argument. winnow-args stays strict
+by default and takes <code>#[arg(unknown_flags = "value")]</code> per struct (not
+inherited). A long word or a single letter falls through the flag <code>match</code>
+and any globals, then goes to the positionals as the word saved before lexing.
+A bundle of two or more letters is checked whole before any letter binds, as
+usage does; inherited letters are known through a new <code>Globals::short</code>, which
+the derive answers with <code>__wa::inherit</code> (its globals, then its parent's).
+Combinators take <code>token::flag_word</code> as the last <code>alt</code> branch (whole words
+only).</p>
+<p>The mise shadow is now lenient in all 211 structs, as usage's is, and the
+agreement test gains six lines with unknown flags (four accepted by both, two
+rejected by both). Warm instructions per parse:</p>
+<table><thead><tr><th>line</th><th style="text-align: right">step 22</th><th style="text-align: right"><code>inherit</code> (strict)</th><th style="text-align: right">lenient</th></tr></thead><tbody>
+<tr><td><code>use -g node@20</code></td><td style="text-align: right">3556</td><td style="text-align: right">3571</td><td style="text-align: right">3594</td></tr>
+<tr><td><code>-C /tmp install node@20 python@3.12</code></td><td style="text-align: right">4859</td><td style="text-align: right">4874</td><td style="text-align: right">4905</td></tr>
+<tr><td><code>ls --json</code></td><td style="text-align: right">3131</td><td style="text-align: right">3146</td><td style="text-align: right">3168</td></tr>
+<tr><td><code>settings set color false</code></td><td style="text-align: right">3097</td><td style="text-align: right">3117</td><td style="text-align: right">3146</td></tr>
+<tr><td>example <code>-v --path /tmp/x</code></td><td style="text-align: right">1338</td><td style="text-align: right">1337</td><td style="text-align: right">1337</td></tr>
+</tbody></table>
+<p>The first cut checked every short word, single letters too, with
+<code>str::from_utf8</code>: +118 on <code>use -g</code>. An ASCII fast path took it to +86, and
+leaving single letters to the fallback arm (nothing can be half applied) to
++23. mise timings, warm ns (min), load average ~4:</p>
+<table><thead><tr><th>framework</th><th style="text-align: right"><code>use -g node@20</code></th><th style="text-align: right"><code>-C … install …</code></th><th style="text-align: right"><code>ls --json</code></th><th style="text-align: right"><code>settings set …</code></th></tr></thead><tbody>
+<tr><td>usage</td><td style="text-align: right">774</td><td style="text-align: right">924</td><td style="text-align: right">598</td><td style="text-align: right">710</td></tr>
+<tr><td>wa</td><td style="text-align: right">331</td><td style="text-align: right">450</td><td style="text-align: right">279</td><td style="text-align: right">291</td></tr>
+<tr><td>bpaf 0.10</td><td style="text-align: right">164930</td><td style="text-align: right">163889</td><td style="text-align: right">163684</td><td style="text-align: right">167548</td></tr>
+<tr><td>clap 4</td><td style="text-align: right">762532</td><td style="text-align: right">764966</td><td style="text-align: right">774887</td><td style="text-align: right">797042</td></tr>
+</tbody></table>
+<p>(wa measured before the two fixes, so it is 60–90 instructions slower here
+than the final build.)</p>
+<h2 id="24-help-wraps-to-the-terminal-width">24. Help wraps to the terminal width</h2>
+<p><code>help::render</code> wraps to <code>help::width()</code>: <code>COLUMNS</code> when set, else 100 (clap's
+width when it cannot ask the terminal; probing the terminal would need a
+dependency). Short help keeps descriptions beside their item, the column capped
+at two fifths of the page as usage does, and an item wider than that has its
+description on the next line; long help wraps its indented blocks; the about and
+after text wrap too. <code>render_width</code> takes an explicit width.</p>
+<p>Help costs nothing while parsing: parse instructions and the parse binaries'
+stripped size are unchanged. A new <code>help-n-mise-wa</code> renders what its command
+line asks for, so the help steps have a number. Warm instructions per render:</p>
+<table><thead><tr><th>line</th><th style="text-align: right">unwrapped</th><th style="text-align: right">first cut</th><th style="text-align: right">final</th></tr></thead><tbody>
+<tr><td><code>--help</code></td><td style="text-align: right">137 692</td><td style="text-align: right">517 568</td><td style="text-align: right">256 384</td></tr>
+<tr><td><code>-h</code></td><td style="text-align: right">134 794</td><td style="text-align: right">385 518</td><td style="text-align: right">206 491</td></tr>
+<tr><td><code>use -h</code></td><td style="text-align: right">47 132</td><td style="text-align: right">132 635</td><td style="text-align: right">79 592</td></tr>
+</tbody></table>
+<p>The first cut collected every description into owned lines. The final one
+iterates borrowed slices, one scan per line that fits, and writes straight into
+the output. It is 4.7 KB more binary (1 844 800 → 1 849 568 stripped, for a
+binary that renders help).</p>
+<h2 id="25-for-fields">25. <code>[possible values]</code> for <code>ValueEnum</code> fields</h2>
+<p><code>FromArg</code> gains <code>const CHOICES: &amp;'static [&amp;'static str] = &amp;[]</code>, which
+<code>#[derive(ValueEnum)]</code> fills with its visible variants' names, and a field's
+help item takes <code>&lt;T as FromArg&gt;::CHOICES</code> when it declares no <code>choices</code>. So
+usage's <code>value_enum</code> marker is not needed: mise's <code>bootstrap remote --only</code> and
+<code>--skip</code> now list their seventeen parts.</p>
+<p>Parsing is unchanged (3594 warm instructions on <code>use -g node@20</code>). Rendering
+<code>bootstrap remote -h</code> goes from 125 573 to 154 821 instructions for the two
+extra lists; <code>--help</code> is unchanged at 256 384. Both binaries grow 512 bytes: the
+lists are <code>static</code> help data, linked even where help is never rendered, which
+is what the next step is about.</p>
+<h2 id="26-leave-help-prose-out">26. <code>help-text</code>: leave help prose out</h2>
+<p>A cargo feature of winnow-args, on by default. The derive wraps every piece
+of prose (doc comments, <code>help</code>, <code>about</code>, <code>after_help</code>, …) in
+<code>winnow_args::__text!</code>, which expands to the literal with the feature and to
+<code>""</code> without; winnow-args picks the definition, since a proc macro cannot see
+its features. Help without prose still has its usage line, commands, flags,
+value names, defaults, env, possible values and version. <code>bench</code> has a
+default <code>help-text</code> feature, so <code>cargo build -p bench --no-default-features</code>
+builds every winnow-args binary without prose.</p>
+<table><thead><tr><th>stripped bytes</th><th style="text-align: right">with prose</th><th style="text-align: right">without</th></tr></thead><tbody>
+<tr><td><code>parse-n-mise-wa</code></td><td style="text-align: right">1 832 552</td><td style="text-align: right">1 611 632</td></tr>
+<tr><td><code>help-n-mise-wa</code></td><td style="text-align: right">1 850 080</td><td style="text-align: right">1 629 160</td></tr>
+<tr><td><code>parse-n-wa</code> (no doc comments)</td><td style="text-align: right">380 400</td><td style="text-align: right">380 400</td></tr>
+<tr><td>usage's mise shadow, for reference</td><td style="text-align: right">1 174 488</td><td style="text-align: right">—</td></tr>
+</tbody></table>
+<p>mise's prose is 221 KB, 12 % of the binary. (Correction, step 27: these
+sizes move ±110 KB with codegen-unit partitioning; with one codegen unit the
+prose is 318 KB, 19 %.) Without it winnow-args' mise
+is still larger than usage's (which keeps its prose), so the size item
+stays open. Parsing is unaffected (<code>use -g node@20</code>: 3594 warm instructions
+with, 3570 without, within layout noise); rendering <code>--help</code> drops from
+256 384 to 85 620 instructions with less text to lay out.</p>
+<h2 id="27-wrap-to-the-terminal-codegen-units-and-size">27. <code>terminal-size</code>: wrap to the terminal; codegen units and size</h2>
+<p>An optional <code>terminal-size</code> feature (off by default) adds the <code>terminal_size</code>
+0.4 crate, as clap's <code>wrap_help</code> does. <code>help::width()</code> is <code>COLUMNS</code> first (so a
+user or a test can say what to assume, as in usage), then the terminal on
+standard output, then 100. Under <code>with_env</code> the terminal is not asked, so
+pinned tests stay pinned. The example now reports help through <code>report</code>:
+<code>cargo run --example example --features terminal-size -- -h</code>. (A pty with 0
+rows, as <code>script</code> makes one without <code>stty rows</code>, reads as no terminal:
+<code>terminal_size</code> wants both dimensions.)</p>
+<p><strong>Codegen units make default-profile sizes unreliable.</strong> Building with the
+feature made <code>parse-n-mise-wa</code> 112 KB <em>smaller</em>, though it never renders help:
+changing winnow-args' features changes its crate hash, which moves code
+between the 16 codegen units and changes cross-unit inlining (<code>.text</code>
+−77 KB, <code>.eh_frame</code> −21 KB, <code>.gcc_except_table</code> −11 KB; some
+<code>parse_argv_with</code> bodies shrank while <code>main</code>'s closure grew 14 KB). With
+<code>CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1</code> both builds are identical:</p>
+<table><thead><tr><th>stripped bytes, one codegen unit</th><th style="text-align: right">default</th><th style="text-align: right"><code>terminal-size</code></th><th style="text-align: right">no <code>help-text</code></th></tr></thead><tbody>
+<tr><td><code>parse-n-mise-wa</code></td><td style="text-align: right">1 671 664</td><td style="text-align: right">1 671 664</td><td style="text-align: right">1 353 464</td></tr>
+<tr><td><code>help-n-mise-wa</code></td><td style="text-align: right">1 688 032</td><td style="text-align: right">1 689 400</td><td style="text-align: right">1 369 832</td></tr>
+<tr><td><code>parse-n-wa</code></td><td style="text-align: right">374 624</td><td style="text-align: right">—</td><td style="text-align: right">374 624</td></tr>
+<tr><td>usage's mise shadow</td><td style="text-align: right">1 163 168</td><td style="text-align: right"></td><td style="text-align: right"></td></tr>
+</tbody></table>
+<p>So <code>terminal-size</code> costs 1 368 bytes where help is rendered and nothing
+elsewhere; rendering <code>--help</code> is unchanged (256 282 instructions, plus one
+<code>ioctl</code>). The <code>help-text</code> saving of step 26 was really 318 KB (19 %), not
+221 KB. Against usage with one codegen unit, winnow-args' mise is 44 % larger
+with its prose and 16 % larger without. Size comparisons from here on use the
+<code>release-lto</code> profile (step 28).</p>
+<h2 id="28-a-profile-one-codegen-unit-fat-lto">28. A <code>release-lto</code> profile: one codegen unit, fat LTO</h2>
+<p><code>[profile.release-lto]</code> inherits <code>release</code> with <code>codegen-units = 1</code> and
+<code>lto = "fat"</code>; <code>PROFILE=release-lto just perf</code> builds and measures with it
+(the header line names the profile). <code>release</code> stays the default, so earlier
+entries remain comparable with new default runs.</p>
+<p>Example CLI (load average ~3):</p>
+<table><thead><tr><th>framework</th><th style="text-align: right">instr</th><th style="text-align: right">warm ns</th><th style="text-align: right"><code>… a b c</code> instr</th><th style="text-align: right">warm ns</th><th style="text-align: right">stripped</th></tr></thead><tbody>
+<tr><td>usage</td><td style="text-align: right">2457</td><td style="text-align: right">239</td><td style="text-align: right">4877</td><td style="text-align: right">436</td><td style="text-align: right">341 432</td></tr>
+<tr><td>wa</td><td style="text-align: right">1443</td><td style="text-align: right">122</td><td style="text-align: right">2605</td><td style="text-align: right">182</td><td style="text-align: right">342 544</td></tr>
+<tr><td>wa-disp</td><td style="text-align: right">1494</td><td style="text-align: right">134</td><td style="text-align: right">2691</td><td style="text-align: right">197</td><td style="text-align: right">337 336</td></tr>
+<tr><td>wa-comb</td><td style="text-align: right">2139</td><td style="text-align: right">203</td><td style="text-align: right">3866</td><td style="text-align: right">348</td><td style="text-align: right">344 168</td></tr>
+<tr><td>bpaf 0.10</td><td style="text-align: right">122015</td><td style="text-align: right">14477</td><td style="text-align: right">137535</td><td style="text-align: right">16421</td><td style="text-align: right">710 072</td></tr>
+<tr><td>clap 4</td><td style="text-align: right">111099</td><td style="text-align: right">12223</td><td style="text-align: right">128439</td><td style="text-align: right">14473</td><td style="text-align: right">618 344</td></tr>
+</tbody></table>
+<p>mise (cold instructions / warm ns min):</p>
+<table><thead><tr><th>framework</th><th style="text-align: right"><code>use -g node@20</code></th><th style="text-align: right"><code>-C … install …</code></th><th style="text-align: right"><code>ls --json</code></th><th style="text-align: right"><code>settings set …</code></th><th style="text-align: right">stripped</th></tr></thead><tbody>
+<tr><td>usage</td><td style="text-align: right">6863 / 697</td><td style="text-align: right">8147 / 825</td><td style="text-align: right">5300 / 545</td><td style="text-align: right">6133 / 610</td><td style="text-align: right">988 064</td></tr>
+<tr><td>wa</td><td style="text-align: right">3661 / 308</td><td style="text-align: right">5356 / 422</td><td style="text-align: right">3364 / 268</td><td style="text-align: right">3509 / 276</td><td style="text-align: right">1 694 272</td></tr>
+<tr><td>bpaf 0.10</td><td style="text-align: right">1.13 M / 160 049</td><td style="text-align: right">1.12 M / 158 057</td><td style="text-align: right">1.12 M / 158 512</td><td style="text-align: right">1.15 M / 161 564</td><td style="text-align: right">2 609 008</td></tr>
+<tr><td>clap 4</td><td style="text-align: right">4.43 M / 721 864</td><td style="text-align: right">4.45 M / 741 379</td><td style="text-align: right">4.46 M / 723 829</td><td style="text-align: right">4.70 M / 770 355</td><td style="text-align: right">2 645 320</td></tr>
+</tbody></table>
+<p>LTO helps the combinators most: <code>wa-disp</code> goes from 1886 to 1494 cold
+instructions and <code>wa-comb</code> from 2610 to 2139, both now close to the derive,
+since their generic parsers get inlined across crates. It shrinks usage's mise
+by 175 KB (1 163 168 → 988 064) but grows winnow-args' by 23 KB
+(1 671 664 → 1 694 272), so the size gap is 71 %; without help prose
+winnow-args' mise is 1 375 864 bytes, still 39 % above usage with its prose.
+The per-struct match loops, inlined whole, are what the size work has to
+attack.</p>
+<h2 id="29-color">29. Color</h2>
+<p><code>help::Style</code> holds one SGR sequence per role; <code>Style::CLAP</code> has clap 4's
+codes, measured from clap's own help and errors for the bench CLI (bold
+underlined headers, bold literals — program, each flag spelling, subcommand
+names — plain placeholders, bold red <code>error:</code>, yellow for what was typed,
+green for what is missing, bold <code>--help</code> in the tip). <code>Style::auto</code> follows
+usage and clap: a non-empty <code>NO_COLOR</code> refuses, <code>CLICOLOR_FORCE</code> other than <code>0</code>
+forces, else color when the stream is a terminal; under <code>with_env</code> it never is.
+<code>report</code> paints help on stdout and errors on stderr accordingly;
+<code>render_help</code> stays plain and <code>render_help_styled</code>/<code>Error::render</code> take a
+style. A test holds the painted page, escapes stripped, equal to the plain one
+at two widths.</p>
+<p><code>release-lto</code>, against step 28:</p>
+<table><thead><tr><th></th><th style="text-align: right">before</th><th style="text-align: right">after</th></tr></thead><tbody>
+<tr><td><code>help-n-mise-wa</code> stripped</td><td style="text-align: right">1 710 072</td><td style="text-align: right">1 715 016</td></tr>
+<tr><td><code>parse-n-mise-wa</code> stripped</td><td style="text-align: right">1 694 272</td><td style="text-align: right">1 694 272</td></tr>
+<tr><td>render <code>--help</code> (plain)</td><td style="text-align: right">253 725</td><td style="text-align: right">254 288</td></tr>
+<tr><td>render <code>bootstrap remote -h</code> (plain)</td><td style="text-align: right">154 526</td><td style="text-align: right">170 843</td></tr>
+<tr><td>parse <code>use -g node@20</code></td><td style="text-align: right">3 403</td><td style="text-align: right">3 403</td></tr>
+</tbody></table>
+<p>Color costs 4.9 KB where help is rendered and nothing elsewhere. Plain
+rendering pays up to 10 % for building each flag's cell piece by piece.</p>
+<h2 id="30-default-colors-usages-palette-cyan-values">30. Default colors: usage's palette, cyan values</h2>
+<p><code>Style::COLORED</code>, now what <code>Style::auto</code> picks, is usage's help palette (bold
+yellow <code>1;33</code> headings, bold green <code>1;32</code> flags and subcommands, the program
+plain) with bold cyan <code>1;36</code> where usage has magenta for value names; <code>[NAME]</code>
+paints only the name, as usage does, <code>&lt;NAME&gt;</code> all of it. Errors keep the codes
+clap and usage's diagnostics share. <code>Style::CLAP</code> stays, with a <code>program</code> role
+for clap's bold program name. A test pins the codes; the strip-equals-plain
+test runs under both styles. Nothing changes where help is not rendered, and
+the plain page is byte for byte the same.</p>
+<h2 id="31-size-stores-out-of-line-cold-error-paths">31. Size: stores out of line, cold error paths</h2>
+<p><code>cargo bloated</code> (<code>release</code> with one codegen unit: it links std dynamically,
+which fat LTO refuses) shows both mise binaries are almost all generated code:
+824 KiB for winnow-args' shadow, 458 KiB for usage's, 8 KiB for our runtime.
+A throwaway crate with 20 identical fields per kind gave the cost per field:</p>
+<table><thead><tr><th>field kind</th><th style="text-align: right">bytes/field before</th><th style="text-align: right">after</th></tr></thead><tbody>
+<tr><td><code>bool</code></td><td style="text-align: right">16</td><td style="text-align: right">14</td></tr>
+<tr><td><code>Option&lt;u32&gt;</code>, <code>Option&lt;ValueEnum&gt;</code></td><td style="text-align: right">21</td><td style="text-align: right">86</td></tr>
+<tr><td><code>Option&lt;String&gt;</code></td><td style="text-align: right">320</td><td style="text-align: right">207</td></tr>
+<tr><td><code>Vec&lt;String&gt;</code></td><td style="text-align: right">455</td><td style="text-align: right">328</td></tr>
+<tr><td><code>Option&lt;String&gt;</code> + <code>default</code></td><td style="text-align: right">570</td><td style="text-align: right">276</td></tr>
+<tr><td><code>Option&lt;String&gt;</code> + <code>env</code></td><td style="text-align: right">715</td><td style="text-align: right">335</td></tr>
+</tbody></table>
+<p>Converting an owned value and dropping the one it replaces was inlined into
+every arm and every fallback. <code>winnow_args::store</code> now has <code>#[inline(never)]</code>
+generic <code>set</code>/<code>push</code> (flags), <code>set_word</code>/<code>push_word</code> (positionals) and
+<code>set_from</code>/<code>push_from</code> (defaults, env): one copy per value type. Fields with
+<code>choices</code> keep the inline path, since the check comes before conversion.
+<code>read_value</code>/<code>check_switch</code> build their errors in <code>#[cold]</code> out-of-line
+functions, which were otherwise inlined into every arm. Cheap types got worse
+per field (their identical arms had merged whole; now the inlined
+<code>read_value</code> fast path stays per arm), but mise is mostly strings.</p>
+<p><code>release-lto</code>:</p>
+<table><thead><tr><th></th><th style="text-align: right">before</th><th style="text-align: right">after</th></tr></thead><tbody>
+<tr><td><code>parse-n-mise-wa</code> stripped</td><td style="text-align: right">1 694 272</td><td style="text-align: right">1 565 472 (−7.6 %)</td></tr>
+<tr><td><code>parse-n-wa</code> stripped</td><td style="text-align: right">342 544</td><td style="text-align: right">339 496</td></tr>
+<tr><td>warm <code>use -g node@20</code></td><td style="text-align: right">3403</td><td style="text-align: right">3449 (+1.4 %)</td></tr>
+<tr><td>warm <code>-C /tmp install …</code></td><td style="text-align: right">4648</td><td style="text-align: right">4776 (+2.8 %)</td></tr>
+<tr><td>warm <code>ls --json</code></td><td style="text-align: right">3022</td><td style="text-align: right">3030 (+0.3 %)</td></tr>
+<tr><td>warm <code>settings set color false</code></td><td style="text-align: right">2934</td><td style="text-align: right">3010 (+2.6 %)</td></tr>
+<tr><td>warm <code>-v --path /tmp/x</code></td><td style="text-align: right">1156</td><td style="text-align: right">1187 (+2.7 %)</td></tr>
+<tr><td>warm <code>… a b c</code></td><td style="text-align: right">1833</td><td style="text-align: right">1928 (+5.2 %)</td></tr>
+</tbody></table>
+<p>The call per value is the cost; <code>a b c</code> pays it for each positional word.
+usage's mise is 988 128 bytes, so the gap is now 58 % (was 71 %).</p>
+<h2 id="32-speed-first-out-of-line-stores-reverted-cold-errors-kept">32. Speed first: out-of-line stores reverted, cold errors kept</h2>
+<p>Size only counts where speed does not pay for it: a leaner binary does not
+beat a faster parse, and LTO can already fold shared code when several CLIs
+link into one binary (a multi-call build), which usage's per-command tables
+cannot. Warm time (<code>time-sweep</code>, min ns, <code>release-lto</code>, three rounds each)
+judged step 31's changes:</p>
+<table><thead><tr><th>line</th><th style="text-align: right">before</th><th style="text-align: right">out-of-line stores</th><th style="text-align: right">cold errors only</th></tr></thead><tbody>
+<tr><td><code>use -g node@20</code></td><td style="text-align: right">313–320</td><td style="text-align: right">321–323</td><td style="text-align: right">312–315</td></tr>
+<tr><td><code>-C /tmp install …</code></td><td style="text-align: right">427–430</td><td style="text-align: right">448–451</td><td style="text-align: right">427–435</td></tr>
+<tr><td><code>settings set color false</code></td><td style="text-align: right">267–276</td><td style="text-align: right">287–289</td><td style="text-align: right">266–272</td></tr>
+<tr><td><code>-v --path /tmp/x</code></td><td style="text-align: right">122–124</td><td style="text-align: right">131–133</td><td style="text-align: right">123–124</td></tr>
+<tr><td><code>… a b c</code></td><td style="text-align: right">179–185</td><td style="text-align: right">191–193</td><td style="text-align: right">181–187</td></tr>
+</tbody></table>
+<p>The out-of-line <code>store</code> helpers cost 2.5–8 % and are reverted. The <code>#[cold]</code>
+error constructors in <code>read_value</code>/<code>check_switch</code> are free and stay: mise is
+1 629 104 bytes stripped (−3.8 % against 1 694 272). Also tried and dropped:
+an out-of-line lexer (<code>token::arg</code> not inlined) saved 147 KB more but cost
+5–15 % (<code>use -g</code> 320 → 343 ns, <code>a b c</code> 191 → 219 ns), the store-forwarding
+stall of step 5.</p>
+<h2 id="33-color-depth-and-themes">33. Color depth and themes</h2>
+<p><code>color::Depth::detect</code> tells 16, 256 and 24-bit terminals apart from the
+environment (<code>COLORTERM</code>, <code>TERM</code>, <code>TERM_PROGRAM</code>, with
+<code>NO_COLOR</code>, <code>CLICOLOR</code>, <code>CLICOLOR_FORCE</code> and <code>FORCE_COLOR</code> levels), as
+<code>supports-color</code> and <code>anstyle-query</code> do; under <code>with_env</code> a stream is never a
+terminal. <code>color::Theme</code> holds a palette per depth; <code>report_with</code> paints with
+one, <code>report</code> with <code>Theme::DEFAULT</code> (the 16-color default palette, suited to
+any background). Colors deeper than the terminal map to the nearest one it has.
+No dependency: the escapes are written by hand.</p>
+<p>Help rendering is not on the hot path; parse binaries are unchanged
+(<code>parse-n-mise-wa</code> 1 629 104 bytes stripped, <code>release-lto</code>).</p>
+<h2 id="34-default-palettes-greens-and-teals-no-yellow">34. Default palettes: greens and teals, no yellow</h2>
+<p>Yellow was too loud, and xterm's yellow and cyan are nearly unreadable on a
+light background (contrast 1.47 and 1.71 against <code>#eeeeee</code>). The defaults now
+keep to greens for what is typed and cyans/teals for structure and values:</p>
+<table><thead><tr><th>role</th><th>16 colors</th><th>256 colors</th><th>contrast on <code>#262626</code> / <code>#eeeeee</code></th></tr></thead><tbody>
+<tr><td>headings</td><td>bold cyan</td><td>bold teal 73 <code>#5fafaf</code></td><td>5.94 / 2.20</td></tr>
+<tr><td>flags, subcommands</td><td>bold green</td><td>bold green 71 <code>#5faf5f</code></td><td>5.61 / 2.33</td></tr>
+<tr><td>value names</td><td>cyan</td><td>slate teal 109 <code>#87afaf</code></td><td>6.33 / 2.06</td></tr>
+<tr><td><code>error:</code></td><td>bold red</td><td>bold red 167 <code>#d75f5f</code></td><td>4.10 / 3.18</td></tr>
+<tr><td>what was typed wrong</td><td>red</td><td>rose 174 <code>#d78787</code></td><td>5.55 / 2.35</td></tr>
+<tr><td>what is missing</td><td>green</td><td>sage 108 <code>#87af87</code></td><td>6.13 / 2.13</td></tr>
+</tbody></table>
+<p><code>Theme::DEFAULT</code> uses the 256-color palette on 256-color and 24-bit terminals.
+No mid-tone reaches 4.5 on both backgrounds, and the palette cannot know which
+one it is on; these read well on dark and far better than before on light. The
+16-color palette's look is the terminal theme's. <code>Palette::CLAP</code> keeps clap's
+own error colors, yellow included. Rendering only; parsing is untouched.</p>
+<h2 id="35-default-and-possible-values-highlighted">35. Default and possible values highlighted</h2>
+<p>A seventh palette role, <code>value</code>, paints the value in <code>[default: …]</code> and each
+value in <code>[possible values: …]</code> (plain green in 16 colors, green 71 in 256;
+unpainted in <code>Palette::CLAP</code>, as in clap). Values are painted one by one, so
+the spaces between them stay plain and a wrapped line never breaks inside a
+painted span; <code>Wrap</code> now skips SGR sequences when counting columns. The
+strip-equals-plain test covers wrapping with the new escapes at 50 and 100
+columns. Rendering only.</p>
+<h2 id="36-env-default-and-possible-values-each-their-own-color">36. Env, default and possible values each their own color</h2>
+<p>The <code>value</code> role splits into <code>env</code> (cyan; teal 37 <code>#00afaf</code>, 5.59/2.34),
+<code>default</code> (green; sea green 72 <code>#5faf87</code>, 5.74/2.27) and <code>choice</code> (bright
+green; green 71 <code>#5faf5f</code>, 5.61/2.33), contrast against <code>#262626</code>/<code>#eeeeee</code>.
+Unpainted in <code>Palette::CLAP</code>. Rendering only.</p>
+<h2 id="37-palette-roles-flagcommand-dim-code">37. Palette roles: flag/command, dim, code</h2>
+<p>13 roles now: <code>header</code>, <code>program</code>, <code>flag</code> and <code>command</code> (split from <code>literal</code>,
+as usage separates <code>option</code> and <code>command</code>; both bold green by default),
+<code>placeholder</code>, <code>env</code>, <code>default</code>, <code>choice</code>, <code>dim</code>, <code>code</code>, <code>error</code>, <code>invalid</code>,
+<code>valid</code>. <code>dim</code> frames the rest — the <code>[env: </code>, <code>[default: </code>,
+<code>[possible values: </code> labels and their <code>]</code>, the brackets of an optional
+<code>[NAME]</code>, <code>...</code> — with the dim attribute in 16 colors and gray 245 in 256.
+<code>code</code> paints <code>`quoted`</code> spans in descriptions and subcommand summaries,
+bold, backticks kept so the strip-equals-plain test still holds; each word of a
+span is painted on its own, and an unpaired backtick is left alone. In the
+usage line the trailing positional's <code>[--</code> is now a dim <code>[</code> and a flag <code>--</code>.</p>
+<p><code>emphasis</code> and <code>strong</code> paint <code>*starred*</code> and <code>**starred**</code> spans the same
+way, italic and bold, in the command's own description too. Stars mark a span
+only around it, so <code>*.rs or *.toml</code>, <code>2*3*4</code> and a bullet's <code>* </code> stay as they
+are; a star whose next one does not close it opens nothing.</p>
+<p>Correction to steps 29–30: clap 4's default styles use no color in help, only
+bold and underline; color appears only in errors (red, yellow, green), and only
+with clap's <code>color</code> feature. <code>Palette::CLAP</code> always reproduced that, but the
+docs called it "clap's colors". Rendering only.</p>
+<h2 id="38-gnus-dash-rules-ld-phase-1">38. <code>long_only</code>: GNU's dash rules (ld phase 1)</h2>
+<p><code>#[arg(long_only)]</code> makes a single-dash word whose name (up to <code>=</code>) is one of
+the struct's long names a long option, tried before short letters, as GNU's
+<code>getopt_long_only</code> and ld do: <code>-entry=main</code> is <code>--entry=main</code>, not
+<code>-e ntry=main</code>. <code>#[arg(two_dashes)]</code> keeps a name to <code>--</code> (<code>--omagic</code>, since
+<code>-omagic</code> is <code>-o magic</code>); <code>#[arg(short = 'l', prefix)]</code> keeps a letter that
+always takes the rest of its word (<code>-lazy</code> is <code>-l azy</code>). <code>token::long_only</code> is
+the combinator form. Tests port mold's <code>ArgCursor</code> vectors.</p>
+<p>The default grammar pays nothing: <code>parse-n-wa</code> and <code>parse-n-mise-wa</code> build to
+byte-identical binaries. In a <code>long_only</code> struct (11 fields), a 16-word
+ld-shaped line costs 4 621 warm instructions against 4 393 without it (+5 %,
+about 14 a word: the check leaves at the first byte for everything but a
+single-dash word).</p>
+<h2 id="39-lds-values-ld-phase-2">39. ld's values (ld phase 2)</h2>
+<p><code>value::CInt&lt;T&gt;</code> reads C integers (<code>0x</code> hex, leading-zero octal, a sign for
+signed types) as mold's <code>parse_c_number</code> does; <code>value::KeyValue&lt;K, V&gt;</code> splits
+at the first <code>=</code> (<code>--defsym=sym=a=b</code>, <code>--section-start=.text=0x1000</code>);
+<code>#[arg(values = N)]</code> makes each occurrence of a <code>Vec</code> flag read N words
+(<code>-platform_version macos 11.0 12.0</code>), the words after the first via
+<code>Arg::read_next</code>, whatever they look like. <code>-l:libfoo.a</code> already worked.</p>
+<p>Nothing is linked unless used: warm instructions on the mise lines are
+unchanged (3417, 4691, 3032, 2945 under <code>release-lto</code>), stripped sizes are
+unchanged, and <code>parse-n-wa</code>'s <code>.text</code> is byte-identical. mise's <code>.text</code>
+differs only in symbol names (the impl blocks of <code>value</code> renumbered) and a
+few <code>.rodata</code> addresses that moved with them.</p>
+<h2 id="40-options-brush-phase-3">40. <code>+</code> options (brush phase 3)</h2>
+<p><code>#[arg(plus_options)]</code> lexes <code>+abc</code> as a bundle (<code>token::arg_plus</code>), letters
+reported with <code>ShortFlag::plus</code>; <code>#[arg(plus = 'x')]</code> gives a field its <code>+x</code>
+spelling: on an <code>Option&lt;bool&gt;</code> with the same <code>short</code>, <code>-x</code> is <code>Some(true)</code> and
+<code>+x</code> <code>Some(false)</code>, last wins; on a value flag, <code>+o NAME</code>. <code>#[arg(skip)]</code>
+leaves a field at its default (declaration builtins fill theirs afterwards).</p>
+<p>First cut: a <code>PlusBundle</code> stream mode. <code>take_word</code>, run for every word, then
+tested two modes, and the default path paid for it: +15–25 warm instructions
+a parse (<code>-v --path /tmp/x</code> 1087 → 1111, mise <code>use -g</code> 3417 → 3442) and 19.5 KB
+on mise. Final: the <code>+</code> bit lives in <code>Argv</code>'s padding (still 32 bytes, now a
+compile-time assertion), the mode stays <code>Bundle</code>, and only a bundle's start
+writes the bit:</p>
+<table><thead><tr><th></th><th style="text-align: right">before</th><th style="text-align: right">first cut</th><th style="text-align: right">final</th></tr></thead><tbody>
+<tr><td><code>-v --path /tmp/x</code></td><td style="text-align: right">1087</td><td style="text-align: right">1111</td><td style="text-align: right">1088</td></tr>
+<tr><td><code>… a b c</code></td><td style="text-align: right">1791</td><td style="text-align: right">1812</td><td style="text-align: right">1792</td></tr>
+<tr><td><code>-vvv -p x</code></td><td style="text-align: right">1178</td><td style="text-align: right">1200</td><td style="text-align: right">1180</td></tr>
+<tr><td>mise <code>use -g node@20</code></td><td style="text-align: right">3417</td><td style="text-align: right">3442</td><td style="text-align: right">3420</td></tr>
+<tr><td>mise <code>settings set color false</code></td><td style="text-align: right">2945</td><td style="text-align: right">2964</td><td style="text-align: right">2955</td></tr>
+<tr><td><code>parse-n-mise-wa</code> stripped</td><td style="text-align: right">1 629 104</td><td style="text-align: right">1 648 672</td><td style="text-align: right">1 636 336</td></tr>
+</tbody></table>
+<p><code>release-lto</code>, warm instructions per parse.</p>
+<h2 id="41-keywords-ld-phase-3">41. <code>-z</code> keywords (ld phase 3)</h2>
+<p><code>#[arg(keywords)]</code> on a field whose type derives <code>Args</code>: the flag's values are
+collected as they come, and at the end parsed as that type's <code>--WORD</code> flags,
+in order, so <code>now</code>/<code>lazy</code> (<code>negate = "lazy"</code>) resolve last-wins and a
+lenient keyword type gathers unknown keywords for a warning. Errors become an
+invalid value of <code>-z</code> naming the keyword. Nothing changes for fields without
+it; the keyword parse runs once per command line, after the main loop.</p>
+<h2 id="42-order-as-meaning-and-ld-phase-4">42. Order as meaning: <code>Occurrence</code> and <code>sequence</code> (ld phase 4)</h2>
+<p><code>#[derive(Occurrence)]</code> on an enum makes each variant a flag (a unit variant a
+switch, a one-field variant a value) or the positional; an <code>Args</code> struct's
+<code>#[arg(sequence)] items: Vec&lt;Item&gt;</code> field collects them in command-line order.
+The struct's own arms come first; a flag they miss is offered to the enum
+before globals and "unknown", a word before the struct's positionals.</p>
+<p>On a 15-word ld-shaped line (<code>--as-needed</code>, <code>-lm</code>, <code>--whole-archive</code>, inputs),
+the ordered version costs 4 465 warm instructions against 4 180 for the same
+options as plain fields (+7 %), which lose which inputs each state applies to:
+enum values pushed into one <code>Vec</code>, and flags reaching the enum only after the
+struct's <code>match</code>. Nothing is generated without a <code>sequence</code> field.</p>
+<h2 id="43-response-files-ld-phase-5">43. Response files (ld phase 5)</h2>
+<p><code>response::expand</code> replaces <code>@file</code> words with the file's words, as GNU's
+<code>buildargv</code> splits them (whitespace, <code>'…'</code>, <code>"…"</code>, <code>\</code>), recursing up to 10
+files deep as mold does. The files are read into a <code>ResponseFiles</code> that the
+returned words borrow from, so a word is copied only when quotes or
+backslashes were removed; the words feed <code>Argv::new</code> unchanged. A 4 MB file of
+200 000 words (a tenth of them quoted) expands in 9.2 ms, read included:
+46 ns per word. Nothing else changes: parsing never sees the <code>@</code>.</p>
+<h2 id="44-unknown-and-ignored-options-ld-phase-6">44. Unknown and ignored options (ld phase 6)</h2>
+<p><code>#[arg(unknown)] unknown: Vec&lt;T&gt;</code> collects the flag-like words no field
+declares, whole and in order, apart from the positionals; the linker warns
+about those on its ignore list and reports the rest together (wild's
+<code>unrecognized_options</code>). Silently ignored flags are the aliases of one unread
+switch. <code>long_only</code> now combines with it and with <code>unknown_flags = "value"</code>:
+the unknown-bundle check runs only once no single-dash long name matched, and
+an <code>Occurrence</code> enum's short letters (<code>Occurrence::short</code>) count as known.</p>
+<p>On the 15-word ld line, 4 832 warm instructions with an <code>unknown</code> field
+against 4 681 without (+3 %): the bundle check reads each multi-letter
+single-dash word (<code>-lc</code>, <code>-lpthread</code>) once more. Nothing is generated without
+the field or <code>unknown_flags = "value"</code>.</p>
+<h2 id="45">45. <code>flatten</code></h2>
+<p><code>#[arg(flatten)] common: T</code> parses <code>T</code>'s flags as if declared in the parent.
+The derive gives every flags-only struct a hidden <code>Flatten</code> impl: a slot
+struct, <code>bind</code> (its own arms, one lexed flag at a time, returning whether it
+took it), <code>short</code>/<code>is_long</code> for bundle checks and <code>long_only</code>, and <code>finish</code>
+(environment, defaults, rules, required, the value). The parent keeps the
+slots and offers each flag its own arms do not take, after a <code>sequence</code> and
+before globals; its help lists <code>T</code>'s items after its own, joined at compile
+time (<code>concat_items</code>). Nesting works the same way.</p>
+<p><code>bind</code> moves the slots out and back around its <code>match</code>, so a flattened flag
+costs a few moves more than one declared in place. Nothing changes for a
+struct that flattens nothing: warm instructions per parse are unchanged
+(2 185 and 3 491 on the bench lines) and the <code>release-lto</code> binaries within a
+few hundred bytes; the unused impls are not linked.</p>
+<p>Not yet: <code>T</code>'s names in the parent's duplicate check (the parent's own arms
+win), rules naming <code>T</code>'s flags, and a flattened struct with positionals,
+a subcommand, keywords or <code>global</code> flags. The duplicate check is a compile
+error as of step 49. A flattened struct is still flags-only.</p>
+<h2 id="46-a-positional-sized-once">46. A positional <code>Vec</code> sized once</h2>
+<p>A <code>Vec</code> positional reserves room for every word left (<code>Argv::words_left</code>) on
+its first value, instead of growing from empty: one allocation of the right
+size for the usual tail of operands. On brush's <code>printf -v x FMT A a 3</code>
+parse, 20 instructions fewer (2 247 → 2 227 with the bench's setup). Against
+usage-port's hand-written <code>printf</code> parser, what is left is about 100
+instructions a word of UTF-8 validation (<code>String::from_arg</code>), which a parser
+over <code>String</code>s skips and winnow-args, over bytes and without <code>unsafe</code>, does
+not; and the word list itself, which brush's adapter now keeps on the stack
+for up to 16 words.</p>
+<h2 id="47-a-whole-linkers-command-line-as-one-sequence-mold">47. A whole linker's command line as one sequence (mold)</h2>
+<p>mold's options carry order everywhere (last one wins across different
+spellings, <code>--as-needed</code> and friends apply to what follows), so its port is
+one <code>Occurrence</code> enum with a variant per spelling, <code>#[arg(sequence, unknown)]</code>
+on the only field, and mold's own handling folded over the items. What it
+needed: value options on variants (<code>allow_hyphen_values</code> for every value,
+<code>require_equals</code> and <code>default_missing</code> for <code>--build-id[=x]</code>), <code>keep_equals</code>
+(<code>-L=dir</code>), <code>skip</code> variants for <code>-z</code> keywords, an <code>unknown</code> variant that keeps
+<code>--lto-O3</code> in place, and <code>Spanned</code> values to tell <code>-zfoo</code> from <code>-z foo</code> in a
+message. The sequence <code>Vec</code> is sized from the words left (one item a word):
+on mold's input-heavy lines, 15 instructions a word fewer.</p>
+<p>Over a bare <code>--version</code>, instructions a word: a 2 496-word link line 3 333
+with mold's parser against 554; options alone 11 520 against 505, since
+winnow-args dispatches a name once where mold tries up to 290 matchers in
+turn; input files alone 388 against 516, the value being copied out of the
+command line into an owned <code>OsString</code> (<code>FromArg</code> returns owned values).</p>
+<h2 id="48-the-examples-brushs-builtins-and-molds-command-line">48. The examples: brush's builtins and mold's command line</h2>
+<p><code>examples/brush_builtins.rs</code> (17 of brush's builtins as subcommands) and
+<code>examples/ld.rs</code> (mold's whole option set as one <code>Occurrence</code> sequence, with
+<code>@file</code>) print what they parse; <code>xtask gen examples</code> regenerates them from the
+two ports. With <code>PARSE_N=n</code> they parse <code>n</code> times and print nothing. Warm
+instructions a parse, <code>release</code>, subcommand dispatch included:</p>
+<table><thead><tr><th>line</th><th>instructions</th></tr></thead><tbody>
+<tr><td><code>pwd -P</code></td><td>347</td></tr>
+<tr><td><code>cd -P /tmp</code></td><td>519</td></tr>
+<tr><td><code>unset -fv x</code></td><td>822</td></tr>
+<tr><td><code>declare -i +x n=1</code></td><td>947</td></tr>
+<tr><td><code>test -n x</code></td><td>972</td></tr>
+<tr><td><code>set -eu +x -o pipefail</code></td><td>1 094</td></tr>
+<tr><td><code>kill -s TERM 1234</code></td><td>1 196</td></tr>
+<tr><td><code>echo -n a b c</code></td><td>1 242</td></tr>
+<tr><td><code>printf -v x %s a</code></td><td>1 246</td></tr>
+<tr><td><code>read -rp prompt -t 2.5 a b</code></td><td>1 699</td></tr>
+<tr><td><code>ld -shared -o out.so a.o</code></td><td>1 067 (266 a word)</td></tr>
+<tr><td><code>ld</code>, 18 words of options, libraries and inputs</td><td>5 868 (326 a word)</td></tr>
+<tr><td><code>ld</code>, a 2 495-word link line</td><td>524 a word</td></tr>
+</tbody></table>
+<p>A sequence enum's variants are now listed in help (<code>Occurrence::ITEMS</code>),
+after the struct's own flags.</p>
+<h2 id="49-a-review-pass">49. A review pass</h2>
+<p>Two adversarial reviews (the runtime, and the derive's generated code) found
+what follows; each is fixed with a test in <code>tests/it/interactions.rs</code>,
+<code>complete.rs</code> or <code>response.rs</code>.</p>
+<ul>
+<li>A <code>+x</code> word reached a flattened struct's <code>-x</code> arm; <code>+x</code> global flags never
+reached a subcommand.</li>
+<li>The built-in <code>-h</code>/<code>--help</code>/<code>-V</code>/<code>--version</code> shadowed a flattened struct's or
+a sequence enum's own (ld's <code>-h SONAME</code>): with either, they are now tried
+after them.</li>
+<li>A <code>bundle</code> item was only reported when the enum took the word's first letter.</li>
+<li>A flattened <code>prefix</code> letter was unknown to a <code>long_only</code> parent.</li>
+<li>A tristate <code>Option&lt;bool&gt;</code> flag counted as taking a value in bundle checks.</li>
+<li>A flag declared by a struct and by what it flattens, or by two variants of
+an <code>Occurrence</code> enum, and a struct positional beside a positional variant,
+are now compile errors (<code>help::items_clash</code>, checked in a <code>const</code>).</li>
+<li>Unit subcommands had no <code>--help</code>; a subcommand enum nested in another did
+not take global flags before its word; a declared <code>--help</code> was still listed.</li>
+<li>Completion: aliases, <code>require_equals</code>, global flags below their command,
+bash right after <code>--name=</code>, PowerShell's missing trailing space, elvish's
+unquoted words (<code>--words</code>); response files are capped at 4 096 in all.</li>
+<li>The <code>#[cfg]</code> handling in the derive was redundant (rustc strips the
+field first) and is gone.</li>
+</ul>
+<p>The measured lines are unchanged: 2 186 and 3 476 warm instructions.</p>
+<h2 id="50-a-full-pass-after-the-review">50. A full pass, after the review</h2>
+<p>At <code>1ba617e</code>, pinned to one core (node 3), <code>release</code> unless said.</p>
+<p><strong>Frameworks</strong> (<code>just perf</code>; instructions for one cold parse, and warm
+nanoseconds a parse). winnow-args takes about half of usage's instructions on
+every line of both suites:</p>
+<table><thead><tr><th>line</th><th>usage</th><th>winnow-args</th><th>bpaf</th><th>clap</th></tr></thead><tbody>
+<tr><td><code>-v --path /tmp/x</code></td><td>3 108 / 288 ns</td><td>1 687 / 130 ns</td><td>127 919 / 15 505 ns</td><td>118 262 / 12 986 ns</td></tr>
+<tr><td><code>-v --path /tmp/x a b c</code></td><td>5 723 / 528</td><td>2 921 / 205</td><td>144 708 / 17 531</td><td>136 585 / 15 218</td></tr>
+<tr><td><code>-v --path /tmp/x -I a -I b -I c</code></td><td>6 620 / 580</td><td>3 117 / 216</td><td>150 419 / 18 311</td><td>148 884 / 16 185</td></tr>
+<tr><td><code>-v --path /tmp/x use -g node@20</code></td><td>5 198 / 505</td><td>2 532 / 203</td><td>157 816 / 19 521</td><td>157 148 / 17 917</td></tr>
+<tr><td><code>-v --path /tmp/x -j 8</code></td><td>3 151 / 304</td><td>729 / 73</td><td>130 380 / 15 822</td><td>126 593 / 13 801</td></tr>
+<tr><td>mise: <code>use -g node@20</code></td><td>7 702 / 797</td><td>4 045 / 345</td><td>1 195 104 / 165 320</td><td>4 943 626 / 753 161</td></tr>
+<tr><td>mise: <code>-C /tmp install node@20 python@3.12</code></td><td>9 447 / 941</td><td>5 845 / 457</td><td>1 178 933 / 163 963</td><td>4 959 812 / 755 825</td></tr>
+<tr><td>mise: <code>ls --json</code></td><td>6 244 / 622</td><td>3 647 / 295</td><td>1 183 121 / 164 622</td><td>4 972 815 / 752 448</td></tr>
+<tr><td>mise: <code>settings set color false</code></td><td>6 720 / 726</td><td>3 822 / 288</td><td>1 206 373 / 168 281</td><td>5 235 116 / 790 096</td></tr>
+</tbody></table>
+<p>Stripped mise binaries: usage 1 175 192, winnow-args 1 698 184, clap
+2 237 312, bpaf 2 969 592 bytes.</p>
+<p><strong>brush</strong> (<code>winnow-port</code> at <code>14a60423</code> on this library, against its clap base
+and usage-port). Binaries: clap 6 904 560, usage 6 733 808, winnow 6 475 280
+bytes. Scripts, wall time over 15 samples and instructions averaged over four
+paths:</p>
+<table><thead><tr><th>script</th><th>bash</th><th>clap</th><th>usage</th><th>winnow</th></tr></thead><tbody>
+<tr><td>startup</td><td>2.39 ms</td><td>4.55</td><td>4.47</td><td>4.44</td></tr>
+<tr><td>config-lint-500</td><td>24.6 ms</td><td>115.5 (735 M)</td><td>73.1 (426 M)</td><td>71.7 (410 M)</td></tr>
+<tr><td>deploy-sim</td><td>20.9 ms</td><td>55.5 (35 M)</td><td>54.5 (26 M)</td><td>54.1 (26 M)</td></tr>
+<tr><td>wordops</td><td>303 ms</td><td>159.1 (506 M)</td><td>157.3 (498 M)</td><td>157.4 (497 M)</td></tr>
+<tr><td>interp-loop</td><td>148 ms</td><td>292.3 (1 997 M)</td><td>263.6 (1 815 M)</td><td>260.1 (1 808 M)</td></tr>
+</tbody></table>
+<p>Per call, µs, loop included (<code>:</code> is the loop):</p>
+<table><thead><tr><th>command</th><th>bash</th><th>clap</th><th>usage</th><th>winnow</th></tr></thead><tbody>
+<tr><td><code>:</code></td><td>2.3</td><td>4.4</td><td>4.0</td><td>3.9</td></tr>
+<tr><td><code>set -f +f</code></td><td>3.1</td><td>131.2</td><td>82.0</td><td>5.8</td></tr>
+<tr><td><code>declare -i n=1</code></td><td>3.2</td><td>31.4</td><td>6.8</td><td>6.6</td></tr>
+<tr><td><code>local</code></td><td>2.4</td><td>27.8</td><td>4.6</td><td>4.4</td></tr>
+<tr><td><code>compgen -W "a b" a</code></td><td>4.3</td><td>25.9</td><td>9.8</td><td>9.1</td></tr>
+<tr><td><code>ulimit -n</code></td><td>3.3</td><td>18.1</td><td>6.6</td><td>6.5</td></tr>
+<tr><td><code>shopt -q extglob</code></td><td>2.9</td><td>12.5</td><td>6.5</td><td>6.3</td></tr>
+<tr><td><code>unset -v x</code></td><td>2.9</td><td>11.2</td><td>6.2</td><td>6.0</td></tr>
+<tr><td><code>getopts ab o -a</code></td><td>3.2</td><td>11.0</td><td>7.7</td><td>7.3</td></tr>
+<tr><td><code>cd .</code></td><td>5.6</td><td>11.0</td><td>6.5</td><td>6.6</td></tr>
+<tr><td><code>kill -0 $$</code></td><td>3.3</td><td>10.6</td><td>7.4</td><td>7.0</td></tr>
+<tr><td><code>command true</code></td><td>2.7</td><td>10.3</td><td>6.4</td><td>6.3</td></tr>
+<tr><td><code>[ a = a ]</code></td><td>3.0</td><td>9.4</td><td>7.7</td><td>7.5</td></tr>
+<tr><td><code>printf %s x</code></td><td>3.2</td><td>8.7</td><td>6.5</td><td>6.5</td></tr>
+<tr><td><code>echo -n</code></td><td>2.6</td><td>8.1</td><td>5.3</td><td>5.2</td></tr>
+<tr><td><code>export E=1</code></td><td>2.8</td><td>7.9</td><td>5.3</td><td>5.2</td></tr>
+<tr><td><code>trap -p</code></td><td>2.9</td><td>7.8</td><td>5.2</td><td>5.1</td></tr>
+<tr><td><code>test -n x</code></td><td>2.9</td><td>7.6</td><td>6.2</td><td>6.0</td></tr>
+<tr><td><code>shift 0</code></td><td>2.6</td><td>6.7</td><td>5.1</td><td>5.1</td></tr>
+<tr><td><code>type -t ls</code></td><td>10.6</td><td>20.5</td><td>14.8</td><td>14.5</td></tr>
+<tr><td><code>read -r v &lt;&lt;&lt;x</code></td><td>11.1</td><td>18.8</td><td>12.6</td><td>12.3</td></tr>
+</tbody></table>
+<p><strong>mold</strong> (<code>winnow-args-cmdline</code> at <code>6b5e54ad</code>). Binaries: 63 798 752 built-in,
+63 879 464 with the feature (+79 KiB). Instructions a word over a bare
+<code>--version</code>, and the whole run (parse, then exit at <code>--version</code>):</p>
+<table><thead><tr><th>line</th><th>built-in</th><th>winnow-args</th></tr></thead><tbody>
+<tr><td>2 496-word link line</td><td>3 333, 1.73 ms</td><td>558, 0.99 ms</td></tr>
+<tr><td>2 751 option words</td><td>11 521, 3.83 ms</td><td>516, 1.20 ms</td></tr>
+<tr><td>2 501 input files</td><td>388, about 1.0 ms</td><td>517, about 1.0 ms</td></tr>
+</tbody></table>
+<p>The run times are a millisecond of process, within noise of each other for
+the input files; the instruction counts are the measure. <code>just bench-ld</code>
+and <code>just bench-shell</code> reproduce the mold and brush tables.</p>
+<p><strong>The examples</strong> (<code>PARSE_N</code>, warm instructions a parse): <code>pwd -P</code> 347,
+<code>cd -P /tmp</code> 519, <code>unset -fv x</code> 824, <code>declare -i +x n=1</code> 947, <code>test -n x</code> 971,
+<code>set -eu +x -o pipefail</code> 1 094, <code>kill -s TERM 1234</code> 1 196, <code>echo -n a b c</code>
+1 241, <code>printf -v x %s a</code> 1 246, <code>read -rp prompt -t 2.5 a b</code> 1 699;
+<code>ld -shared -o out.so a.o</code> 1 064, 18 mixed <code>ld</code> words 5 837 (324 a word), a
+2 495-word link line 526 a word.</p>
+<h2 id="51-help-spells-every-form">51. Help spells every form</h2>
+<p>A flag's row now shows all its spellings and how its value is given: <code>-e, +e</code>
+for an <code>Option&lt;bool&gt;</code> with <code>plus</code>, <code>+o &lt;OPT&gt;</code> for a <code>+</code>-only flag (it was
+hidden), <code>-l, -L</code> for a second <code>short</code>, <code>--inspect=&lt;PORT&gt;</code> under
+<code>require_equals</code>, <code>--pager [&lt;WHEN&gt;]</code> and <code>--build-id[=&lt;KIND&gt;]</code> with
+<code>default_missing</code>, <code>--platform &lt;V&gt; &lt;V&gt; &lt;V&gt;</code> for <code>values = 3</code>
+(<code>help::Item::{more_shorts, plus, optional_value, values}</code>).</p>
+<p>The derives also read an enum variant's value where they build it (a
+<code>Subcommand</code> payload, an <code>Occurrence</code> value), as they do struct fields, so one
+that is only printed is not dead code. Help is off the parse path, and the
+read is a borrow the optimizer drops: the bench lines measure 2 165 and
+3 434 warm instructions (2 186 and 3 476 before).</p>
+<h2 id="52-the-brush-port-phase-by-phase">52. The brush port, phase by phase</h2>
+<p>Kept from the brush checklist when the checklists became one. Phases 1 to 6
+were a fourth engine in brush's <code>abstract-arg-parsing</code> layout, since dropped;
+phase 7 is <code>winnow-port</code>, on brush's engine-neutral contracts. Per call is
+100 000 calls in a function, loop included (<code>:</code> is the loop alone), µs, clap
+→ winnow-args; scripts are <code>benchmarks/three-way.py</code>, 15 samples, pinned.</p>
+<table><thead><tr><th>phase</th><th>builtins</th><th>per call</th><th>scripts</th></tr></thead><tbody>
+<tr><td>1</td><td><code>pwd</code>, <code>read</code>, <code>mapfile</code>, …</td><td>(none timed)</td><td>within noise of clap</td></tr>
+<tr><td>2</td><td><code>echo</code>, <code>printf</code>, <code>exec</code>, <code>eval</code></td><td><code>printf -v x %s y</code> 9.9 → 7.2, <code>echo -n</code> 7.2 → 4.5, <code>read -r x &lt;&lt;&lt; a</code> 18.2 → 11.7</td><td>−1 % to +3 %</td></tr>
+<tr><td>3</td><td><code>set</code>, <code>declare</code>, <code>complete</code></td><td><code>set -f +f</code> 120 → 5.2, <code>declare -i n=1</code> 30 → 5.5, <code>compgen -W "a b" a</code> 26.2 → 10.6</td><td>config-lint-500 107 → 70 ms, interp-loop 285 → 232</td></tr>
+<tr><td>4</td><td><code>kill</code>, <code>ulimit</code>, <code>trap</code>, <code>shift</code></td><td><code>ulimit -n</code> 20.0 → 8.4, <code>kill -0</code> 10.4 → 7.6, <code>trap -p</code> 8.6 → 5.6</td><td>—</td></tr>
+<tr><td>5</td><td><code>test</code>, <code>getopts</code>, <code>help</code></td><td><code>[ a = a ]</code> 9.1 → 7.3, <code>getopts ab o -a</code> 10.7 → 7.7</td><td>—</td></tr>
+<tr><td>6</td><td>the rest</td><td>—</td><td>config-lint-500 103 → 59 ms, interp-loop 286 → 246</td></tr>
+</tbody></table>
+<p>Phase 6's binary was 65 KiB under clap's; phase 7's 256 KiB under usage-port's
+(6 472 000 bytes), level with it on the scripts and 0.1 to 0.6 µs faster a
+call, <code>set -f +f</code> 77.8 → 5.0 µs. Step 50 has the current numbers.</p>
+<h2 id="53-after-the-api-and-documentation-rework">53. After the API and documentation rework</h2>
+<p><code>08d2b28</code> (public <code>BStr</code>, <code>value_optional</code> gone) through the doc fixes
+(hidden <code>ValueEnum</code> variants out of errors, <code>Shell: FromArg</code>, role fields
+checked). Pinned (node 3, core 96), <code>perf instructions:u</code>. Warm instructions
+per parse on the bench lines, before (<code>edc97af</code>) / after:</p>
+<table><thead><tr><th>line</th><th>release</th><th>release-lto</th></tr></thead><tbody>
+<tr><td><code>-v --path /tmp/x a b c</code></td><td>2 165 / 2 173</td><td>1 765 / 1 765</td></tr>
+<tr><td>mise <code>use -g node@20</code></td><td>3 548 / 3 548</td><td>3 430 / 3 455</td></tr>
+</tbody></table>
+<p>Each move arrives with a commit that changes no parse path (release <code>wa</code> with
+the doc fixes, release-lto mise with the API commit): layout, not work. The
+<code>just perf</code> tables agree with step 50 within the cold counter's noise; warm
+times are equal or lower on every line (mise <code>use -g node@20</code> 321 ns, 345 at
+step 50). The examples: brush builtins 338 to 1 697, ld 265 and 324 a word,
+as in step 48.</p>
+<h2 id="54-on-releases-only-winnow-104-bpaf-09">54. On releases only: winnow 1.0.4, bpaf 0.9</h2>
+<p>Every number above was taken with winnow patched to a local checkout of its
+<code>main</code> and bpaf 0.10 from git. Both are gone: the tree builds on crates.io
+releases alone. Pinned as in step 53, warm instructions per parse, patched
+winnow / released:</p>
+<table><thead><tr><th>line</th><th>release</th><th>release-lto</th></tr></thead><tbody>
+<tr><td><code>-v --path /tmp/x a b c</code></td><td>2 173 / 2 143</td><td>1 765 / 1 773</td></tr>
+<tr><td>mise <code>use -g node@20</code></td><td>3 548 / 3 596</td><td>3 455 / 3 407</td></tr>
+</tbody></table>
+<p>Within 1.4 % either way; the ratios to usage hold (<code>-v --path /tmp/x a b c</code>:
+2 850 cold instructions and 196 ns warm against usage's 5 595 and 506; mise
+<code>use -g node@20</code>: 4 015 and 326 ns against 7 702 and 789).</p>
+<p>bpaf is now the released 0.9, with usage's own 0.9 shadow for mise (the same
+source as its 0.10 one). On the small CLI it is where 0.10 was (143 031
+instructions, 14.9 µs warm, clap 136 568 and 15.3 µs) in a smaller binary
+(581 552 bytes stripped against 825 416). At mise's scale it is far slower:
+22.0 M instructions and 2.65 ms a parse, against 1.2 M and 165 µs for 0.10 and
+4.9 M and 758 µs for clap. Earlier steps' bpaf columns are 0.10's.</p>
+<h2 id="55-value-ranges">55. Value ranges, <code>default_fn</code>, <code>default_if</code></h2>
+<p><code>values = 1..</code> / <code>a..=b</code> (with <code>value_terminator</code>) adds a loop after a <code>Vec</code>
+flag's first value, in that flag's arm only: <code>Arg::read_more</code> takes the next
+word unless it is flag-like or the terminator. <code>default_fn</code> and <code>default_if</code>
+run where <code>env</code> and <code>default</code> do, after the words run out.</p>
+<p>A struct that declares none of them generates the same code: the bench lines
+are unchanged from step 54 in both profiles (2 143 and 3 596 warm
+instructions in <code>release</code>, 1 773 and 3 407 in <code>release-lto</code>), and so are the
+examples.</p>
+<h2 id="56-a-bare-flag-is">56. <code>Option</code> + <code>require_equals</code>: a bare flag is <code>None</code></h2>
+<p><code>Arg::read_value_opt_with</code> and the <code>argument_opt</code>/<code>argument_opt_as</code>
+combinators. An <code>Option</code> field with <code>require_equals</code> and no
+<code>default_missing</code> holds <code>None</code> for a bare flag where it errored before,
+and its help shows <code>[=&lt;V&gt;]</code>. <code>default_missing</code> keeps its meaning (a
+bare flag holds that value), and a detached <code>Option</code> field still
+refuses a bare flag, as usage's corpus has it. What the mold port used
+a <code>"\0"</code> sentinel for needs no sentinel now.</p>
+<p>A struct that declares none of it generates the same code: the bench
+lines are unchanged from step 55, and so are the examples — ld 1 101
+and 6 052 warm instructions, brush builtins within a count of the step
+55 numbers, with the change and without, rebuilt each way.</p>
+<h2 id="57-usage-7">57. usage 7</h2>
+<p>The bench's usage is 7.0, whose derives name their runtime through the
+<code>usage-rs</code> facade; the vendored mise shadow compiles against it unchanged.
+Measured again on the same core, <code>release</code>, cold instructions and warm time:</p>
+<table><thead><tr><th></th><th style="text-align: right">example</th><th style="text-align: right"></th><th style="text-align: right">mise</th><th style="text-align: right"></th></tr></thead><tbody>
+<tr><td>winnow-args</td><td style="text-align: right">2 852</td><td style="text-align: right">190 ns</td><td style="text-align: right">3 998</td><td style="text-align: right">333 ns</td></tr>
+<tr><td>usage 6.12</td><td style="text-align: right">5 683</td><td style="text-align: right">503 ns</td><td style="text-align: right">7 720</td><td style="text-align: right">782 ns</td></tr>
+<tr><td>usage 7.0</td><td style="text-align: right">5 629</td><td style="text-align: right">530 ns</td><td style="text-align: right">7 500</td><td style="text-align: right">771 ns</td></tr>
+</tbody></table>
+<p>usage 7 is within a few percent of 6.12 either way, and the other
+frameworks' numbers moved by as little: <code>perf stat</code> wobbles by a few hundred
+instructions a run. The 6.12 row is the earlier run's, not measured again.</p>
+<h2 id="58-a-tip-for-what-was-meant-and-a-values-completion">58. A tip for what was meant, and a value's completion</h2>
+<p><code>Error::suggested</code> looks among the help data for the flag, subcommand or
+choice closest to the one at fault (Jaro at 0.7), from <code>parse_words</code> and only
+once the parse has failed. <code>help::Item</code> gains <code>hint</code> and <code>complete</code>, 16 bytes
+an item, which a completion callback reads.</p>
+<p>A parse that succeeds runs the same code: 2 895 and 3 922 cold instructions
+on the two lines, against 2 852 and 3 998 in step 57, inside what <code>perf stat</code>
+moves by between runs. Stripped, the example is 373 KB from 367 and mise
+1.74 MB from 1.72: the search and the two fields.</p>
+<p>A first version named <code>Self::HELP</code> in <code>parse_words</code>. That method is compiled
+in the program's crate, and a constant is built again in each crate that
+names it: mise's binary carried the help of its 211 commands twice, 2.21 MB.
+The derive now writes <code>help_data()</code> beside the type, never inlined, and the
+entry points ask it.</p>
+<h2 id="59-measured-again">59. Measured again</h2>
+<p>After the tip, the hints and a type's own hint, every framework on the same
+core, cold instructions and warm time:</p>
+<table><thead><tr><th></th><th style="text-align: right">example</th><th style="text-align: right"></th><th style="text-align: right">mise</th><th style="text-align: right"></th></tr></thead><tbody>
+<tr><td>winnow-args</td><td style="text-align: right">2 896</td><td style="text-align: right">187 ns</td><td style="text-align: right">3 997</td><td style="text-align: right">327 ns</td></tr>
+<tr><td>usage 7.0</td><td style="text-align: right">5 682</td><td style="text-align: right">516 ns</td><td style="text-align: right">7 391</td><td style="text-align: right">767 ns</td></tr>
+<tr><td>clap</td><td style="text-align: right">134 820</td><td style="text-align: right">15.0 µs</td><td style="text-align: right">4 883 364</td><td style="text-align: right">757 µs</td></tr>
+<tr><td>bpaf 0.9</td><td style="text-align: right">141 614</td><td style="text-align: right">14.8 µs</td><td style="text-align: right">21 878 285</td><td style="text-align: right">2.65 ms</td></tr>
+</tbody></table>
+<p>Each count is within a hundred of step 57's, in both directions: what was
+added runs after a failure or for a completion callback. These are the
+numbers the READMEs and the graph have.</p>
+<h2 id="60-size-the-lexers-cold-paths">60. Size: the lexer's cold paths</h2>
+<p>In mise an empty struct's parser was 1 852 bytes and a <code>bool</code> flag added
+136: the part inlined into each of the 211 structs is most of the generated
+code. It held two UTF-8 decoders, <code>letter</code>'s and <code>bundle_known</code>'s, the second
+with the <code>known</code> closure inlined twice. Both now call one <code>#[cold]</code>
+<code>decode_letter</code>. <code>Argv::front</code>, <code>take_word</code> and the long flag's split use
+<code>get</code> in place of indexing, so no panic path is inlined.</p>
+<p><code>release-lto</code>, aarch64, warm min ns over three rounds:</p>
+<table><thead><tr><th></th><th style="text-align: right">before</th><th style="text-align: right">decoder</th><th style="text-align: right">and <code>get</code></th></tr></thead><tbody>
+<tr><td><code>parse-n-mise-wa</code> stripped</td><td style="text-align: right">1 767 536</td><td style="text-align: right">1 692 528</td><td style="text-align: right">1 678 048</td></tr>
+<tr><td>empty struct's parser</td><td style="text-align: right">1 852</td><td style="text-align: right">1 428</td><td style="text-align: right">1 388</td></tr>
+<tr><td><code>use -g node@20</code></td><td style="text-align: right">319–321</td><td style="text-align: right">314–316</td><td style="text-align: right">313–318</td></tr>
+<tr><td><code>-C /tmp install …</code></td><td style="text-align: right">430–433</td><td style="text-align: right">409–430</td><td style="text-align: right">410–423</td></tr>
+<tr><td><code>ls --json</code></td><td style="text-align: right">273–275</td><td style="text-align: right">271–278</td><td style="text-align: right">270–274</td></tr>
+<tr><td><code>settings set color false</code></td><td style="text-align: right">291–294</td><td style="text-align: right">278–280</td><td style="text-align: right">266–277</td></tr>
+</tbody></table>
+<p>usage's mise is 974 824 bytes: 72 % over, was 81 %. Tried and dropped:
+<code>#[cold]</code> conversion errors (no change; LLVM already kept them out of line).
+With <code>panic = "abort"</code> both shrink alike (80 KB and 61 KB), so unwinding is
+not the gap. What is left: the lexer itself (1.4 KB a struct, step 32), the
+help tables (851 <code>help::Item</code>s of about 280 bytes, 238 KB with or without
+<code>help-text</code>), and the help prose (150 KB, <code>help-text</code>).</p>
+<h2 id="61-help-prose-and-documentation-metadata">61. Help prose and documentation metadata</h2>
+<p><code>surface</code> and <code>available_if</code> on a subcommand variant reach the spec catalog
+only, and painting the before/after help prose happens only when help is
+printed. Neither is on the parse path.</p>
+<p><code>just perf -v --path /tmp/x</code>, release, <code>perf instructions:u</code> median of 31:
+winnow-args 1 642 instructions against 1 680 before. A controlled rebuild of
+the old source in the same environment gave the same <code>just bench-examples</code>
+counts as the new one (<code>pwd -P</code> 372, <code>read -rp …</code> 1 738, <code>ld</code>, 18 words,
+5 971), so the few-percent drift in the first comparison was the machine.</p>
+<p>This host has no working cachegrind, so the counts are <code>perf</code> medians; that
+counter moves by a few hundred between runs.</p>
+<h2 id="62-relations-across-a-flatten">62. Relations across a flatten</h2>
+<p><code>conflicts</code> and <code>requires</code> on a struct can name a flag of a struct it flattens.
+The query is a defaulted method on the private <code>Flatten</code> trait, generated for
+every flags-only struct, and called only by a parent that declares such a
+relation.</p>
+<p><code>just perf -v --path /tmp/x</code> equivalents, release, <code>perf</code> median of 31 on core
+0: cold 1 573 instructions against 1 591 before, warm 1 256 against 1 256.
+<code>size</code> on <code>parse-n-wa</code> is unchanged at 382 667 bytes of text, data and bss:
+the method is not instantiated when no relation uses it.</p>
+<h2 id="63-expressions">63. <code>validate</code> expressions</h2>
+<p>Struct-level <code>validate</code> now takes any expression, including an inline closure;
+a function path still works, and a variant with fields already took one. The
+derive wraps the expression in parentheses and calls it once after the built
+struct's rules hold. Nothing on the parse path changes.</p>
+<h2 id="64-arggroup-one-field-as-an-enum-of-flags">64. ArgGroup: one field as an enum of flags</h2>
+<p><code>#[derive(ArgGroup)]</code> on an enum, <code>#[arg(arg_group)]</code> on the field: each unit
+variant is one member flag (<code>--compact</code>), a tuple variant takes a value
+(<code>--compress &lt;N&gt;</code>), two members given together conflict, and
+<code>Option&lt;T&gt;</code>/<code>Vec&lt;T&gt;</code> choose optional/multiple. The bench <code>example</code> now holds
+one <code>format</code> group in every framework (usage's <code>ArgGroup</code>, clap's named
+<code>ArgGroup</code>, bpaf's <code>construct!([..])</code> sum, the combinators and <code>dispatch!</code> by
+hand), and <code>benchmarks/tests/agree.rs</code> holds them all to the same parse on the
+two new <code>argv.txt</code> lines. A runnable example is <code>examples/group.rs</code>.</p>
+<p><code>just perf</code>, release, <code>perf instructions:u</code> median of 31, on a busy host
+another lane was using; warm ns is the min over 2 000 rounds:</p>
+<table><thead><tr><th>argv</th><th style="text-align: right">usage</th><th style="text-align: right">wa</th><th style="text-align: right">wa-disp</th><th style="text-align: right">wa-comb</th><th style="text-align: right">bpaf</th><th style="text-align: right">clap</th></tr></thead><tbody>
+<tr><td><code>-v --path /tmp/x</code>, no group field</td><td style="text-align: right">2838</td><td style="text-align: right">1707</td><td style="text-align: right">1948</td><td style="text-align: right">2472</td><td style="text-align: right">132604</td><td style="text-align: right">122149</td></tr>
+<tr><td><code>-v --path /tmp/x</code> (carrying it)</td><td style="text-align: right">2974</td><td style="text-align: right">1715</td><td style="text-align: right">1734</td><td style="text-align: right">2444</td><td style="text-align: right">140225</td><td style="text-align: right">134818</td></tr>
+<tr><td><code>-v --path /tmp/x --compact</code></td><td style="text-align: right">3500</td><td style="text-align: right">1945</td><td style="text-align: right">1974</td><td style="text-align: right">3810</td><td style="text-align: right">140570</td><td style="text-align: right">146547</td></tr>
+<tr><td><code>-v --path /tmp/x --compress 9</code></td><td style="text-align: right">3976</td><td style="text-align: right">2205</td><td style="text-align: right">2143</td><td style="text-align: right">4099</td><td style="text-align: right">143045</td><td style="text-align: right">151861</td></tr>
+</tbody></table>
+<p>Instructions per parse. Warm ns for wa across those lines: 124 / 127 / 141 /
+166; usage: 294 / 291 / 334 / 372.</p>
+<p>Carrying the group costs nothing measurable (+8 instructions, +3 ns warm for
+wa, inside the noise). Using a member costs about one more flag: +230
+instructions / +14 ns warm for <code>--compact</code>, +490 / +39 ns for <code>--compress 9</code> —
+the long-name match gains one arm and the conflict check is a u128 bitmask
+test. For the same switch, usage pays +526 / +43 ns and wa-comb's extra <code>alt</code>
+branch +1366 / +133 ns, as it does for every flag.</p>
+<h2 id="65-and-as-values">65. <code>numeric</code>: <code>+N</code> and <code>-N</code> as values</h2>
+<p><code>#[arg(numeric)]</code> on a flag or positional takes <code>+N</code> and <code>-N</code> as values. On a
+positional, a plain word declines to the next positional (Bash's <code>pushd 123</code> is
+a path, not an index), while a <code>+</code> word that is not a number is an invalid
+value. The sign reaches a value through <code>value::Signed&lt;T&gt;</code>. Declared digit
+shorts, declared <code>+</code> digit shorts and <code>--</code> still win.</p>
+<p><code>ValueOptions</code> gains no field: doing so would break exhaustive struct literals.
+Signed detached values go through <code>read_value_signed_with</code> and its <code>or</code>/<code>opt</code>
+forms instead, which the derive emits only for fields that declare the marker.
+The bench's <code>--offset</code> now uses <code>numeric</code>, with a <code>--offset +3</code> line beside
+<code>-3</code>; every framework already reads a plain <code>+3</code> as a value.</p>
+<p><code>just perf</code>, release, <code>perf instructions:u</code> median of 31, warm ns the min over
+2 000 rounds:</p>
+<table><thead><tr><th>argv</th><th style="text-align: right">usage</th><th style="text-align: right">wa</th><th style="text-align: right">wa-disp</th><th style="text-align: right">wa-comb</th><th style="text-align: right">bpaf</th><th style="text-align: right">clap</th></tr></thead><tbody>
+<tr><td><code>-v --path /tmp/x</code>, no signed value</td><td style="text-align: right">2828</td><td style="text-align: right">1702</td><td style="text-align: right">1892</td><td style="text-align: right">2578</td><td style="text-align: right">140816</td><td style="text-align: right">134344</td></tr>
+<tr><td><code>-v --path /tmp/x --offset -3</code></td><td style="text-align: right">3895</td><td style="text-align: right">2031</td><td style="text-align: right">2295</td><td style="text-align: right">5482</td><td style="text-align: right">147698</td><td style="text-align: right">145676</td></tr>
+<tr><td><code>-v --path /tmp/x --offset +3</code></td><td style="text-align: right">3850</td><td style="text-align: right">2034</td><td style="text-align: right">2304</td><td style="text-align: right">5369</td><td style="text-align: right">146972</td><td style="text-align: right">145291</td></tr>
+</tbody></table>
+<p>Instructions per parse. Warm ns for wa across those lines: 135 / 170 / 168.
+The base line is 1702 against step 64's 1707, so structs that do not opt in
+carry no measurable cost; <code>+3</code> and <code>-3</code> differ by 3 instructions, inside the
+noise. <code>Named</code> is 32 bytes on a 64-bit target, not the 24 the earlier entries
+claimed; the stale comments and claims are corrected here.</p>
+<h2 id="66-documented-environment-variables">66. Documented environment variables: <code>#[arg(env( … ))]</code></h2>
+<p>A command can document a variable it reads that no flag declares: name, help,
+long_help, default_note, deprecated, hide, choices, in_short_help. Nothing is
+read, no default is applied, subcommands do not inherit it. <code>--help</code> lists
+every visible variable in an Environment section after Global options, <code>-h</code>
+only those marked <code>in_short_help</code> and no section when none is; the man page
+gets <code>.SH ENVIRONMENT</code>, markdown <code>## Environment</code>. <code>EnvVar</code> is a <code>&amp;'static</code>
+slice in the <code>HELP</code> const, so no builder runs at start-up and the generated
+parse code is untouched.</p>
+<p>Start-up, <code>PARSE_N=0</code>, cold process, <code>instructions:u</code>, median of 21:</p>
+<table><thead><tr><th>program</th><th style="text-align: right">before</th><th style="text-align: right">after</th></tr></thead><tbody>
+<tr><td><code>parse-n-mise-wa</code></td><td style="text-align: right">278 801</td><td style="text-align: right">278 823</td></tr>
+<tr><td><code>brush_builtins</code></td><td style="text-align: right">248 884</td><td style="text-align: right">248 883</td></tr>
+<tr><td><code>brush_builtins "pwd -P"</code></td><td style="text-align: right">249 567</td><td style="text-align: right">249 564</td></tr>
+</tbody></table>
+<p>Noise between medians is ~±150, so nothing measurable: neither program
+documents a variable, and documenting one is a const table. Warm instructions
+per render, <code>help-n-mise-wa</code>, colored, <code>PARSE_N=200</code> minus <code>PARSE_N=0</code>, over
+200, median of 21, against <code>128ae1a</code>:</p>
+<table><thead><tr><th>line</th><th style="text-align: right">before</th><th style="text-align: right">inline</th><th style="text-align: right">out of line</th></tr></thead><tbody>
+<tr><td><code>--help</code></td><td style="text-align: right">298 887</td><td style="text-align: right">299 258</td><td style="text-align: right">298 992</td></tr>
+<tr><td><code>-h</code></td><td style="text-align: right">238 939</td><td style="text-align: right">239 308</td><td style="text-align: right">239 045</td></tr>
+<tr><td><code>use -h</code></td><td style="text-align: right">136 098</td><td style="text-align: right">136 160</td><td style="text-align: right">136 188</td></tr>
+</tbody></table>
+<p>Built into <code>page()</code>, the section cost +370 on a page that documents nothing,
+though an empty list renders nothing: the extra code changed how <code>page()</code>
+compiled. Out of line, <code>environment()</code> with <code>#[inline(never)]</code>, it costs about
+100 a page, the call and the empty list. The pages are byte-identical either side
+(<code>cmp</code> on the gallery's <code>--help</code>, <code>-h</code> and <code>run --help</code>).</p>
+<p>Help pays for the renderer whether or not it is used, as step 24 did: the
+<code>help.rs</code> rows are linked beside <code>describe</code>, so <code>examples/gallery</code> gains
+5 100 bytes of <code>size</code> text and <code>help-n-mise-wa</code> 5 116. No file grows — the
+extra text still fits before the next page-aligned section — so the stripped
+sizes are unchanged to the byte (594 952 and 1 774 600). <code>Command</code> carries a
+16-byte <code>&amp;'static [EnvVar]</code> for it: 2 960 bytes over mise's 185 commands,
+which is <code>parse-n-mise-wa</code>'s <code>.data</code> (314 744 → 317 704) and its <code>.text</code> +16.</p>
+<h2 id="67-reading-a-variable-no-flag-sets-and">67. Reading a variable no flag sets: <code>no_flag</code> and <code>env_var!</code></h2>
+<p><code>#[arg(env = "VAR", no_flag)]</code> is a field no word sets: a flag with no
+names, filled by the variable as <code>env</code> fills any flag, and <code>help::Item</code> gains
+<code>no_flag</code> so help lists it under the Environment section. <code>env_var!(Cli, "NAME")</code> finds a documented variable at compile time and reads it with
+<code>env::documented_value</code>, a function a program calls only when it asks.</p>
+<p><code>help::Item</code> stays 296 bytes: the new <code>bool</code> fits in padding. Release-lto,
+pinned, <code>perf stat</code> median of 21, against <code>5d98d71</code>:</p>
+<table><thead><tr><th>program</th><th></th><th style="text-align: right">before</th><th style="text-align: right">after</th></tr></thead><tbody>
+<tr><td><code>parse-n-wa</code></td><td><code>PARSE_N=0</code></td><td style="text-align: right">246 727</td><td style="text-align: right">246 687</td></tr>
+<tr><td><code>parse-n-wa</code></td><td>one parse</td><td style="text-align: right">2 628</td><td style="text-align: right">2 646</td></tr>
+<tr><td><code>parse-n-mise-wa</code></td><td><code>PARSE_N=0</code></td><td style="text-align: right">277 292</td><td style="text-align: right">277 223</td></tr>
+<tr><td><code>parse-n-mise-wa</code></td><td>one parse</td><td style="text-align: right">3 809</td><td style="text-align: right">3 796</td></tr>
+<tr><td><code>help-n-mise-wa --help</code></td><td>per render</td><td style="text-align: right">298 934</td><td style="text-align: right">299 117</td></tr>
+</tbody></table>
+<p>All within noise; the stripped sizes are identical to the byte (398 344 and
+1 709 064). Neither program has a <code>no_flag</code> field or calls <code>env_var!</code>, so
+they pay only for the Environment section looking for fields to list.</p>
+
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+    <a href="#" class="back-to-top" title="Back to top">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 15l-6-6-6 6"/>
+        </svg>
+    </a>
+    
+
+    <script src="..&#x2F;gitbook/gitbook.js"></script>
+    
+    <script src="..&#x2F;gitbook/collapsible.js"></script>
+    
+    
+    <script src="..&#x2F;gitbook/fontsettings.js"></script>
+    
+    <script src="..&#x2F;gitbook/search.js"></script>
+</body>
+</html>

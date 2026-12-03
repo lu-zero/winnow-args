@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en" data-guidebook>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Compared with usage, bpaf and clap | winnow-args</title>
+    
+    <link rel="stylesheet" href="..&#x2F;gitbook/gitbook.css">
+    
+    <link rel="stylesheet" href="..&#x2F;gitbook/style.css">
+    
+    <link rel="apple-touch-icon-precomposed" sizes="152x152" href="..&#x2F;gitbook/images/apple-touch-icon-precomposed-152.png">
+    <link rel="shortcut icon" href="..&#x2F;gitbook/images/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <script>mermaid.initialize({startOnLoad:true});</script>
+    
+    
+</head>
+<body class="book font-family-1" data-root-path="..&#x2F;">
+    <div class="book-summary">
+        <div class="search-wrapper">
+            <input type="text" class="search-input" placeholder="Search..." aria-label="Search">
+            <div class="search-results"></div>
+        </div>
+        <nav role="navigation">
+            <ul class="summary">
+                <li class="chapter"><a href="../README.html">winnow-args</a></li><li class="part-title"><span>Guide</span></li><li class="chapter"><a href="../docs/DESIGN.html">Design notes</a></li><li class="chapter"><a href="../docs/ARCHITECTURE.html">Architecture</a></li><li class="chapter active"><a href="../docs/COMPARISON.html">Compared with usage, bpaf and clap</a></li><li class="chapter"><a href="../docs/CHECKLIST.html">Checklist</a></li><li class="chapter"><a href="../docs/PERF.html">Performance log</a></li><li class="part-title"><span>Project</span></li><li class="chapter"><a href="../CHANGELOG.html">Changelog</a></li><li class="chapter"><a href="../CONTRIBUTING.html">Contributing</a></li>
+            </ul>
+        </nav>
+    </div>
+
+    <div class="book-body">
+        <div class="sidebar-toggle" title="Toggle Sidebar">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+        </div>
+        
+        <div class="fontsettings-toolbar" title="Font Settings">
+            <button class="fontsettings-decrease" title="Decrease font size">A-</button>
+            <button class="fontsettings-increase" title="Increase font size">A+</button>
+            <span class="fontsettings-separator"></span>
+            <button class="fontsettings-theme" data-theme="white" title="White theme"></button>
+            <button class="fontsettings-theme" data-theme="sepia" title="Sepia theme"></button>
+            <button class="fontsettings-theme" data-theme="night" title="Night theme"></button>
+        </div>
+        
+        
+        <div class="toc-toggle" title="Toggle Table of Contents">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="3" y1="6" x2="15" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="18" y2="18"></line>
+                <polyline points="17 4 21 6 17 8"></polyline>
+            </svg>
+        </div>
+        <nav class="page-toc">
+            <div class="toc-header">On This Page</div>
+            <ul class="toc-list"><li class="toc-h2"><a href="#how-the-parser-is-made">How the parser is made</a></li><li class="toc-h2"><a href="#flags-and-values">Flags and values</a></li><li class="toc-h2"><a href="#shell-and-linker-conventions">Shell and linker conventions</a></li><li class="toc-h2"><a href="#positionals-and-subcommands">Positionals and subcommands</a></li><li class="toc-h2"><a href="#rules">Rules</a></li><li class="toc-h2"><a href="#help-errors-completion">Help, errors, completion</a></li><li class="toc-h2"><a href="#around-the-parser">Around the parser</a></li></ul>
+        </nav>
+        
+        <div class="body-inner">
+            
+            <a class="page-nav prev" href="..&#x2F;docs/ARCHITECTURE.html" title="Architecture">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+            </a>
+            
+            
+            <a class="page-nav next" href="..&#x2F;docs/CHECKLIST.html" title="Checklist">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+            </a>
+            
+            <div class="page-wrapper">
+                <div class="page-inner">
+                    <section class="markdown-section">
+                        <h1 id="winnow-args-usage-bpaf-and-clap">winnow-args, usage, bpaf and clap</h1>
+<p>What each derive (or, for bpaf, its combinators too) offers, read from the
+projects' documentation: usage 7.5, bpaf 0.9, clap 4. <code>✓</code> built in · <code>~</code>
+possible with some work, or in a companion crate · <code>–</code> not offered. How fast
+each is: <a href="https://github.com/lu-zero/winnow-args/blob/v0.6.7/benchmarks/README.md" target="_blank" rel="noopener noreferrer"><code>benchmarks/</code></a>. The rename from clap's and
+usage's derives is in the crate docs, under "From clap and usage".</p>
+<h2 id="how-the-parser-is-made">How the parser is made</h2><table><thead><tr><th></th><th style="text-align: center">winnow-args</th><th style="text-align: center">usage</th><th style="text-align: center">bpaf</th><th style="text-align: center">clap</th></tr></thead><tbody>
+<tr><td>Derive</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td></tr>
+<tr><td>Parser generated at compile time</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">–</td><td style="text-align: center">–</td></tr>
+<tr><td>Combinators, without a macro</td><td style="text-align: center">✓</td><td style="text-align: center">–</td><td style="text-align: center">✓</td><td style="text-align: center">~ builder</td></tr>
+<tr><td>A CLI built at runtime</td><td style="text-align: center">–</td><td style="text-align: center">✓ <code>usage-lib</code>, <code>usage-dynamic</code></td><td style="text-align: center">✓</td><td style="text-align: center">✓ builder</td></tr>
+<tr><td>Words borrowed, not copied</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">–</td><td style="text-align: center">–</td></tr>
+<tr><td>Non-UTF-8 values</td><td style="text-align: center">✓ Unix</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td></tr>
+</tbody></table>
+<h2 id="flags-and-values">Flags and values</h2><table><thead><tr><th></th><th style="text-align: center">winnow-args</th><th style="text-align: center">usage</th><th style="text-align: center">bpaf</th><th style="text-align: center">clap</th></tr></thead><tbody>
+<tr><td>Short bundles, aliases, counts</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td></tr>
+<tr><td>Repeated and delimited values</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~ no delimiter</td><td style="text-align: center">✓</td></tr>
+<tr><td>Value enums, choices</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~ <code>FromStr</code></td><td style="text-align: center">✓</td></tr>
+<tr><td><code>env</code>, defaults</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td></tr>
+<tr><td>Optional value (<code>--color[=WHEN]</code>)</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~</td><td style="text-align: center">✓</td></tr>
+<tr><td><code>require_equals</code>, hyphen values, negative numbers</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~</td><td style="text-align: center">✓</td></tr>
+<tr><td>Signed values (<code>+N</code> / <code>-N</code>)</td><td style="text-align: center">✓ <code>numeric</code></td><td style="text-align: center">~ sigil <code>+</code></td><td style="text-align: center">~</td><td style="text-align: center">~</td></tr>
+<tr><td><code>--no-x</code> negation</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~</td><td style="text-align: center">~</td></tr>
+<tr><td>A flag taking several words, a fixed number or a range</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~</td><td style="text-align: center">✓</td></tr>
+<tr><td>Custom value parser in the derive</td><td style="text-align: center">✓ <code>parse_with</code></td><td style="text-align: center">~ <code>FromStr</code> type</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td></tr>
+<tr><td>Defaults computed, or depending on another flag</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~</td><td style="text-align: center">✓</td></tr>
+</tbody></table>
+<h2 id="shell-and-linker-conventions">Shell and linker conventions</h2><table><thead><tr><th></th><th style="text-align: center">winnow-args</th><th style="text-align: center">usage</th><th style="text-align: center">bpaf</th><th style="text-align: center">clap</th></tr></thead><tbody>
+<tr><td><code>+x</code> options (shell builtins)</td><td style="text-align: center">✓</td><td style="text-align: center">–</td><td style="text-align: center">~</td><td style="text-align: center">–</td></tr>
+<tr><td>Long options with one dash (GNU <code>ld</code>)</td><td style="text-align: center">✓</td><td style="text-align: center">–</td><td style="text-align: center">~</td><td style="text-align: center">–</td></tr>
+<tr><td>Keyword vocabularies (<code>-z now</code>)</td><td style="text-align: center">✓</td><td style="text-align: center">–</td><td style="text-align: center">~</td><td style="text-align: center">–</td></tr>
+<tr><td>Flags kept in command-line order</td><td style="text-align: center">✓</td><td style="text-align: center">~ ordered group</td><td style="text-align: center">~</td><td style="text-align: center">~ indices</td></tr>
+<tr><td>Unknown flags kept as words, or collected</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~</td><td style="text-align: center">~</td></tr>
+<tr><td>Sigil arguments, clauses</td><td style="text-align: center">–</td><td style="text-align: center">✓</td><td style="text-align: center">~</td><td style="text-align: center">–</td></tr>
+<tr><td>Response files (<code>@file</code>)</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">–</td><td style="text-align: center">~</td></tr>
+</tbody></table>
+<p>Unknown flags are errors here unless <code>unknown_flags = "value"</code>; usage keeps
+the word. That default is a decision in <a href="./CHECKLIST.html"><code>CHECKLIST.md</code></a>.
+<code>OsString</code> and <code>PathBuf</code> keep non-UTF-8 bytes on Unix only.</p>
+<h2 id="positionals-and-subcommands">Positionals and subcommands</h2><table><thead><tr><th></th><th style="text-align: center">winnow-args</th><th style="text-align: center">usage</th><th style="text-align: center">bpaf</th><th style="text-align: center">clap</th></tr></thead><tbody>
+<tr><td>Positionals, <code>--</code>, a trailing list</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td></tr>
+<tr><td>Words after <code>--</code> only, or <code>--</code> kept</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~</td><td style="text-align: center">✓</td></tr>
+<tr><td>Subcommands, nested, with aliases</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td></tr>
+<tr><td>A subcommand declared as a variant with fields</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td></tr>
+<tr><td>Global flags</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">– (0.10: ✓)</td><td style="text-align: center">✓</td></tr>
+<tr><td>Shared flags (<code>flatten</code>)</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td></tr>
+<tr><td>Default subcommand</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~</td><td style="text-align: center">~</td></tr>
+<tr><td>External subcommands, multicall</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~</td><td style="text-align: center">✓</td></tr>
+<tr><td>Subcommands discovered at runtime</td><td style="text-align: center">–</td><td style="text-align: center">✓</td><td style="text-align: center">~</td><td style="text-align: center">~</td></tr>
+</tbody></table>
+<h2 id="rules">Rules</h2><table><thead><tr><th></th><th style="text-align: center">winnow-args</th><th style="text-align: center">usage</th><th style="text-align: center">bpaf</th><th style="text-align: center">clap</th></tr></thead><tbody>
+<tr><td>Conflicts, requirements, groups</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~ by composition</td><td style="text-align: center">✓</td></tr>
+<tr><td>Conditional requirements (<code>required_if</code>)</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~</td><td style="text-align: center">✓</td></tr>
+<tr><td>Flag constraints checked at compile time</td><td style="text-align: center">✓</td><td style="text-align: center">–</td><td style="text-align: center">~ types</td><td style="text-align: center">–</td></tr>
+<tr><td>Cross-field validation hook</td><td style="text-align: center">✓ <code>validate</code></td><td style="text-align: center">✓</td><td style="text-align: center">✓ <code>guard</code></td><td style="text-align: center">~</td></tr>
+</tbody></table>
+<h2 id="help-errors-completion">Help, errors, completion</h2><table><thead><tr><th></th><th style="text-align: center">winnow-args</th><th style="text-align: center">usage</th><th style="text-align: center">bpaf</th><th style="text-align: center">clap</th></tr></thead><tbody>
+<tr><td>Help from doc comments, wrapped, coloured</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td></tr>
+<tr><td>Help prose left out of the binary by a feature</td><td style="text-align: center">✓</td><td style="text-align: center">~ help as a whole</td><td style="text-align: center">–</td><td style="text-align: center">–</td></tr>
+<tr><td>Examples, a paragraph under a heading, a flag's note and warning</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~</td><td style="text-align: center">~ after-help text</td></tr>
+<tr><td>Subcommands laid out on their parent's page</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">–</td><td style="text-align: center">✓</td></tr>
+<tr><td>The default subcommand's page after the root's</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">–</td><td style="text-align: center">–</td></tr>
+<tr><td>"Did you mean" suggestions</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td></tr>
+<tr><td>Completion scripts</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~ <code>clap_complete</code></td></tr>
+<tr><td>Completion of values by hint or function</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~</td></tr>
+<tr><td>Man pages, markdown</td><td style="text-align: center">~ <code>winnow-args-man</code>, <code>-markdown</code></td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~ <code>clap_mangen</code></td></tr>
+<tr><td>Environment variables a command documents but no flag reads</td><td style="text-align: center">✓</td><td style="text-align: center">–</td><td style="text-align: center">–</td><td style="text-align: center">–</td></tr>
+<tr><td>Deprecated flags with warnings</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">–</td><td style="text-align: center">–</td></tr>
+</tbody></table>
+<h2 id="around-the-parser">Around the parser</h2><table><thead><tr><th></th><th style="text-align: center">winnow-args</th><th style="text-align: center">usage</th><th style="text-align: center">bpaf</th><th style="text-align: center">clap</th></tr></thead><tbody>
+<tr><td>A portable spec of the CLI</td><td style="text-align: center">–</td><td style="text-align: center">✓</td><td style="text-align: center">–</td><td style="text-align: center">–</td></tr>
+<tr><td>Config-file settings</td><td style="text-align: center">–</td><td style="text-align: center">✓</td><td style="text-align: center">–</td><td style="text-align: center">–</td></tr>
+<tr><td>Generated dispatch</td><td style="text-align: center">✓ <code>run</code>, <code>run_async</code></td><td style="text-align: center">✓</td><td style="text-align: center">–</td><td style="text-align: center">–</td></tr>
+<tr><td>Update a parsed value from another line</td><td style="text-align: center">–</td><td style="text-align: center">✓</td><td style="text-align: center">–</td><td style="text-align: center">✓</td></tr>
+</tbody></table>
+<p><a href="./CHECKLIST.html"><code>CHECKLIST.md</code></a> lists what winnow-args has and lacks in
+detail.</p>
+
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+    <a href="#" class="back-to-top" title="Back to top">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 15l-6-6-6 6"/>
+        </svg>
+    </a>
+    
+
+    <script src="..&#x2F;gitbook/gitbook.js"></script>
+    
+    <script src="..&#x2F;gitbook/collapsible.js"></script>
+    
+    
+    <script src="..&#x2F;gitbook/fontsettings.js"></script>
+    
+    <script src="..&#x2F;gitbook/search.js"></script>
+</body>
+</html>
