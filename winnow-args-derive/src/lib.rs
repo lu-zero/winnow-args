@@ -3282,8 +3282,8 @@ fn variant_names<'a>(
             } else {
                 return Err(meta.error(
                     "expected `name`, `alias`, `alias_hidden`, `hide`, `help`, `long_help`, `surface`, \
-                     `available_if` or `deprecated`; a command's options, such as `validate`, go on a \
-                     variant with fields or on the struct it holds",
+                     `available_if` or `deprecated`; a command's options, such as `validate` or `env(…)`, go on \
+                     a variant with fields or on the struct it holds",
                 ));
             }
             Ok(())
@@ -7568,7 +7568,15 @@ fn env_doc(meta: &syn::meta::ParseNestedMeta<'_>) -> syn::Result<spec::EnvDoc> {
             }
         } else if content.peek(syn::token::Paren) {
             if key != "choices" {
-                return Err(unknown_env_option(&key, &key.to_string()));
+                let name = key.to_string();
+                if matches!(
+                    name.as_str(),
+                    "help" | "long_help" | "default_note" | "deprecated"
+                ) {
+                    let message = format!("`{name}` takes text: `{name} = \"…\"`");
+                    return Err(syn::Error::new(key.span(), message));
+                }
+                return Err(unknown_env_option(&key, &name));
             }
             let list;
             syn::parenthesized!(list in content);

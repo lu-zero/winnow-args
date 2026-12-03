@@ -15,3 +15,9 @@ error: unknown `env` option `short`; expected `help`, `long_help`, `default_note
    |
 19 | #[arg(env("SHELL", short))]
    |                    ^^^^^
+
+error: `help` takes text: `help = "…"`
+  --> tests/ui/env_doc.rs:26:20
+   |
+26 | #[arg(env("SHELL", help("Which shell")))]
+   |                    ^^^^
