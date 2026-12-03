@@ -572,7 +572,7 @@ pub const fn stated_choices<T: FromArg>(stated: &[&str]) -> bool {
     true
 }
 
-const fn same(a: &str, b: &str) -> bool {
+pub(crate) const fn same(a: &str, b: &str) -> bool {
     same_bytes(a.as_bytes(), 0, a.len(), b.as_bytes(), 0, b.len())
 }
 

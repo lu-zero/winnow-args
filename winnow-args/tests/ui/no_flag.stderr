@@ -1,0 +1,23 @@
+error: a `no_flag` field is read from `env`: name the variable
+ --> tests/ui/no_flag.rs:6:5
+  |
+6 |     #[arg(no_flag)]
+  |     ^
+
+error: a `no_flag` field is read from `env` only: not a positional or a subcommand, no name, no `count`, no `global`, `negate`, `plus` or `hide_env`, and nothing about how a word is read
+  --> tests/ui/no_flag.rs:12:5
+   |
+12 |     #[arg(long, env = "THEME", no_flag)]
+   |     ^
+
+error: a `no_flag` field is read from `env` only: not a positional or a subcommand, no name, no `count`, no `global`, `negate`, `plus` or `hide_env`, and nothing about how a word is read
+  --> tests/ui/no_flag.rs:18:5
+   |
+18 |     #[arg(positional, env = "THEME", no_flag)]
+   |     ^
+
+error: a `no_flag` field is read from `env` only: not a positional or a subcommand, no name, no `count`, no `global`, `negate`, `plus` or `hide_env`, and nothing about how a word is read
+  --> tests/ui/no_flag.rs:26:5
+   |
+26 |     #[arg(env = "THEME", no_flag, count)]
+   |     ^

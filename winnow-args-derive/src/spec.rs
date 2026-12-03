@@ -148,6 +148,8 @@ pub(crate) struct ItemDoc {
     pub deprecated_env: Vec<String>,
     /// `(message, warn_at, remove_at)`.
     pub deprecated: Option<(String, Option<String>, Option<String>)>,
+    /// Read from `env` only.
+    pub no_flag: bool,
     pub choices_ty: Option<String>,
     pub require_equals: bool,
     pub global: bool,
@@ -337,6 +339,7 @@ fn item_toml(item: &ItemDoc) -> String {
     strings(&mut out, "env_fallback", &item.env_fallback);
     strings(&mut out, "deprecated_env", &item.deprecated_env);
     deprecated(&mut out, &item.deprecated);
+    flag(&mut out, "no_flag", item.no_flag);
     opt(&mut out, "choices_ty", &item.choices_ty);
     flag(&mut out, "require_equals", item.require_equals);
     flag(&mut out, "global", item.global);

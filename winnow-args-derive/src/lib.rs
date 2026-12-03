@@ -238,8 +238,10 @@ mod spec;
 ///   defaulted by the parse, unlike a field's `env = "VAR"`; the entry is
 ///   listed in an Environment section of `--help`, of the man and markdown
 ///   pages, and in the spec data. `in_short_help` lists it on `-h` too, which
-///   otherwise leaves the section out. `choices` are shown as possible values,
-///   never enforced. Repeat it for another variable. A flattened struct's
+///   otherwise leaves the section out. The parse never enforces `choices`;
+///   `winnow_args::env_var!(Cli, "VAR")` reads the variable on demand,
+///   checking the name at compile time and the value against `choices` and
+///   its type. Repeat it for another variable. A flattened struct's
 ///   variables are included; a subcommand's struct documents its own, and
 ///   none is inherited.
 ///
@@ -392,6 +394,12 @@ mod spec;
 ///   pages list them all; help shows `env`.
 /// - `deprecated_env("OLD")`: old names of `env`, read last. A value from one
 ///   records a `winnow_args::warn::Warning` naming `env` as the one to use.
+/// - `no_flag`, with `env`: no word sets the field, only its variable, read
+///   and checked as `env` reads a flag's. Help and the pages list it in the
+///   Environment section under the variable's name, on `-h` too, rather than
+///   among the options; an error names it `$VAR`. It takes no name, no
+///   `count`, no `global`, `negate`, `plus` or `hide_env`, and nothing about
+///   how a word is read.
 /// - `default = "…"`: parsed as the field's value when the command line, `env`
 ///   and `default_if` left it unset. On `Option<T>` the field is then `Some`.
 ///   A `Vec` takes it repeated, one value each, in order.
@@ -1863,6 +1871,7 @@ fn expand_arg_group(input: &DeriveInput) -> syn::Result<TokenStream2> {
                 complete: ::core::option::Option::None,
                 admonitions: &[],
                 warning: "",
+                no_flag: false,
             }
         });
         if spec_on {
@@ -2551,6 +2560,7 @@ fn occurrence_item(
         complete: ::core::option::Option::None,
         admonitions: &[],
         warning: "",
+        no_flag: false,
     }))
 }
 
@@ -2854,6 +2864,7 @@ fn spec_item(field: &Field) -> syn::Result<spec::ItemDoc> {
         env_fallback: field.env_fallback.clone(),
         deprecated_env: field.deprecated_env.clone(),
         deprecated: field.deprecation.as_ref().map(DeprecationDoc::spec),
+        no_flag: field.no_flag,
         choices_ty: if field.arg_group.is_some() {
             None
         } else {
@@ -3681,6 +3692,8 @@ enum DoubleDash {
 
 struct Field {
     ident: Ident,
+    /// `no_flag`: read from `env` only, no word sets it.
+    no_flag: bool,
     /// The name the documentation finds the field's type under, when it is
     /// not the type's own.
     spec: Option<String>,
@@ -3917,6 +3930,7 @@ impl Field {
         let hide_choices = self.hide_choices;
         let choices_open = self.choices_open;
         let deprecated = DeprecationDoc::tokens(self.deprecation.as_ref());
+        let no_flag = self.no_flag;
         quote! {
             ::winnow_args::help::Item {
                 short: #short,
@@ -3953,6 +3967,7 @@ impl Field {
                 complete: #complete,
                 admonitions: &[#(#admonitions),*],
                 warning: "",
+                no_flag: #no_flag,
             }
         }
     }
@@ -4458,6 +4473,7 @@ impl Field {
             Role::Flag { .. } => match self.plus {
                 Some(c) => format!("+{c}"),
                 None if self.arg_group.is_some() => kebab_case(&self.ident.unraw().to_string()),
+                None if self.no_flag => format!("${}", self.env.as_deref().unwrap_or_default()),
                 None => unreachable!("every flag has a name"),
             },
             Role::Positional { name, .. } => name.clone(),
@@ -6784,7 +6800,9 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
     });
     let help_examples: Vec<TokenStream2> = help_examples.collect();
     let help_env_vars = env_vars.iter().map(|env| {
-        let name = text(&env.name);
+        // The name and the choices are not prose: `env_var!` finds and checks
+        // a variable by them, with or without `help-text`.
+        let name = &env.name;
         let help = text(&env.help);
         let long_help = text(&env.long_help);
         let default_note = text(&env.default_note);
@@ -6805,7 +6823,7 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
         };
         let hide = env.hide;
         let in_short_help = env.in_short_help;
-        let choices = env.choices.iter().map(|c| text(c)).collect::<Vec<_>>();
+        let choices = &env.choices;
         let choice_help = env.choice_help.iter().map(|h| text(h)).collect::<Vec<_>>();
         let hide_choices = env.hide_choices;
         quote! {
@@ -9002,6 +9020,8 @@ struct FieldAttrs {
     value_name: Option<String>,
     hint: Option<syn::Ident>,
     complete: Option<syn::Path>,
+    /// Read from `env` only: no word sets it.
+    no_flag: bool,
 }
 
 fn field(f: &syn::Field) -> syn::Result<Field> {
@@ -9016,6 +9036,7 @@ fn field(f: &syn::Field) -> syn::Result<Field> {
         attr.parse_nested_meta(|meta| arg_option(&mut opt, &meta, &bare))?;
     }
     let FieldAttrs {
+        no_flag,
         short,
         mut long,
         positional,
@@ -9407,6 +9428,42 @@ fn field(f: &syn::Field) -> syn::Result<Field> {
     } else {
         None
     };
+    if no_flag
+        && (positional
+            || subcommand
+            || arg_group
+            || global
+            || short.is_some()
+            || long.is_some()
+            || !alias.is_empty()
+            || !visible.is_empty()
+            || !short_aliases.is_empty()
+            || negate.is_some()
+            || plus.is_some()
+            || default_missing.is_some()
+            || negative_numbers
+            || numeric_numbers
+            || hyphen_values
+            || require_equals
+            || keep_equals
+            || detached_only
+            || two_dashes
+            || prefix
+            || values != 1
+            || values_max.is_some()
+            || value_terminator.is_some()
+            || stop_flags
+            || keywords
+            || count
+            || hide_env)
+    {
+        return error(
+            "a `no_flag` field is read from `env` only: not a positional or a subcommand, \
+             no name, no `count`, no `global`, `negate`, `plus` or `hide_env`, and nothing \
+             about how a word is read"
+                .into(),
+        );
+    }
     let role = if arg_group {
         Role::Flag {
             short: None,
@@ -9446,7 +9503,7 @@ fn field(f: &syn::Field) -> syn::Result<Field> {
     } else {
         // Like bpaf: a flag with no names is `--field-name` (unless it is
         // spelled only `+c`).
-        if short.is_none() && long.is_none() && plus.is_none() {
+        if short.is_none() && long.is_none() && plus.is_none() && !no_flag {
             long = Some(bare.replace('_', "-"));
         }
         let mut seen_longs = Vec::new();
@@ -9577,11 +9634,15 @@ fn field(f: &syn::Field) -> syn::Result<Field> {
             "`deprecated_env` names the old names of `env`, which this field has none of".into(),
         );
     }
+    if no_flag && env.is_none() {
+        return error("a `no_flag` field is read from `env`: name the variable".into());
+    }
     if deprecation.is_some() && matches!(role, Role::Subcommand) {
         return error("`deprecated` is for a flag, a positional or a subcommand variant".into());
     }
     Ok(Field {
         ident,
+        no_flag,
         spec,
         kind,
         role,
@@ -9750,6 +9811,8 @@ fn arg_option(
         opt.hide_default_value = true;
     } else if meta.path.is_ident("hide_env") {
         opt.hide_env = true;
+    } else if meta.path.is_ident("no_flag") {
+        opt.no_flag = true;
     } else if meta.path.is_ident("display_order") {
         opt.display_order = Some(
             meta.value()?
@@ -9975,7 +10038,7 @@ fn arg_option(
         return Err(meta.error(
                 "unknown `arg` option; expected one of `short`, `long`, `alias`, `visible_alias`, `global`, `count`, \
                  `positional`, `value_name`, `double_dash`, `subcommand`, `flatten`, `sequence`, `unknown`, `skip`, \
-                 `delimiter`, `choices`, `choices_strict`, `hide_choices`, `env`, `env_fallback`, `deprecated_env`, `default`, `default_missing`, `allow_negative_numbers`, `numeric`, \
+                 `delimiter`, `choices`, `choices_strict`, `hide_choices`, `env`, `env_fallback`, `deprecated_env`, `no_flag`, `default`, `default_missing`, `allow_negative_numbers`, `numeric`, \
                  `allow_hyphen_values`, `require_equals`, `keep_equals`, `detached_only`, `negate`, `bool_value`, `two_dashes`, `prefix`, `values`, `value_names`, \
                  `value_terminator`, `default_fn`, `default_from`, `default_note`, `default_if`, `from_str`, `parse_with`, \
                  `stop_flags`, `plus`, `keywords`, `conflicts`, `overrides`, `override_self`, `requires`, `required`, `required_unless`, `required_unless_all`, `required_if`, `required_if_all`, `requires_if`, `exclusive`, \

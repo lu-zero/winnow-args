@@ -883,6 +883,66 @@ where
     }
 }
 
+/// The environment variable `NAME` that `Cli` documents with
+/// `#[arg(env("NAME", …))]`, read and converted: `Ok(None)` when it is unset.
+///
+/// The name is checked at compile time: one the command does not document,
+/// itself or through a flattened struct, does not build. The value is read
+/// as a flag's variable is: one outside the documented `choices`, or one
+/// the type refuses, is an [`Error`] naming it as `$NAME`; a deprecated
+/// variable records a [`Warning`](crate::warn::Warning).
+///
+/// ```
+/// # #[cfg(feature = "derive")] {
+/// use winnow_args::{Args, env_var, with_env};
+///
+/// #[derive(Args)]
+/// #[arg(env("TOOL_THEME", help = "The colours", choices("dark", "light")))]
+/// struct Cli {
+///     #[arg(short, long)]
+///     verbose: bool,
+/// }
+///
+/// with_env(&[("TOOL_THEME", "dark")], || {
+///     let theme: Option<String> = env_var!(Cli, "TOOL_THEME").unwrap();
+///     assert_eq!(theme.as_deref(), Some("dark"));
+/// });
+/// with_env(&[("TOOL_THEME", "blue")], || {
+///     let error = env_var!(Cli, "TOOL_THEME").map(|_: Option<String>| ()).unwrap_err();
+///     assert_eq!(error.to_string(), "invalid value `blue` for `$TOOL_THEME`: expected one of dark, light");
+/// });
+/// # }
+/// ```
+///
+/// A name `Cli` does not document is a compile error:
+///
+/// ```compile_fail
+/// # use winnow_args::{Args, env_var};
+/// # #[derive(Args)]
+/// # #[arg(env("TOOL_THEME", help = "The colours"))]
+/// # struct Cli { #[arg(short, long)] verbose: bool }
+/// let theme: Option<String> = env_var!(Cli, "TOOL_THEMES").unwrap();
+/// ```
+#[macro_export]
+macro_rules! env_var {
+    ($command:ty, $name:literal) => {{
+        const __WA_DOCUMENTED: &'static $crate::help::EnvVar =
+            match $crate::env::documented(<$command as $crate::Args>::HELP.env_vars, $name) {
+                ::core::option::Option::Some(documented) => documented,
+                ::core::option::Option::None => ::core::panic!(::core::concat!(
+                    "`",
+                    $name,
+                    "` is not a variable `",
+                    ::core::stringify!($command),
+                    "` documents with `env(\"",
+                    $name,
+                    "\", …)`"
+                )),
+            };
+        $crate::env::documented_value(__WA_DOCUMENTED)
+    }};
+}
+
 /// Help prose the derive emits: kept with the `help-text` feature.
 #[cfg(feature = "help-text")]
 #[doc(hidden)]
