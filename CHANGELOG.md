@@ -4,7 +4,7 @@ What changed in each release of `winnow-args`, `winnow-args-derive`,
 `winnow-args-spec`, `winnow-args-man` and `winnow-args-markdown`, which are
 released together. Versions follow [semver](https://semver.org).
 
-## Unreleased
+## 0.6.7 (2026-12-03)
 
 - **Fixed**: an extra word before `--` is reported as an unexpected argument
   when the `double_dash = "required"` positional is hidden, instead of by the
@@ -29,6 +29,10 @@ released together. Versions follow [semver](https://semver.org).
 - **New**: `#[arg(env = "VAR", no_flag)]`, a field set by its variable only:
   parsed and checked as a flag's variable is, listed in the Environment
   section of `-h`, `--help` and the pages rather than among the options.
+- **Changed**: `help::Command` and the spec's `Command` gain `env_vars`,
+  `help::Item` and the spec's `Item` gain `no_flag`. A value written by hand
+  that ends in `..Command::EMPTY`, `..Item::EMPTY` or `..Default::default()`
+  builds as before; one that lists every field needs the new ones.
 
 ## 0.6.6 (2026-11-29)
 

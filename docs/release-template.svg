@@ -21,16 +21,16 @@
 
 <g transform="translate(80,470)">
 <text y="0" class="s" font-size="30" fill="#5fafaf" font-weight="700">What's new</text>
-<text y="58" class="m f" font-size="26">a group as one enum</text>
-<text y="108" class="m f" font-size="26">global() in relations</text>
-<text y="158" class="m f" font-size="26">override_self=first</text>
-<text y="208" class="m f" font-size="26">numeric flags and operands</text>
+<text y="58" class="m f" font-size="26">env("NAME", …)</text>
+<text y="108" class="m f" font-size="26">no_flag</text>
+<text y="158" class="m f" font-size="26">env_var!(Cli, "NAME")</text>
+<text y="208" class="m f" font-size="26">completion</text>
 </g>
 <g class="s" font-size="26" fill="#8a8a8a">
-<text x="600" y="528">ArgGroup derive</text>
-<text x="600" y="578">name an ancestor's flag</text>
-<text x="600" y="628">keeps the re-given value</text>
-<text x="600" y="678">on flags and positionals</text>
+<text x="600" y="528">an Environment section</text>
+<text x="600" y="578">set by a variable only</text>
+<text x="600" y="628">checked at compile time</text>
+<text x="600" y="678">flags on an empty word</text>
 </g>
 
 <!-- terminal -->
@@ -39,14 +39,15 @@
 <rect width="640" height="660" rx="16" fill="#0f1011" stroke="#2a2c2f" stroke-width="2"/>
 <circle cx="32" cy="32" r="8" fill="#d75f5f"/><circle cx="60" cy="32" r="8" fill="#d7af5f"/><circle cx="88" cy="32" r="8" fill="#5faf5f"/>
 <g transform="translate(32,110)">
-<text class="m t" font-size="22.5"><tspan class="g">$</tspan> prog --help</text>
-<text y="60" class="m" font-size="22.5"><tspan class="t">  Use </tspan><tspan class="f">`--fast`</tspan><tspan class="t"> to </tspan><tspan class="h">really</tspan><tspan class="t"> go.</tspan></text>
-<text y="156" class="m t" font-size="22.5"><tspan class="g">$</tspan> prog -q -v</text>
-<text y="204" class="m" font-size="22.5"><tspan class="r">error:</tspan><tspan class="t"> `-q` conflicts with `</tspan><tspan fill="#d78787">-v`</tspan></text>
-<text y="288" class="m t" font-size="22.5"><tspan class="g">$</tspan> prog +1</text>
-<text y="336" class="m" font-size="22.5"><tspan class="c">ok:</tspan><tspan class="t"> index 1 from the left</tspan></text>
-<text y="420" class="m t" font-size="22.5"><tspan class="g">$</tspan> prog +foo</text>
-<text y="468" class="m" font-size="22.5"><tspan class="r">error:</tspan><tspan class="t"> invalid value '+foo' for INDEX</tspan></text>
+<text class="m t" font-size="22.5"><tspan class="g">$</tspan> prog -h</text>
+<text y="48" class="m h" font-size="22.5">Environment:</text>
+<text y="96" class="m t" font-size="22.5">  <tspan class="f">PROG_JOBS</tspan>   Jobs to run at once</text>
+<text y="144" class="m t" font-size="22.5">  <tspan class="f">PROG_THEME</tspan>  Color theme</text>
+<text y="228" class="m t" font-size="22.5"><tspan class="g">$</tspan> PROG_THEME=blue prog</text>
+<text y="276" class="m" font-size="22.5"><tspan class="r">error:</tspan><tspan class="t"> invalid value `blue`</tspan></text>
+<text y="324" class="m t" font-size="22.5">  for `$PROG_THEME`</text>
+<text y="408" class="m t" font-size="22.5"><tspan class="g">$</tspan> PROG_JOBS=4 prog</text>
+<text y="456" class="m" font-size="22.5"><tspan class="c">ok:</tspan><tspan class="t"> jobs 4</tspan></text>
 </g>
 </g>
 
