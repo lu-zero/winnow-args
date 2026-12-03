@@ -22,4 +22,11 @@ struct UnknownSwitch {
     verbose: bool,
 }
 
+#[derive(Args)]
+#[arg(env("SHELL", help("Which shell")))]
+struct TextAsList {
+    #[arg(long)]
+    verbose: bool,
+}
+
 fn main() {}

@@ -129,7 +129,7 @@ fn a_subcommand_does_not_inherit_the_variables() {
 
 /// Variables documented by a struct that is flattened.
 #[derive(Args, Debug)]
-#[arg(env("PAGER", help = "What shows long output."))]
+#[arg(env("PAGER", help = "What shows long output.", in_short_help))]
 struct Paging {
     #[arg(long)]
     no_pager: bool,
@@ -154,4 +154,11 @@ fn a_flattened_struct_s_variables_are_included() {
     let page =
         with_env(&[("COLUMNS", "80")], || error.render_help("viewer")).expect("a help request");
     assert!(page.contains("What shows long output."), "{page}");
+    // Marked in the flattened struct, it is on the short page too; the
+    // parent's own, unmarked, is not.
+    let error: Error = Viewer::parse_from(["-h"]).unwrap_err();
+    let short =
+        with_env(&[("COLUMNS", "80")], || error.render_help("viewer")).expect("a help request");
+    assert!(short.contains("PAGER"), "{short}");
+    assert!(!short.contains("EDITOR"), "{short}");
 }
