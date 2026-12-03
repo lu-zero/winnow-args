@@ -41,7 +41,18 @@ use winnow_args::{Args, Subcommand, ValueEnum, report};
     ),
     effect = "read",
     output("text", default, help = "The output form"),
-    exit_code(0, "an exit status")
+    exit_code(0, "an exit status"),
+    env(
+        "GALLERY_HOME",
+        help = "A variable the program reads, not a flag: `--help` lists it",
+        default_note = "~/.gallery"
+    ),
+    env(
+        "GALLERY_THEME",
+        help = "One marked `in_short_help`, on `-h` too",
+        choices("dark" = "A choice with help", "light"),
+        in_short_help
+    )
 )]
 struct Gallery {
     /// A count, `-vv` is two, and `global`
