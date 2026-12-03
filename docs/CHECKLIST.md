@@ -262,6 +262,17 @@ Legend: `[x]` done, covered by a test · `[~]` partly · `[ ]` not yet.
 - [x] Relations across `flatten`: `conflicts` and `requires` on the parent
       name a flattened flag by spelling, at any depth; the other rules stay
       local
+- [x] A field read from the environment only: `#[arg(env = "VAR",
+      no_flag)]`, parsed and checked as a flag's variable is, listed in the
+      Environment section instead of the options (0.6.7)
+- [x] A documented variable read on demand: `env_var!(Cli, "NAME")`, the name
+      checked against the command's `env("NAME", …)` at compile time, the
+      value converted and its `choices` enforced as a flag's are, the same
+      error naming `$NAME` (0.6.7)
+- [ ] Unknown variables under the program's prefix refused (usage's
+      `unknown_env(prefix = "…", allow(…))`): every field's `env`,
+      `env_fallback`, `deprecated_env` and every documented `env(…)` known,
+      across the whole tree
 
 ### Commands
 

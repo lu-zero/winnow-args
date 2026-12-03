@@ -298,6 +298,10 @@ pub struct Item {
     /// What to know before using it, shown by `--help` as `Warning: …` after
     /// the [`admonitions`](Item::admonitions); empty for none.
     pub warning: &'static str,
+    /// Read from its [`env`](Item::env) variable only: no word on the command
+    /// line sets it. Help lists it in the Environment section, under the
+    /// variable's name, rather than among the options.
+    pub no_flag: bool,
 }
 
 impl Item {
@@ -338,7 +342,14 @@ impl Item {
         complete: None,
         admonitions: &[],
         warning: "",
+        no_flag: false,
     };
+
+    /// Whether help lists it among the options or the arguments: shown, and
+    /// set by the command line.
+    pub(crate) fn listed(&self) -> bool {
+        !self.hide && !self.no_flag
+    }
 }
 
 /// Whether two items of different `parts` are spelled alike (a short letter,
@@ -1107,7 +1118,7 @@ fn page(
         layout,
     );
 
-    let visible: Vec<&Item> = command.items.iter().filter(|i| !i.hide).collect();
+    let visible: Vec<&Item> = command.items.iter().filter(|i| i.listed()).collect();
     let mut headings: Vec<Option<&str>> = vec![None];
     for item in visible.iter().filter(|i| !i.positional) {
         if !headings.contains(&item.heading) {
@@ -1242,7 +1253,7 @@ fn flat_commands(out: &mut String, command: &Command, path: &[&str], layout: Lay
             .command
             .items
             .iter()
-            .filter(|i| !i.positional && !i.hide);
+            .filter(|i| !i.positional && i.listed());
         rows.extend(flags.map(|i| (flag_spec(i, style), describe(i, long, style))));
         if long && !about.is_empty() && !rows.is_empty() {
             out.push('\n');
@@ -1546,7 +1557,7 @@ fn painted_usage(line: &str, path: &[&str], style: Style) -> String {
 pub(crate) fn usage(command: &Command, path: &[&str], style: Style) -> String {
     let mut line = Style::paint(style.program(), &path.join(" "));
     let mut cell = Cell::default();
-    if command.items.iter().any(|i| !i.positional && !i.hide) || command.help_flag {
+    if command.items.iter().any(|i| !i.positional && i.listed()) || command.help_flag {
         cell.push(Ink::NONE, " ");
         cell.push_placeholder(style, false, "OPTIONS");
     }
@@ -1656,7 +1667,7 @@ fn describe(item: &Item, long: bool, style: Style) -> String {
     };
     let label = |label: &str| Style::paint(style.dim(), label);
     let close = || Style::paint(style.dim(), "]");
-    if let Some(env) = item.env {
+    if let Some(env) = item.env.filter(|_| !item.no_flag) {
         let env = Style::paint(style.env(), env);
         add(format!("{}{env}{}", label("[env: "), close()));
     }
@@ -1691,25 +1702,34 @@ fn describe(item: &Item, long: bool, style: Style) -> String {
     text
 }
 
-/// The Environment section: every visible variable on the long page, and on
-/// the short one only those marked `in_short_help`. Out of line: inlined into
-/// [`page`], it made every page slower, with variables or without.
+/// The Environment section: the fields read from a variable only, then the
+/// documented variables. The fields are inputs, on both pages as options are;
+/// a documented variable is on the short page only when `in_short_help`, and
+/// one a field already lists under its name is not listed twice. Out of line:
+/// inlined into [`page`], it made every page slower, with variables or without.
 #[inline(never)]
 fn environment(out: &mut String, command: &Command, layout: Layout) {
     let Layout { long, style, .. } = layout;
-    let rows: Vec<(Cell, String)> = command
-        .env_vars
+    let fields: Vec<&Item> = command
+        .items
         .iter()
-        .filter(|e| !e.hide && (long || e.in_short_help))
-        .map(|e| (env_name(e, style), describe_env(e, long, style)))
+        .filter(|i| i.no_flag && !i.hide)
         .collect();
+    let mut rows: Vec<(Cell, String)> = fields
+        .iter()
+        .filter_map(|i| Some((variable(i.env?, style), describe(i, long, style))))
+        .collect();
+    let documented = command.env_vars.iter().filter(|e| {
+        !e.hide && (long || e.in_short_help) && !fields.iter().any(|f| f.env == Some(e.name))
+    });
+    rows.extend(documented.map(|e| (variable(e.name, style), describe_env(e, long, style))));
     section(out, "Environment", None, &rows, layout);
 }
 
-/// A variable's name, as the left-hand cell of its Environment row.
-fn env_name(env: &EnvVar, style: Style) -> Cell {
+/// A variable's name, as the Environment section shows it.
+fn variable(name: &str, style: Style) -> Cell {
     let mut cell = Cell::default();
-    cell.push(style.env(), env.name);
+    cell.push(style.env(), name);
     cell
 }
 

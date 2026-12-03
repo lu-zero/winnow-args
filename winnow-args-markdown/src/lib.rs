@@ -91,9 +91,13 @@ pub fn render(page: &Page<'_>) -> String {
         }
         out.push('\n');
     }
-    let env_vars: Vec<&EnvVar> = command.env_vars.iter().filter(|e| !e.hide).collect();
-    if !env_vars.is_empty() {
+    let env_vars: Vec<&EnvVar> = command.listed_env_vars().collect();
+    let fields: Vec<&Item> = command.env_fields().collect();
+    if !env_vars.is_empty() || !fields.is_empty() {
         heading(&mut out, "Environment");
+        for item in fields {
+            push_described(&mut out, item.env.as_deref().unwrap_or_default(), item, "");
+        }
         for env in env_vars {
             push_env(&mut out, env);
         }
@@ -188,7 +192,13 @@ fn push_env(out: &mut String, env: &EnvVar) {
 }
 
 fn push_item(out: &mut String, item: &Item, indent: &str) {
-    push_term(out, &item.synopsis(), &escape(&item.description()), indent);
+    push_described(out, &item.synopsis(), item, indent);
+}
+
+/// An item as one list entry under `term`: its synopsis, or for a field read
+/// from a variable only, the variable.
+fn push_described(out: &mut String, term: &str, item: &Item, indent: &str) {
+    push_term(out, term, &escape(&item.description()), indent);
     if let Some(choices) = item.listed_choices() {
         if item.choices_open {
             out.push_str(&format!("{indent}  Suggested values:\n"));
@@ -418,6 +428,28 @@ mod tests {
         assert!(root.contains("  * `always`: Force color\n"), "{root}");
         // Hidden: not listed.
         assert!(!root.contains("OLD"), "{root}");
+    }
+
+    #[test]
+    fn a_field_read_from_a_variable_only_is_listed_under_it() {
+        let command = Command {
+            name: "tool".to_owned(),
+            items: vec![Item {
+                env: Some("TOOL_HOME".to_owned()),
+                help: "Where state lives.".to_owned(),
+                no_flag: true,
+                ..Item::default()
+            }],
+            ..Command::default()
+        };
+        let pages = render_pages(&command, "tool").unwrap();
+        let root = &pages[0].1;
+        let (options, environment) = root.split_once("## Environment\n\n").expect(root);
+        assert!(!options.contains("TOOL_HOME"), "{root}");
+        assert!(
+            environment.contains("* `TOOL_HOME` — Where state lives.\n"),
+            "{root}"
+        );
     }
 
     #[test]

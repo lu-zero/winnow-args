@@ -21,6 +21,7 @@ mod diagnostic;
 mod double_dash;
 #[cfg(feature = "help-text")]
 mod env_doc;
+mod env_read;
 mod external;
 mod fallbacks;
 mod flags;

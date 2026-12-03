@@ -67,3 +67,49 @@ pub fn value<T: FromArg>(name: &str) -> Result<Option<T>, Error> {
         .map(Some)
         .map_err(|cause| Error::invalid_value(0, format!("${name}"), bytes, cause))
 }
+
+/// The variable `name` among those a command documents, found at compile
+/// time by [`env_var!`](crate::env_var), which refuses a name not there.
+#[doc(hidden)]
+pub const fn documented(
+    vars: &'static [crate::help::EnvVar],
+    name: &str,
+) -> Option<&'static crate::help::EnvVar> {
+    let mut at = 0;
+    while at < vars.len() {
+        if crate::value::same(vars[at].name, name) {
+            return Some(&vars[at]);
+        }
+        at += 1;
+    }
+    None
+}
+
+/// A documented variable read as [`env_var!`](crate::env_var) reads it:
+/// unset is `None`; a value outside its `choices`, or one `T` refuses, is an
+/// error naming it as `$NAME`, as a flag's variable is; a deprecated one
+/// records a [`Warning`](crate::warn::Warning).
+#[doc(hidden)]
+pub fn documented_value<T: FromArg>(documented: &crate::help::EnvVar) -> Result<Option<T>, Error> {
+    let name = documented.name;
+    let Some(raw) = var(name) else {
+        return Ok(None);
+    };
+    if let Some(deprecation) = documented.deprecated {
+        crate::warn::record(crate::warn::Warning {
+            kind: crate::warn::WarningKind::Env,
+            name: name.to_owned(),
+            deprecation: Some(*deprecation),
+            replacement: None,
+        });
+    }
+    let bytes = BStr::new(raw.as_encoded_bytes());
+    let choices = documented.choices;
+    if !choices.is_empty() && !choices.iter().any(|c| c.as_bytes() == &**bytes) {
+        let cause = crate::value::ChoiceError { choices };
+        return Err(Error::invalid_value(0, format!("${name}"), bytes, cause));
+    }
+    T::from_arg(bytes)
+        .map(Some)
+        .map_err(|cause| Error::invalid_value(0, format!("${name}"), bytes, cause))
+}

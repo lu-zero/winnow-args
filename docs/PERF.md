@@ -1557,3 +1557,26 @@ extra text still fits before the next page-aligned section — so the stripped
 sizes are unchanged to the byte (594 952 and 1 774 600). `Command` carries a
 16-byte `&'static [EnvVar]` for it: 2 960 bytes over mise's 185 commands,
 which is `parse-n-mise-wa`'s `.data` (314 744 → 317 704) and its `.text` +16.
+
+## 67. Reading a variable no flag sets: `no_flag` and `env_var!`
+
+`#[arg(env = "VAR", no_flag)]` is a field no word sets: a flag with no
+names, filled by the variable as `env` fills any flag, and `help::Item` gains
+`no_flag` so help lists it under the Environment section. `env_var!(Cli,
+"NAME")` finds a documented variable at compile time and reads it with
+`env::documented_value`, a function a program calls only when it asks.
+
+`help::Item` stays 296 bytes: the new `bool` fits in padding. Release-lto,
+pinned, `perf stat` median of 21, against `5d98d71`:
+
+| program | | before | after |
+|---|---|------:|------:|
+| `parse-n-wa` | `PARSE_N=0` | 246 727 | 246 687 |
+| `parse-n-wa` | one parse | 2 628 | 2 646 |
+| `parse-n-mise-wa` | `PARSE_N=0` | 277 292 | 277 223 |
+| `parse-n-mise-wa` | one parse | 3 809 | 3 796 |
+| `help-n-mise-wa --help` | per render | 298 934 | 299 117 |
+
+All within noise; the stripped sizes are identical to the byte (398 344 and
+1 709 064). Neither program has a `no_flag` field or calls `env_var!`, so
+they pay only for the Environment section looking for fields to list.

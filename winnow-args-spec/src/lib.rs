@@ -372,6 +372,9 @@ pub struct Item {
     pub deprecated_env: Vec<String>,
     /// Why, and until when, it is deprecated.
     pub deprecated: Option<Deprecated>,
+    /// Read from [`env`](Item::env) only: no word sets it, and the pages list
+    /// it under the environment rather than among the options.
+    pub no_flag: bool,
     /// The value must be attached (`--name=value`).
     pub require_equals: bool,
     /// Also accepted on subcommands of this command.
@@ -800,7 +803,12 @@ impl Command {
             return self.usage.clone();
         }
         let mut line = path.join(" ");
-        if self.items.iter().any(|item| !item.positional && !item.hide) || self.help_flag {
+        if self
+            .items
+            .iter()
+            .any(|item| !item.positional && item.listed())
+            || self.help_flag
+        {
             line.push_str(" [OPTIONS]");
         }
         for item in self
@@ -830,12 +838,30 @@ impl Command {
         line
     }
 
+    /// The visible fields read from a variable only, which the pages list
+    /// under the environment, before the variables it documents.
+    pub fn env_fields(&self) -> impl Iterator<Item = &Item> {
+        self.items.iter().filter(|item| item.no_flag && !item.hide)
+    }
+
+    /// The documented variables the pages list: the visible ones no `no_flag`
+    /// field already lists under its name.
+    pub fn listed_env_vars(&self) -> impl Iterator<Item = &EnvVar> {
+        let read: Vec<&str> = self
+            .env_fields()
+            .filter_map(|item| item.env.as_deref())
+            .collect();
+        self.env_vars
+            .iter()
+            .filter(move |e| !e.hide && !read.contains(&e.name.as_str()))
+    }
+
     /// Visible items in help's section order.
     pub fn grouped(&self) -> Grouped<'_> {
         let (arguments, flags): (Vec<&Item>, Vec<&Item>) = self
             .items
             .iter()
-            .filter(|item| !item.hide)
+            .filter(|item| item.listed())
             .partition(|item| item.positional);
         let mut options = Vec::new();
         let mut headings: Vec<(&str, Vec<&Item>)> = Vec::new();
@@ -952,6 +978,12 @@ impl Command {
 }
 
 impl Item {
+    /// Whether the pages list it among the options or the arguments: shown,
+    /// and set by the command line.
+    pub fn listed(&self) -> bool {
+        !self.hide && !self.no_flag
+    }
+
     /// The value placeholder that follows the spellings, including its separator.
     pub fn value_suffix(&self) -> String {
         let Some(name) = self.value_name.as_deref() else {
@@ -1009,7 +1041,13 @@ impl Item {
     /// [`prose`](Self::prose) plus the notes help appends.
     pub fn description(&self) -> String {
         let mut text = self.prose().to_owned();
-        if let Some(env) = &self.env {
+        if self.no_flag {
+            // Listed under its variable: only the others are said.
+            if !self.env_fallback.is_empty() {
+                let also = self.env_fallback.join(", ");
+                append_note(&mut text, &format!("[also: {also}]"));
+            }
+        } else if let Some(env) = &self.env {
             let names: Vec<&str> = std::iter::once(env.as_str())
                 .chain(self.env_fallback.iter().map(String::as_str))
                 .collect();
@@ -1528,6 +1566,7 @@ fn parse_items(table: &Table) -> Result<Vec<ItemDraft>, Error> {
                 env_fallback: strings(row, "env_fallback")?,
                 deprecated_env: strings(row, "deprecated_env")?,
                 deprecated: deprecated(row)?,
+                no_flag: flag(row, "no_flag")?,
                 require_equals: flag(row, "require_equals")?,
                 global: flag(row, "global")?,
                 optional_value: flag(row, "optional_value")?,
@@ -2098,6 +2137,38 @@ mod tests {
         .unwrap()
         .stitch("Cli")
         .unwrap()
+    }
+
+    #[test]
+    fn a_variable_a_no_flag_field_reads_is_listed_once() {
+        let command = Command {
+            items: vec![Item {
+                env: Some("BOTH_MODE".to_owned()),
+                no_flag: true,
+                ..Item::default()
+            }],
+            env_vars: vec![
+                EnvVar {
+                    name: "BOTH_MODE".to_owned(),
+                    ..EnvVar::default()
+                },
+                EnvVar {
+                    name: "OTHER".to_owned(),
+                    ..EnvVar::default()
+                },
+            ],
+            ..Command::default()
+        };
+        let fields: Vec<_> = command
+            .env_fields()
+            .filter_map(|item| item.env.as_deref())
+            .collect();
+        assert_eq!(fields, ["BOTH_MODE"]);
+        let listed: Vec<_> = command
+            .listed_env_vars()
+            .map(|env| env.name.as_str())
+            .collect();
+        assert_eq!(listed, ["OTHER"]);
     }
 
     #[test]

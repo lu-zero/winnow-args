@@ -19,9 +19,16 @@ released together. Versions follow [semver](https://semver.org).
   variable no flag reads: listed in an Environment section of `--help` (and of
   `-h` for the ones marked `in_short_help`), in the spec data, and in the man
   (`.SH ENVIRONMENT`) and markdown (`## Environment`) pages, a flattened
-  struct's included. Documentation only — nothing is read, no default
-  applied, subcommands do not inherit it — where a field's
-  `#[arg(env = "VAR")]` reads the variable.
+  struct's included. The parse reads none of them — no default applied,
+  subcommands do not inherit them — where a field's `#[arg(env = "VAR")]`
+  reads the variable.
+- **New**: `env_var!(Cli, "NAME")` reads a variable `Cli` documents with
+  `env("NAME", …)`: a name it does not document is a compile error, a value
+  outside its `choices` or refused by the type an error naming `$NAME`, as
+  for a flag's variable; a deprecated one records a warning.
+- **New**: `#[arg(env = "VAR", no_flag)]`, a field set by its variable only:
+  parsed and checked as a flag's variable is, listed in the Environment
+  section of `-h`, `--help` and the pages rather than among the options.
 
 ## 0.6.6 (2026-11-29)
 

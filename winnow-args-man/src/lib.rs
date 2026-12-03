@@ -196,9 +196,14 @@ impl Manual {
                 item_tp(&mut doc, item);
             }
         }
-        let env_vars: Vec<&EnvVar> = command.env_vars.iter().filter(|e| !e.hide).collect();
-        if !env_vars.is_empty() {
+        let env_vars: Vec<&EnvVar> = command.listed_env_vars().collect();
+        let fields: Vec<&Item> = command.env_fields().collect();
+        if !env_vars.is_empty() || !fields.is_empty() {
             doc.control("SH", ["ENVIRONMENT"]);
+            for item in fields {
+                let name = item.env.as_deref().unwrap_or_default();
+                described_tp(&mut doc, vec![bold(name)], item);
+            }
             for env in env_vars {
                 env_tp(&mut doc, env);
             }
@@ -385,7 +390,13 @@ fn env_tp(doc: &mut Roff, env: &EnvVar) {
 }
 
 fn item_tp(doc: &mut Roff, item: &Item) {
-    term(doc, tag(item), &item.description());
+    described_tp(doc, tag(item), item);
+}
+
+/// An item as one `.TP` entry under `tag`: its spellings, or for a field read
+/// from a variable only, the variable.
+fn described_tp(doc: &mut Roff, tag: Vec<Inline>, item: &Item) {
+    term(doc, tag, &item.description());
     if let Some(choices) = item.listed_choices() {
         doc.control("sp", std::iter::empty::<&str>());
         let heading = if item.choices_open {
@@ -500,6 +511,42 @@ mod tests {
         assert!(page.contains("\\fBalways\\fR: Force color"), "{page}");
         // Hidden: no entry.
         assert!(!page.contains("OLD"), "{page}");
+    }
+
+    #[test]
+    fn a_field_read_from_a_variable_only_is_listed_under_it() {
+        let command = Command {
+            name: "tool".to_owned(),
+            items: vec![
+                Item {
+                    long: Some("verbose".to_owned()),
+                    help: "Talk more.".to_owned(),
+                    ..Item::default()
+                },
+                Item {
+                    env: Some("TOOL_HOME".to_owned()),
+                    help: "Where state lives.".to_owned(),
+                    no_flag: true,
+                    ..Item::default()
+                },
+            ],
+            env_vars: vec![EnvVar {
+                name: "TOOL_PAGER".to_owned(),
+                help: "What pages.".to_owned(),
+                ..EnvVar::default()
+            }],
+            ..Command::default()
+        };
+        let page = Manual::default().render(&pages(&command, "tool").unwrap()[0]);
+        let (options, environment) = page.split_once(".SH ENVIRONMENT\n").expect(&page);
+        assert!(!options.contains("TOOL_HOME"), "{page}");
+        let (field, documented) = (
+            environment.find("TOOL_HOME"),
+            environment.find("TOOL_PAGER"),
+        );
+        assert!(field.is_some() && field < documented, "{page}");
+        assert!(environment.contains("Where state lives."), "{page}");
+        assert!(!environment.contains("[env:"), "{page}");
     }
 
     #[test]

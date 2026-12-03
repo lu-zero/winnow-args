@@ -61,6 +61,9 @@ struct Gallery {
     /// Two short letters
     #[arg(short = 'q', short_alias = 's', long)]
     quiet: bool,
+    /// `no_flag`: set by its variable only, listed under it
+    #[arg(env = "GALLERY_CACHE", no_flag)]
+    cache: Option<PathBuf>,
     /// An optional value, attached with `=`
     #[arg(long, default_missing = "always", require_equals)]
     color: Option<When>,

@@ -205,6 +205,7 @@ fn types_of_one_name_are_told_apart() {
             "SpecEnvViewer",
             "SpecLocal",
             "SpecNamedVariant",
+            "SpecNoFlag",
             "SpecPages",
             "SpecPaint",
             "SpecPaintBox",
@@ -1065,4 +1066,40 @@ fn a_flattened_struct_s_variables_are_in_the_fragments() {
         .unwrap_or_else(|error| panic!("{error}"));
     let names: Vec<_> = command.env_vars.iter().map(|e| e.name.as_str()).collect();
     assert_eq!(names, ["WA_EDITOR", "WA_PAGER"]);
+}
+
+#[derive(Args)]
+struct SpecNoFlag {
+    /// Talk more.
+    #[arg(short, long)]
+    verbose: bool,
+    /// Where state lives.
+    #[arg(env = "WA_STATE", env_fallback = "XDG_STATE_HOME", no_flag)]
+    state: Option<String>,
+}
+
+#[test]
+fn a_no_flag_field_is_listed_under_its_variable() {
+    let Some(dir) = option_env!("WINNOW_ARGS_SPEC").filter(|dir| !dir.is_empty()) else {
+        return;
+    };
+    let catalog = Catalog::load(Path::new(dir)).unwrap_or_else(|error| panic!("{error}"));
+    let command = catalog
+        .stitch("SpecNoFlag")
+        .unwrap_or_else(|error| panic!("{error}"));
+    let state = command.items.iter().find(|i| i.no_flag).expect("the field");
+    assert_eq!(state.env.as_deref(), Some("WA_STATE"));
+    let options: Vec<_> = command
+        .grouped()
+        .options
+        .iter()
+        .map(|i| i.long.clone())
+        .collect();
+    assert_eq!(options, [Some("verbose".to_owned())]);
+    let fields: Vec<_> = command.env_fields().map(|i| i.env.as_deref()).collect();
+    assert_eq!(fields, [Some("WA_STATE")]);
+    assert_eq!(
+        state.description(),
+        "Where state lives. [also: XDG_STATE_HOME]"
+    );
 }
