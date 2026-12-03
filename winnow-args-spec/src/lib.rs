@@ -36,6 +36,9 @@ impl fmt::Display for Error {
 impl std::error::Error for Error {}
 
 /// One command after its flattens and subcommands have been followed.
+///
+/// Fields are added as the derive documents more: a value built by hand ends
+/// in `..Default::default()`, and so keeps compiling when one is.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Command {
     /// Program or subcommand word. Empty when the fragment gave none.
@@ -320,6 +323,9 @@ impl Deprecated {
 }
 
 /// A flag or positional.
+///
+/// A value built by hand ends in `..Default::default()`, as a [`Command`]
+/// does.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Item {
     /// `-c`.
