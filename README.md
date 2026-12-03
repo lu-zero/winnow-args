@@ -18,16 +18,16 @@ crate docs; this page is about the repository.
 
 ## Features
 
-Of the 51 features in the full comparison, winnow-args builds in 44, offers 1
+Of the 52 features in the full comparison, winnow-args builds in 45, offers 1
 with some work and lacks 6. usage is close behind; bpaf and clap cover fewer.
 
 ![Features matched against usage, bpaf and clap](./docs/features.svg)
 
 <details>
-<summary>All 51 features, compared with usage, bpaf and clap</summary>
+<summary>All 52 features, compared with usage, bpaf and clap</summary>
 
 `✓` built in · `~` possible with some work, or in a companion crate · `–` not
-offered. Read from the projects' documentation: usage 7.4, bpaf 0.9, clap 4.
+offered. Read from the projects' documentation: usage 7.5, bpaf 0.9, clap 4.
 
 **How the parser is made**
 
@@ -109,6 +109,7 @@ bytes on Unix only.
 | Completion scripts | ✓ | ✓ | ✓ | ~ `clap_complete` |
 | Completion of values by hint or function | ✓ | ✓ | ✓ | ~ |
 | Man pages, markdown | ~ `winnow-args-man`, `-markdown` | ✓ | ✓ | ~ `clap_mangen` |
+| Environment variables a command documents but no flag reads | ✓ | – | – | – |
 | Deprecated flags with warnings | ✓ | ✓ | – | – |
 
 **Around the parser**
