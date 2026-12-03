@@ -1419,8 +1419,8 @@ fn run_impl(input: &DeriveInput, runs: Runs, held: &[(&Ident, Type, bool)]) -> T
     let mut generics = input.generics.clone();
     for param in &mut generics.params {
         match param {
-            syn::GenericParam::Type(param) => (param.eq_token, param.default) = (None, None),
-            syn::GenericParam::Const(param) => (param.eq_token, param.default) = (None, None),
+            syn::GenericParam::Type(param) => param.default = None,
+            syn::GenericParam::Const(param) => param.default = None,
             syn::GenericParam::Lifetime(_) => {}
         }
     }

@@ -4,6 +4,12 @@ What changed in each release of `winnow-args`, `winnow-args-derive`,
 `winnow-args-spec`, `winnow-args-man` and `winnow-args-markdown`, which are
 released together. Versions follow [semver](https://semver.org).
 
+## Unreleased
+
+- **Changed**: the derive parses with `syn` 3, as `clap_derive` and
+  `usage-derive` do, so a build that also uses them compiles one `syn`
+  fewer. The generated code is the same.
+
 ## 0.6.7 (2026-12-03)
 
 - **Fixed**: an extra word before `--` is reported as an unexpected argument
