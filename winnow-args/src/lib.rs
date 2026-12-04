@@ -376,9 +376,27 @@ pub trait Args: Sized {
     /// copied.
     ///
     /// An unknown flag or subcommand that is close to one of the program's
-    /// has it as [`Error::similar`].
+    /// has it as [`Error::similar`]. When the derive saw
+    /// [`unknown_env`](help::Command::unknown_env) it judges those variables
+    /// from the `parse_words` it writes; an implementation written by hand
+    /// calls [`Args::judge_unknown_env`].
     fn parse_words(words: &[&BStr]) -> Result<Self, Error> {
+        // The check stays out of this method. Matching on the help const here
+        // kept the parsed value in a temporary, so every program copied it.
         Self::parse_argv(&mut Argv::new(words)).map_err(|error| error.suggested(Self::help_data()))
+    }
+
+    /// Judge variables under [`unknown_env`](help::Command::unknown_env) that
+    /// nothing in the command tree reads, when `parsed` succeeded. The derive
+    /// calls this from [`Args::parse_words`] for a struct that sets the
+    /// attribute. An implementation written by hand calls it from its own
+    /// `parse_words`.
+    fn judge_unknown_env(parsed: Result<Self, Error>) -> Result<Self, Error> {
+        let help = Self::help_data();
+        match help.unknown_env {
+            Some(policy) if parsed.is_ok() => env::check_unknown(help, policy).and(parsed),
+            _ => parsed,
+        }
     }
 
     /// Parse `argv`, the whole command line, program name first. The name is
@@ -1322,6 +1340,7 @@ pub mod __private {
             name: name.to_owned(),
             deprecation: Some(*deprecation),
             replacement: None,
+            message: None,
         });
     }
 
@@ -1334,6 +1353,7 @@ pub mod __private {
             name: String::from_utf8_lossy(name).into_owned(),
             deprecation: Some(*deprecation),
             replacement: None,
+            message: None,
         });
     }
 
@@ -1347,6 +1367,7 @@ pub mod __private {
             name: name.to_owned(),
             deprecation: None,
             replacement: instead,
+            message: None,
         });
     }
 

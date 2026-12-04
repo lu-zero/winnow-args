@@ -1,6 +1,7 @@
 //! What a command line used that its program says not to use any more: a
 //! deprecated flag, positional or subcommand, or a value read from a
-//! deprecated environment variable.
+//! deprecated environment variable. Also a variable under the program's
+//! prefix that nothing reads, when its `unknown_env` check says to warn.
 //!
 //! A parse records them and goes on; nothing here prints. [`Args::parse`]
 //! prints those due on standard error; after any other entry point,
@@ -60,6 +61,9 @@ pub enum WarningKind {
     Command,
     /// A value read from a deprecated name of an environment variable.
     Env,
+    /// A variable under the program's [`unknown_env`](crate::help::UnknownEnv)
+    /// prefix that nothing reads, which its check let pass with a warning.
+    UnknownEnv,
 }
 
 /// One thing a command line used that its program says not to use any more.
@@ -74,6 +78,9 @@ pub struct Warning {
     pub deprecation: Option<Deprecation>,
     /// What to use instead: the variable to read for a deprecated one.
     pub replacement: Option<&'static str>,
+    /// The program's own words, said after `warning:` in place of the
+    /// default ones.
+    pub message: Option<String>,
 }
 
 impl Warning {
@@ -97,6 +104,12 @@ impl Warning {
     /// warning.
     pub fn render_styled(&self, style: Style) -> String {
         let label = Style::paint(style.error(), "warning:");
+        if let Some(message) = &self.message {
+            return format!("{label} {message}\n");
+        }
+        if self.kind == WarningKind::UnknownEnv {
+            return format!("{label} nothing reads the variable {}\n", self.name);
+        }
         let subject = match self.kind {
             WarningKind::Command => format!("the {} command", self.name),
             WarningKind::Env => format!("the variable {}", self.name),
@@ -218,6 +231,7 @@ mod tests {
                 remove_at: None,
             }),
             replacement: None,
+            message: None,
         };
         assert!(!at(Some("2.0")).is_due(Some("1.9")));
         assert!(at(Some("2.0")).is_due(Some("2.0")));

@@ -64,6 +64,7 @@ mod sequence;
 mod subcommand;
 mod subcommand_rules;
 mod suggest;
+mod unknown_env;
 mod unknown_flags;
 mod validate;
 mod value_ranges;

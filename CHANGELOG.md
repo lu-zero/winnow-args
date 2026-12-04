@@ -6,6 +6,13 @@ released together. Versions follow [semver](https://semver.org).
 
 ## Unreleased
 
+- **Added**: `#[arg(unknown_env(prefix = "MOQ_", check = judge))]` judges
+  each variable under the prefix that no `env`, `env_fallback`,
+  `deprecated_env` or `env(…)` of the command tree reads: `judge`, given its
+  name and value, returns an `env::Verdict` to ignore it, warn or refuse it,
+  in the default words or its own. Without `check` each is refused; those
+  refused are one `ErrorKind::UnknownEnv`. `help::Item` gains `env_names`,
+  `help::Command` gains `unknown_env`, and `warn::Warning` gains `message`.
 - **Changed**: the derive parses with `syn` 3, as `clap_derive` and
   `usage-derive` do, so a build that also uses them compiles one `syn`
   fewer. The generated code is the same.

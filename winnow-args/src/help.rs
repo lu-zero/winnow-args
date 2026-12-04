@@ -76,6 +76,11 @@ pub struct Command {
     pub external_subcommands: bool,
     /// Whether `--help` prints the short page, as `-h` does.
     pub brief_help: bool,
+    /// The variables under a prefix this program owns. After a parse that
+    /// succeeded, one that nothing in the tree reads is refused. The derive
+    /// does that from `parse_words`; an implementation written by hand calls
+    /// [`Args::judge_unknown_env`](crate::Args::judge_unknown_env).
+    pub unknown_env: Option<&'static UnknownEnv>,
 }
 
 impl Command {
@@ -108,6 +113,7 @@ impl Command {
         multicall: false,
         external_subcommands: false,
         brief_help: false,
+        unknown_env: None,
     };
 
     /// The subcommand a line that names none runs.
@@ -149,6 +155,20 @@ pub struct Heading {
     pub title: &'static str,
     /// The paragraph under it, for `--help`.
     pub help: &'static str,
+}
+
+/// A prefix of environment variables a program owns, as usage's
+/// `unknown_env`: a variable under it that no flag, positional or documented
+/// [`EnvVar`] of the whole command tree reads is a typo or a stale name.
+#[derive(Debug, Clone, Copy)]
+pub struct UnknownEnv {
+    /// What the program's variables start with: `MOQ_`. It only says which
+    /// variables are checked; every name is still declared in full.
+    pub prefix: &'static str,
+    /// What to do with each such variable, given its name and value: ignore
+    /// it, warn, or fail the parse. Without one, each fails the parse with
+    /// [`ErrorKind::UnknownEnv`](crate::ErrorKind::UnknownEnv).
+    pub check: Option<fn(&std::ffi::OsStr, &std::ffi::OsStr) -> crate::env::Verdict>,
 }
 
 /// An environment variable a command documents but no flag reads: the
@@ -302,6 +322,10 @@ pub struct Item {
     /// line sets it. Help lists it in the Environment section, under the
     /// variable's name, rather than among the options.
     pub no_flag: bool,
+    /// Every variable it reads, shown or not: [`env`](Item::env), then its
+    /// fallbacks, then its deprecated names. What
+    /// [`UnknownEnv`] counts as known.
+    pub env_names: &'static [&'static str],
 }
 
 impl Item {
@@ -343,6 +367,7 @@ impl Item {
         admonitions: &[],
         warning: "",
         no_flag: false,
+        env_names: &[],
     };
 
     /// Whether help lists it among the options or the arguments: shown, and
