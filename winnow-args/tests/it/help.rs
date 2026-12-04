@@ -1029,6 +1029,39 @@ fn depth_follows_the_terminal_and_the_environment() {
 }
 
 #[test]
+fn depth_reads_variables_from_the_caller() {
+    use std::ffi::OsString;
+    let lookup = |vars: &'static [(&'static str, &'static str)]| {
+        move |name: &str| {
+            vars.iter()
+                .find(|(k, _)| *k == name)
+                .map(|(_, v)| OsString::from(v))
+        }
+    };
+    // The caller's variables, not the process environment, decide.
+    assert_eq!(
+        Depth::detect_with(true, lookup(&[("TERM", "xterm")])),
+        Depth::Ansi16
+    );
+    assert_eq!(
+        Depth::detect_with(true, lookup(&[("TERM", "xterm"), ("NO_COLOR", "1")])),
+        Depth::None
+    );
+    assert_eq!(Depth::detect_with(true, lookup(&[])), Depth::None);
+    assert_eq!(
+        Depth::detect_with(false, lookup(&[("TERM", "xterm")])),
+        Depth::None
+    );
+    // The terminal is taken as given, even under `with_env`.
+    assert_eq!(
+        with_env(&[("NO_COLOR", "1")], || {
+            Depth::detect_with(true, lookup(&[("TERM", "xterm-256color")]))
+        }),
+        Depth::Ansi256
+    );
+}
+
+#[test]
 fn starred_spans_in_descriptions_are_emphasis() {
     /// Copies **every file**, *slowly*.
     #[derive(Args, Debug)]

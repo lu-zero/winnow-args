@@ -13,6 +13,11 @@ released together. Versions follow [semver](https://semver.org).
   in the default words or its own. Without `check` each is refused; those
   refused are one `ErrorKind::UnknownEnv`. `help::Item` gains `env_names`,
   `help::Command` gains `unknown_env`, and `warn::Warning` gains `message`.
+- **Added**: `color::Depth::detect_with` detects the color depth from
+  variables the caller looks up, for a program that keeps its own, as a
+  shell does: there `NO_COLOR=1 cmd` and `unset NO_COLOR` change what a
+  builtin sees, which `Depth::detect`, reading the process environment,
+  does not.
 - **Changed**: the derive parses with `syn` 3, as `clap_derive` and
   `usage-derive` do, so a build that also uses them compiles one `syn`
   fewer. The generated code is the same.
