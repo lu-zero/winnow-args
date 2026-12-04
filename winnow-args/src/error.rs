@@ -67,6 +67,9 @@ pub enum ErrorKind {
     Invalid,
     /// A flag that may be given once was given again.
     RepeatedFlag,
+    /// Environment variables under the program's prefix that nothing reads:
+    /// see [`help::UnknownEnv`](crate::help::UnknownEnv).
+    UnknownEnv,
 }
 
 /// What `--help` or `--version` asked for, and where.
@@ -108,6 +111,8 @@ struct Detail {
     wording: Option<&'static str>,
     /// The field whose `requires` named the group a `MissingOneOf` is about.
     by: Option<String>,
+    /// The program's own messages, each a line after the default one.
+    said: Vec<String>,
 }
 
 /// A parse failure.
@@ -226,6 +231,22 @@ impl Error {
     /// first) of several.
     pub fn repeated(offset: usize, name: impl Into<String>) -> Self {
         Self::with_token(ErrorKind::RepeatedFlag, offset, name.into())
+    }
+
+    /// `names`, set under `prefix`, are read by nothing in the command tree.
+    pub fn unknown_env(prefix: impl Into<String>, names: &[impl AsRef<str>]) -> Self {
+        let mut error = Self::with_token(ErrorKind::UnknownEnv, 0, prefix.into());
+        let names: Vec<&str> = names.iter().map(AsRef::as_ref).collect();
+        error.detail_mut().value = Some(names.join(", "));
+        error
+    }
+
+    /// The program's own messages, each said on a line after this error's.
+    pub(crate) fn said(mut self, messages: Vec<String>) -> Self {
+        if !messages.is_empty() {
+            self.detail_mut().said = messages;
+        }
+        self
     }
 
     /// The required group `group` had none of `members`.
@@ -557,6 +578,29 @@ impl Error {
                 format!("{NOT_PROVIDED}: {}", names.join(", "))
             }
             ErrorKind::RepeatedFlag => format!("`{}` was given more than once", bad(token)),
+            ErrorKind::UnknownEnv => {
+                let mut lines = Vec::new();
+                if !value.is_empty() {
+                    let names: Vec<String> =
+                        value.split(", ").map(|n| format!("`{}`", bad(n))).collect();
+                    let what = if names.len() == 1 {
+                        "variable"
+                    } else {
+                        "variables"
+                    };
+                    lines.push(format!(
+                        "unknown environment {what} under `{token}`: {}",
+                        names.join(", ")
+                    ));
+                }
+                lines.extend(
+                    self.detail
+                        .as_deref()
+                        .into_iter()
+                        .flat_map(|d| d.said.iter().cloned()),
+                );
+                lines.join("\n")
+            }
             ErrorKind::Conflict => format!("`{}` cannot be used with `{}`", bad(token), bad(value)),
             ErrorKind::HelpRequested => "help requested".to_owned(),
             ErrorKind::VersionRequested => "version requested".to_owned(),
@@ -624,7 +668,8 @@ impl Error {
     /// error points at. `program` is the name it was run by and `words` are
     /// what the parser read, without the program name; offsets count one
     /// separator after every word, so that is also the caret's column in the
-    /// line printed here.
+    /// line printed here. An [`ErrorKind::UnknownEnv`] is about no word: it
+    /// renders as [`Error::render`] does.
     ///
     /// ```
     /// use winnow_args::{BStr, Error, help::Style};
@@ -635,6 +680,9 @@ impl Error {
     /// assert!(report.contains("tool --bad\n     ^"));
     /// ```
     pub fn render_with_line(&self, program: &str, words: &[&BStr], style: Style) -> String {
+        if self.kind == ErrorKind::UnknownEnv {
+            return self.render(style);
+        }
         let mut line = String::from(program);
         for word in words {
             if !line.is_empty() {

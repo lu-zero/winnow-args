@@ -1,6 +1,7 @@
 //! Environment variables as a source of values, after the command line and
 //! before defaults.
 
+use std::borrow::Cow;
 use std::cell::RefCell;
 use std::ffi::{OsStr, OsString};
 
@@ -101,6 +102,7 @@ pub fn documented_value<T: FromArg>(documented: &crate::help::EnvVar) -> Result<
             name: name.to_owned(),
             deprecation: Some(*deprecation),
             replacement: None,
+            message: None,
         });
     }
     let bytes = BStr::new(raw.as_encoded_bytes());
@@ -112,4 +114,78 @@ pub fn documented_value<T: FromArg>(documented: &crate::help::EnvVar) -> Result<
     T::from_arg(bytes)
         .map(Some)
         .map_err(|cause| Error::invalid_value(0, format!("${name}"), bytes, cause))
+}
+
+/// What a program's [`unknown_env`](crate::help::UnknownEnv) check does with
+/// a variable under its prefix that nothing reads. `None` says the default
+/// message.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Verdict {
+    /// Let it pass: something outside the command tree reads it.
+    Ignore,
+    /// Let it pass, recording a [`Warning`](crate::warn::Warning).
+    Warn(Option<Cow<'static, str>>),
+    /// Fail the parse with [`ErrorKind::UnknownEnv`](crate::ErrorKind::UnknownEnv).
+    Error(Option<Cow<'static, str>>),
+}
+
+/// The variables set, from the override set by [`with_env`] if there is one.
+fn vars() -> Vec<(OsString, OsString)> {
+    OVERRIDE.with(|o| match &*o.borrow() {
+        Some(vars) => vars.clone(),
+        None => std::env::vars_os().collect(),
+    })
+}
+
+/// Judge each variable set under `policy`'s prefix that nothing in
+/// `command`'s tree reads: warnings are recorded, and the variables refused
+/// are one error. Windows spells a name in any case, so there the
+/// comparisons ignore it.
+pub(crate) fn check_unknown(
+    command: &'static crate::help::Command,
+    policy: &crate::help::UnknownEnv,
+) -> Result<(), Error> {
+    let same = |a: &[u8], b: &[u8]| a == b || (cfg!(windows) && a.eq_ignore_ascii_case(b));
+    let prefix = policy.prefix.as_bytes();
+    let mut known: Vec<&'static str> = Vec::new();
+    let mut stack = vec![command];
+    while let Some(command) = stack.pop() {
+        known.extend(command.items.iter().flat_map(|item| item.env_names));
+        known.extend(command.env_vars.iter().map(|var| var.name));
+        stack.extend(command.subcommands.iter().map(|sub| sub.command));
+    }
+    let mut unknown: Vec<(OsString, OsString)> = vars()
+        .into_iter()
+        .filter(|(name, _)| {
+            let name = name.as_encoded_bytes();
+            name.len() >= prefix.len()
+                && same(&name[..prefix.len()], prefix)
+                && !known.iter().any(|known| same(known.as_bytes(), name))
+        })
+        .collect();
+    unknown.sort();
+    let (mut refused, mut messages) = (Vec::new(), Vec::new());
+    for (name, value) in unknown {
+        let verdict = policy
+            .check
+            .map_or(Verdict::Error(None), |check| check(&name, &value));
+        let name = name.to_string_lossy().into_owned();
+        match verdict {
+            Verdict::Ignore => {}
+            Verdict::Warn(message) => crate::warn::record(crate::warn::Warning {
+                kind: crate::warn::WarningKind::UnknownEnv,
+                name,
+                deprecation: None,
+                replacement: None,
+                message: message.map(Cow::into_owned),
+            }),
+            Verdict::Error(None) => refused.push(name),
+            Verdict::Error(Some(message)) => messages.push(message.into_owned()),
+        }
+    }
+    if refused.is_empty() && messages.is_empty() {
+        return Ok(());
+    }
+    Err(Error::unknown_env(policy.prefix, &refused).said(messages))
 }
