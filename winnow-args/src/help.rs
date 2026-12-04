@@ -799,7 +799,8 @@ impl Style {
     }
 
     /// `theme`'s palette for the depth [`Depth::detect`] finds for a stream
-    /// that is (or is not) a terminal.
+    /// that is (or is not) a terminal. With variables of the program's own,
+    /// pass the depth [`Depth::detect_with`] finds to [`Style::at`] instead.
     pub fn themed(theme: &Theme, is_terminal: bool) -> Style {
         let depth = Depth::detect(is_terminal);
         Style::at(theme.palette(depth), depth)

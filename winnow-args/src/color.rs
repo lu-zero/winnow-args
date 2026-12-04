@@ -6,7 +6,11 @@
 //! mapped to the nearest one it has. The default theme uses only the 16 basic
 //! colors, which the terminal's own theme defines — so they suit light and
 //! dark backgrounds alike.
+//!
+//! A program that keeps variables of its own, as a shell does, detects from
+//! them instead with [`Depth::detect_with`].
 
+use std::ffi::OsString;
 use std::fmt::Write as _;
 
 /// How many colors a terminal shows. Ordered: a deeper terminal shows
@@ -42,7 +46,28 @@ impl Depth {
     /// Under [`with_env`](crate::with_env) the stream never counts as a
     /// terminal, so the answer depends only on the variables given.
     pub fn detect(is_terminal: bool) -> Depth {
-        let var = |name| crate::env::var(name);
+        let is_terminal = is_terminal && !crate::env::overridden();
+        Depth::detect_with(is_terminal, crate::env::var)
+    }
+
+    /// [`detect`](Depth::detect), reading the variables from `var` instead of
+    /// the environment: for a program that keeps variables of its own, such
+    /// as a shell, whose `NO_COLOR=1 cmd` or `unset NO_COLOR` the process
+    /// environment does not show. `var` returns `None` for a variable that is
+    /// not set. `is_terminal` is taken as given, under
+    /// [`with_env`](crate::with_env) too.
+    ///
+    /// ```
+    /// use winnow_args::color::Depth;
+    ///
+    /// let vars = |name: &str| match name {
+    ///     "TERM" => Some("xterm-256color".into()),
+    ///     _ => None,
+    /// };
+    /// assert_eq!(Depth::detect_with(true, vars), Depth::Ansi256);
+    /// assert_eq!(Depth::detect_with(false, vars), Depth::None);
+    /// ```
+    pub fn detect_with(is_terminal: bool, var: impl Fn(&str) -> Option<OsString>) -> Depth {
         let text = |name| var(name).and_then(|v| v.into_string().ok());
         if var("NO_COLOR").is_some_and(|v| !v.is_empty()) {
             return Depth::None;
@@ -64,10 +89,9 @@ impl Depth {
         };
         let term = text("TERM");
         if forced == Depth::None {
-            let terminal = is_terminal && !crate::env::overridden();
             let refused = var("CLICOLOR").is_some_and(|v| v == "0");
             let dumb = term.as_deref().is_none_or(|term| term == "dumb");
-            if !terminal || refused || dumb {
+            if !is_terminal || refused || dumb {
                 return Depth::None;
             }
         }
