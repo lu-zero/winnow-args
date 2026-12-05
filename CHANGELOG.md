@@ -4,7 +4,7 @@ What changed in each release of `winnow-args`, `winnow-args-derive`,
 `winnow-args-spec`, `winnow-args-man` and `winnow-args-markdown`, which are
 released together. Versions follow [semver](https://semver.org).
 
-## Unreleased
+## 0.6.8 (2026-12-05)
 
 - **Added**: `#[arg(unknown_env(prefix = "MOQ_", check = judge))]` judges
   each variable under the prefix that no `env`, `env_fallback`,
