@@ -203,11 +203,11 @@ From the workspace root:
 just -f examples/just-docs/justfile docs
 ```
 
+After cargo's own lines, it says what it wrote and where; the checkout's
+path is shortened to `…` here:
+
 ```text
-cargo run -q --manifest-path "/home/lu_zero/Sources/winnow-args-tutorial/examples/just-docs/../../Cargo.toml" -p xtask-docs -- gen docs --package just-docs 
-    Checking just-docs v0.0.0 (/home/lu_zero/Sources/winnow-args-tutorial/examples/just-docs)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.03s
-1 markdown, 1 man, in /home/lu_zero/Sources/winnow-args-tutorial/target/docs/just-docs
+1 markdown, 1 man, in …/target/docs/just-docs
 ```
 
 The markdown page is `target/docs/just-docs/md/hello.md`. The man page is

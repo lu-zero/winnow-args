@@ -2,8 +2,8 @@
 
 The programs are Cargo examples of the `winnow-args` package. The
 `just-docs/` and `xtask-docs/` directories are workspace crates that show how
-to generate their documentation. The
-[tutorial](../docs/tutorial/README.md) walks through six of these programs and the just-docs recipe.
+to generate their documentation. The [tutorial](../docs/tutorial/README.md)
+walks through six of these programs and the just-docs recipe.
 
 ## Programs
 

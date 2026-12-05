@@ -19,8 +19,8 @@ struct Derived {
 
 `short` and `long` name `-v` and `--verbose`, and `-p` and `--path`. With no
 `short`, `long` or `plus`, a field is `--field-name`. A `bool` is a switch.
-An integer field with `count` stores how many times its flag was given;
-`verbose` here is a `bool`, so it does not. The attributes are on the
+An integer field with `count` stores how many times its flag was given, as
+`-vvv`; [Help and pages](help-and-pages.md) has one. The attributes are on the
 [`Args`](https://docs.rs/winnow-args/latest/winnow_args/derive.Args.html)
 page.
 
