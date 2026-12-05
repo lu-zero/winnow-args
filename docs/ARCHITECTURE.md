@@ -61,6 +61,26 @@ references between them (`Catalog::stitch`) into a tree of commands.
 `winnow-args-man` and `winnow-args-markdown` each render one page per command
 from that tree.
 
+```mermaid
+---
+config:
+  theme: base
+  themeVariables:
+    primaryColor: "#eaf5f5"
+    primaryBorderColor: "#5fafaf"
+    primaryTextColor: "#17181a"
+    lineColor: "#8a8a8a"
+    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif"
+  flowchart:
+    curve: basis
+---
+flowchart LR
+    check["cargo check<br/>WINNOW_ARGS_SPEC=dir"] --> toml["dir/CRATE/FILE/Type.toml"]
+    toml --> load["Catalog::load"] --> stitch["Catalog::stitch"]
+    stitch --> man["winnow-args-man"]
+    stitch --> md["winnow-args-markdown"]
+```
+
 Since the files are written by `cargo check`, the program is never linked or
 run, and the pages can be generated for a target that cannot be executed on
 the build machine.
