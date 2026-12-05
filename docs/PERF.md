@@ -1626,3 +1626,34 @@ to 1 240, and from four NEON operations to thirty.
 With the check out of the default method the same line is 201–205 ns, and
 the sweep is 1 096 bytes with the four NEON operations again. A build of the
 feature commit whose only change is that direct return times at 199–202 ns.
+
+## 69. Flattened `unknown_env` policies, judged from a `const` block
+
+A flattened struct's `unknown_env` runs beside the parsed struct's:
+`help::Command::unknown_env` becomes a slice, joined at compile time as the
+help items are, and a variable is judged by the policy with the longest
+prefix it starts with. The default `parse_words` now decides in a `const`
+block, before the parse, whether there is anything to judge, so the derive
+writes its own only to fill an `#[arg(unknown_env)]` field.
+
+Release, pinned (`numactl -N 2 -m 2 taskset -c 64`), instructions per parse
+from `PARSE_N=100001` minus `PARSE_N=1`, warm minimum interleaved, against
+`6fea0b7` (before `unknown_env`) and the release branch with the check in
+the derive's own `parse_words`:
+
+| line | | `6fea0b7` | step 68 | this step |
+|---|---|------:|------:|------:|
+| example | per parse | 2 208 | 2 230 | 2 209 |
+| example | warm | 196–199 ns | 200–205 ns | 198–202 ns |
+| mise | per parse | 3 536 | 3 599 | 3 512 |
+| mise | warm | 333–334 ns | 324–325 ns | 320–323 ns |
+
+Rules sits at 150–160 ns in all three, run to run. A command without a
+policy runs what it ran before the feature.
+
+The published tables were measured again on this tree with rustc 1.100.1,
+three runs of each line, the median of each figure: winnow-args' derive at
+3 014 instructions and 198 ns on the example line, 4 004 and 328 ns on mise,
+1 543 and 160 ns on rules. usage's example line moved from 507 to 526 ns and
+its mise line from 777 to 810 ns on the same host. usage is the same 7.5;
+the compiler went from 1.100.0 to 1.100.1, which was not measured apart.
