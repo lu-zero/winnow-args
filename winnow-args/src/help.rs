@@ -76,11 +76,13 @@ pub struct Command {
     pub external_subcommands: bool,
     /// Whether `--help` prints the short page, as `-h` does.
     pub brief_help: bool,
-    /// The variables under a prefix this program owns. After a parse that
-    /// succeeded, one that nothing in the tree reads is refused. The derive
-    /// does that from `parse_words`; an implementation written by hand calls
+    /// The prefixes of variables this program owns: its own, then those of
+    /// the structs it flattens. After a parse that succeeded, a variable under
+    /// one that nothing in the tree reads is judged by the policy with the
+    /// longest prefix it matches. The derive does that from `parse_words`; an
+    /// implementation written by hand calls
     /// [`Args::judge_unknown_env`](crate::Args::judge_unknown_env).
-    pub unknown_env: Option<&'static UnknownEnv>,
+    pub unknown_env: &'static [UnknownEnv],
 }
 
 impl Command {
@@ -113,7 +115,7 @@ impl Command {
         multicall: false,
         external_subcommands: false,
         brief_help: false,
-        unknown_env: None,
+        unknown_env: &[],
     };
 
     /// The subcommand a line that names none runs.
@@ -166,9 +168,18 @@ pub struct UnknownEnv {
     /// variables are checked; every name is still declared in full.
     pub prefix: &'static str,
     /// What to do with each such variable, given its name and value: ignore
-    /// it, warn, or fail the parse. Without one, each fails the parse with
+    /// it, warn, or fail the parse. Without one, or for a name that is not
+    /// UTF-8, each fails the parse with
     /// [`ErrorKind::UnknownEnv`](crate::ErrorKind::UnknownEnv).
-    pub check: Option<fn(&std::ffi::OsStr, &std::ffi::OsStr) -> crate::env::Verdict>,
+    pub check: Option<fn(&str, &std::ffi::OsStr) -> crate::env::Verdict>,
+}
+
+impl UnknownEnv {
+    /// No prefix and no check: what [`concat_unknown_env`] starts from.
+    pub const EMPTY: UnknownEnv = UnknownEnv {
+        prefix: "",
+        check: None,
+    };
 }
 
 /// An environment variable a command documents but no flag reads: the
@@ -577,6 +588,33 @@ pub const fn concat_items<const N: usize>(parts: &[&[Item]]) -> [Item; N] {
         p += 1;
     }
     assert!(n == N, "concat_items: the length is not the parts' total");
+    out
+}
+
+/// [`concat_items`] for `unknown_env` policies: a struct's own, then those
+/// of the structs it flattens.
+///
+/// # Panics
+///
+/// At compile time, if `N` is not the total length.
+#[doc(hidden)]
+pub const fn concat_unknown_env<const N: usize>(parts: &[&[UnknownEnv]]) -> [UnknownEnv; N] {
+    let mut out = [UnknownEnv::EMPTY; N];
+    let (mut n, mut p) = (0, 0);
+    while p < parts.len() {
+        let part = parts[p];
+        let mut i = 0;
+        while i < part.len() {
+            out[n] = part[i];
+            n += 1;
+            i += 1;
+        }
+        p += 1;
+    }
+    assert!(
+        n == N,
+        "concat_unknown_env: the length is not the parts' total"
+    );
     out
 }
 

@@ -48,7 +48,7 @@
 
 use proc_macro::TokenStream;
 use proc_macro2::{Span, TokenStream as TokenStream2};
-use quote::{format_ident, quote};
+use quote::{ToTokens, format_ident, quote};
 use syn::{
     Data, DeriveInput, Fields, GenericArgument, Ident, LitByteStr, LitChar, LitStr, PathArguments,
     Type, ext::IdentExt as _, parse_macro_input, spanned::Spanned as _,
@@ -272,11 +272,14 @@ mod spec;
 /// - `unknown_env(prefix = "MOQ_", check = judge)`: a variable under the
 ///   prefix that no `env`, `env_fallback`, `deprecated_env` or `env(…)` of the
 ///   whole command tree reads is judged by `check`, a function or closure
-///   `fn(&OsStr, &OsStr) -> env::Verdict` given its name and value: ignore it,
+///   `fn(&str, &OsStr) -> env::Verdict` given its name and value: ignore it,
 ///   warn, or fail the parse, in the default words or its own. Without
 ///   `check`, each fails the parse; all that do are one `ErrorKind::UnknownEnv`.
-///   On the struct that is parsed: a subcommand's or a flattened struct's is
-///   not consulted.
+///   An `unknown_env` field holds those that pass, and then, without `check`,
+///   none fails. A flattened struct's runs too, beside the parsed struct's: a
+///   variable is judged by the policy with the longest prefix it starts with,
+///   the parsed struct's first of two alike. On a subcommand it is a compile
+///   error.
 /// - `group("name", required, multiple, message = "…")`: a group. A field
 ///   joins it with `group = "name"`. `required` means at least one member is
 ///   present. Without `multiple`, a second member conflicts with the first.
@@ -324,6 +327,11 @@ mod spec;
 ///   enum's `unknown` variant.
 /// - `unknown`: a `Vec<T>` of the flag-like words no flag takes, each word
 ///   whole. One per struct.
+/// - `unknown_env`: a `Vec<(String, OsString)>`, or another collection of
+///   those pairs, of the variables under the `unknown_env` prefixes of the
+///   struct and those it flattens that nothing reads and their `check` lets
+///   pass, sorted by name. One per struct, which needs `unknown_env(prefix =
+///   "…")` on it or on a struct it flattens, and is not itself flattened.
 /// - `skip`: holds `Default::default()`. The command line does not set it.
 ///
 /// # Flag names
@@ -1062,16 +1070,24 @@ fn expand_subcommand(input: &DeriveInput) -> syn::Result<TokenStream2> {
             Fields::Unnamed(fields) if fields.unnamed.len() == 1 => {
                 let ty = &fields.unnamed[0].ty;
                 match boxed(ty) {
-                    Some(inner) => quote! {
-                        <#inner as ::winnow_args::Args>::parse_argv_with(__input, __globals)
-                            .map(|v| Self::#ident(::std::boxed::Box::new(v)))
-                            .inspect(#read_payload)
-                    },
-                    None => quote! {
-                        <#ty as ::winnow_args::Args>::parse_argv_with(__input, __globals)
-                            .map(Self::#ident)
-                            .inspect(#read_payload)
-                    },
+                    Some(inner) => {
+                        let guard = no_unknown_env(inner, "a subcommand", &input.generics);
+                        quote! {{
+                            #guard
+                            <#inner as ::winnow_args::Args>::parse_argv_with(__input, __globals)
+                                .map(|v| Self::#ident(::std::boxed::Box::new(v)))
+                                .inspect(#read_payload)
+                        }}
+                    }
+                    None => {
+                        let guard = no_unknown_env(ty, "a subcommand", &input.generics);
+                        quote! {{
+                            #guard
+                            <#ty as ::winnow_args::Args>::parse_argv_with(__input, __globals)
+                                .map(Self::#ident)
+                                .inspect(#read_payload)
+                        }}
+                    }
                 }
             }
             Fields::Named(fields) => {
@@ -1312,6 +1328,12 @@ fn variant_struct(
                     ),
                     _,
                 ) => {}
+                (Some("unknown_env"), _) => {
+                    return Err(syn::Error::new_spanned(
+                        meta.path(),
+                        "a subcommand cannot set `unknown_env`: only the struct that is parsed runs it",
+                    ));
+                }
                 (Some("validate"), syn::Meta::NameValue(pair)) => {
                     if validate.is_some() {
                         return Err(syn::Error::new_spanned(
@@ -3600,6 +3622,48 @@ fn is_unknown(f: &syn::Field) -> bool {
     has_flag(f, "unknown") && !is_sequence(f)
 }
 
+/// A compile error when `ty` sets `unknown_env`: only the parsed struct's
+/// policies run, its own and its flattened structs', so a subcommand's would
+/// be dropped.
+/// A `const _` is checked by `cargo check` too, but cannot name `generics`:
+/// a type that does is checked when the parse is built.
+fn no_unknown_env(ty: &Type, role: &str, generics: &syn::Generics) -> TokenStream2 {
+    let message = format!(
+        "{role} sets `unknown_env`, which only the struct that is parsed may: \
+         move it to that struct"
+    );
+    let check = quote::quote_spanned! {ty.span()=>
+        ::core::assert!(
+            <#ty as ::winnow_args::Args>::HELP.unknown_env.is_empty(),
+            #message,
+        )
+    };
+    if mentions_generics(ty.to_token_stream(), generics) {
+        quote!(const { #check };)
+    } else {
+        quote!(const _: () = #check;)
+    }
+}
+
+/// Whether `tokens` name one of `generics`' parameters.
+fn mentions_generics(tokens: TokenStream2, generics: &syn::Generics) -> bool {
+    tokens.into_iter().any(|token| match token {
+        proc_macro2::TokenTree::Ident(ident) => generics.params.iter().any(|param| match param {
+            syn::GenericParam::Type(param) => param.ident == ident,
+            syn::GenericParam::Const(param) => param.ident == ident,
+            syn::GenericParam::Lifetime(_) => false,
+        }),
+        proc_macro2::TokenTree::Group(group) => mentions_generics(group.stream(), generics),
+        _ => false,
+    })
+}
+
+/// Whether a field is `#[arg(unknown_env)]`: the variables under the struct's
+/// `unknown_env` prefix that nothing reads, filled after the parse.
+fn is_unknown_env(f: &syn::Field) -> bool {
+    has_flag(f, "unknown_env")
+}
+
 /// Whether a field is `#[arg(skip)]`: left at its default, not parsed.
 fn is_skipped(f: &syn::Field) -> bool {
     has_flag(f, "skip")
@@ -3629,10 +3693,10 @@ fn has_option(attrs: &[syn::Attribute], name: &str) -> bool {
     })
 }
 
-/// A `skip`, `flatten`, `sequence` or `unknown` field takes no other option
-/// (`sequence, unknown` aside): none of them would be read.
+/// A `skip`, `flatten`, `sequence`, `unknown` or `unknown_env` field takes no
+/// other option (`sequence, unknown` aside): none of them would be read.
 fn role_alone(f: &syn::Field) -> syn::Result<()> {
-    let role = ["skip", "flatten", "sequence", "unknown"]
+    let role = ["skip", "flatten", "sequence", "unknown", "unknown_env"]
         .into_iter()
         .find(|role| has_flag(f, role));
     let Some(role) = role else {
@@ -4594,10 +4658,12 @@ impl Field {
 
 /// A struct's fields partitioned by role: the ordinary ones parsed into
 /// `Field`s, plus the `sequence`, `unknown` and `flatten` fields' names and
-/// types. `skipped` borrows `named`.
+/// types. `skipped` borrows `named`, and holds the `unknown_env` field too:
+/// the parse leaves both at their default.
 struct Partitioned<'a> {
     fields: Vec<Field>,
     skipped: Vec<&'a Ident>,
+    unknown_env: Option<(&'a Ident, &'a Type)>,
     sequence: Option<(Ident, Type)>,
     sequence_unknown: bool,
     unknown: Option<(Ident, Type)>,
@@ -4611,7 +4677,13 @@ fn partition_fields<'a>(
 ) -> syn::Result<Partitioned<'a>> {
     let mut fields: Vec<Field> = named
         .iter()
-        .filter(|f| !is_skipped(f) && !is_sequence(f) && !is_unknown(f) && !is_flatten(f))
+        .filter(|f| {
+            !is_skipped(f)
+                && !is_sequence(f)
+                && !is_unknown(f)
+                && !is_flatten(f)
+                && !is_unknown_env(f)
+        })
         .map(field)
         .collect::<syn::Result<Vec<_>>>()?;
     for field in fields.iter_mut().filter(|field| field.heading.is_none()) {
@@ -4619,9 +4691,24 @@ fn partition_fields<'a>(
     }
     let skipped: Vec<&Ident> = named
         .iter()
-        .filter(|f| is_skipped(f) && !is_sequence(f) && !is_unknown(f) && !is_flatten(f))
+        .filter(|f| {
+            (is_skipped(f) || is_unknown_env(f))
+                && !is_sequence(f)
+                && !is_unknown(f)
+                && !is_flatten(f)
+        })
         .filter_map(|f| f.ident.as_ref())
         .collect();
+    let unknown_envs: Vec<&syn::Field> = named.iter().filter(|f| is_unknown_env(f)).collect();
+    if let Some(extra) = unknown_envs.get(1) {
+        return Err(syn::Error::new(
+            extra.span(),
+            "a struct has at most one `unknown_env` field",
+        ));
+    }
+    let unknown_env = unknown_envs
+        .first()
+        .and_then(|f| Some((f.ident.as_ref()?, &f.ty)));
     // `#[arg(sequence)] items: Vec<T>`: occurrences of `T`'s flags and
     // positional, in order.
     let sequences: Vec<&syn::Field> = named.iter().filter(|f| is_sequence(f)).collect();
@@ -4666,6 +4753,7 @@ fn partition_fields<'a>(
     Ok(Partitioned {
         fields,
         skipped,
+        unknown_env,
         sequence,
         sequence_unknown,
         unknown,
@@ -4773,11 +4861,18 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
     let Partitioned {
         fields,
         skipped,
+        unknown_env: unknown_env_field,
         sequence,
         sequence_unknown,
         unknown,
         flattens,
     } = partition_fields(named, &next_help_heading, &input.generics)?;
+    if let (Some((ident, _)), None, true) = (unknown_env_field, &unknown_env, flattens.is_empty()) {
+        return Err(syn::Error::new(
+            ident.span(),
+            "an `unknown_env` field needs `#[arg(unknown_env(prefix = \"…\"))]` on the struct",
+        ));
+    }
     let sequence_ty = sequence.as_ref().map(|(_, ty)| ty);
     // A `double_dash = "required"` positional is outside the ordinary sequence:
     // every word after `--` goes to it, and no word before.
@@ -5908,7 +6003,11 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
     let flat_slot = |ident: &Ident| format_ident!("__flat_{}", ident);
     let flatten_slots = flattens.iter().map(|(ident, ty)| {
         let slot = flat_slot(ident);
+        let guard = quote::quote_spanned! {ty.span()=>
+            const _: fn() = ::winnow_args::__private::no_unknown_env::<#ty>;
+        };
         quote! {
+            #guard
             let mut #slot = <<#ty as __wa::Flatten>::Slots as ::core::default::Default>::default();
         }
     });
@@ -6571,6 +6670,12 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
         && input.generics.params.is_empty()
         && !fields.iter().any(|f| f.keywords);
     let flatten_impl = flattenable.then(|| {
+        let no_unknown_env_impl = unknown_env_field.is_none().then(|| {
+            quote! {
+                #[automatically_derived]
+                impl ::winnow_args::__private::NoUnknownEnv for #name {}
+            }
+        });
         let vis = &input.vis;
         let slots_name = format_ident!("__{}WinnowArgsSlots", name);
         let nested: Vec<(Ident, &Type)> = flattens
@@ -6670,6 +6775,8 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                 clippy::nursery,
                 clippy::restriction
             )]
+            #no_unknown_env_impl
+
             #[automatically_derived]
             impl ::winnow_args::__private::Flatten for #name {
                 type Slots = #slots_name;
@@ -6885,20 +6992,38 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
         }
     });
     let help_env_vars: Vec<TokenStream2> = help_env_vars.collect();
-    // Only a struct that asks overrides `parse_words`. The default method
-    // stays a direct return: a match in it copied the value for every program.
-    let judge_unknown = unknown_env.is_some().then(|| {
+    // The default `parse_words` judges the variables, decided at compile
+    // time. Only a struct with an `unknown_env` field writes its own, to fill
+    // it; a policy, its own or a flattened struct's, must give it something.
+    let judge_unknown = unknown_env_field.map(|(ident, ty)| {
+        let kept = quote::quote_spanned! {ty.span()=>
+            ::core::iter::FromIterator::from_iter(
+                ::winnow_args::__private::unknown_env(<Self as ::winnow_args::Args>::help_data())?,
+            )
+        };
+        let assert_policy = unknown_env.is_none().then(|| {
+            quote::quote_spanned! {ident.span()=>
+                const {
+                    ::core::assert!(
+                        !<Self as ::winnow_args::Args>::HELP.unknown_env.is_empty(),
+                        "an `unknown_env` field needs `#[arg(unknown_env(prefix = \"…\"))]` on the struct or a struct it flattens",
+                    )
+                };
+            }
+        });
         quote! {
             fn parse_words(
                 words: &[&::winnow_args::BStr],
             ) -> ::core::result::Result<Self, ::winnow_args::Error> {
-                let parsed = <Self as ::winnow_args::Args>::parse_argv(
+                #assert_policy
+                let mut parsed = <Self as ::winnow_args::Args>::parse_argv(
                     &mut ::winnow_args::Argv::new(words),
                 )
                 .map_err(|error| {
                     error.suggested(<Self as ::winnow_args::Args>::help_data())
-                });
-                <Self as ::winnow_args::Args>::judge_unknown_env(parsed)
+                })?;
+                parsed.#ident = #kept;
+                ::core::result::Result::Ok(parsed)
             }
         }
     });
@@ -6907,18 +7032,26 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
             // A closure becomes a `fn` only where the type is stated.
             let check = match check {
                 Some(check) => quote!(::core::option::Option::Some({
-                    const __CHECK: fn(&::std::ffi::OsStr, &::std::ffi::OsStr) -> ::winnow_args::env::Verdict = #check;
+                    const __CHECK: fn(&str, &::std::ffi::OsStr) -> ::winnow_args::env::Verdict = #check;
                     __CHECK
                 })),
                 None => quote!(::core::option::Option::None),
             };
-            quote!(::core::option::Option::Some(&::winnow_args::help::UnknownEnv {
+            quote!(&[::winnow_args::help::UnknownEnv {
                 prefix: #prefix,
                 check: #check,
-            }))
+            }])
         }
-        None => quote!(::core::option::Option::None),
+        None => quote!(&[]),
     };
+    // Ours first: of two policies with one prefix, the first judges.
+    let help_unknown_env = with_flattened(
+        help_unknown_env,
+        &flattens,
+        quote!(unknown_env),
+        quote!(::winnow_args::help::UnknownEnv),
+        quote!(concat_unknown_env),
+    );
     let help_env_vars = with_flattened(
         quote!(&[#(#help_env_vars),*]),
         &flattens,

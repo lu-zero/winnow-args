@@ -11,8 +11,21 @@ released together. Versions follow [semver](https://semver.org).
   `deprecated_env` or `env(…)` of the command tree reads: `judge`, given its
   name and value, returns an `env::Verdict` to ignore it, warn or refuse it,
   in the default words or its own. Without `check` each is refused; those
-  refused are one `ErrorKind::UnknownEnv`. `help::Item` gains `env_names`,
-  `help::Command` gains `unknown_env`, and `warn::Warning` gains `message`.
+  refused are one `ErrorKind::UnknownEnv`. `judge` takes the name as a
+  `&str` (one that is not UTF-8 is refused), and `Verdict::warn("…")` and
+  `Verdict::error("…")` say it in the program's words; a warning carries
+  them in the new `warn::Warning::message`. A flattened struct's runs too,
+  beside the parsed struct's: a variable is judged by the policy with the
+  longest prefix it starts with. On a subcommand it is a compile error. The
+  default `Args::parse_words` decides at compile time whether to judge, so a
+  command without a policy runs no more instructions than before; an `Args`
+  written by hand that writes its own `parse_words` calls
+  `Args::judge_unknown_env`.
+- **Added**: an `#[arg(unknown_env)]` field, a `Vec<(String, OsString)>` or
+  another collection of those pairs, holds the variables under the prefixes,
+  its struct's and those it flattens, that nothing reads and `check` lets
+  pass; without `check` none is refused. A struct with one cannot be
+  flattened.
 - **Added**: `color::Depth::detect_with` detects the color depth from
   variables the caller looks up, for a program that keeps its own, as a
   shell does: there `NO_COLOR=1 cmd` and `unset NO_COLOR` change what a
@@ -21,6 +34,12 @@ released together. Versions follow [semver](https://semver.org).
 - **Changed**: the derive parses with `syn` 3, as `clap_derive` and
   `usage-derive` do, so a build that also uses them compiles one `syn`
   fewer. The generated code is the same.
+- **Changed**: `help::Command` gains `unknown_env`, a slice of
+  `help::UnknownEnv`, its own then its flattened structs', and `help::Item`
+  gains `env_names`. A value written by hand that ends in `..Command::EMPTY` or
+  `..Item::EMPTY` builds as before; one that lists every field needs them.
+- **Documentation**: a tutorial, walked from the examples, on the site with
+  an API reference page linking the rustdoc.
 
 ## 0.6.7 (2026-12-03)
 
