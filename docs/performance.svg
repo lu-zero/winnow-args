@@ -50,14 +50,14 @@
 <line x1="664" y1="30" x2="664" y2="134" class="wa-grid" stroke-width="1"/>
 <text x="664.0" y="151.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="middle">10 ms</text>
 <text x="96.0" y="43.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="end" dominant-baseline="central">winnow-args</text>
-<rect x="104" y="35" width="32.7" height="16" rx="2" class="wa-green"/>
-<text x="142.7" y="43.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="start" dominant-baseline="central">196 ns</text>
+<rect x="104" y="35" width="33.2" height="16" rx="2" class="wa-green"/>
+<text x="143.2" y="43.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="start" dominant-baseline="central">198 ns</text>
 <text x="96.0" y="69.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="end" dominant-baseline="central">usage 7</text>
-<rect x="104" y="61" width="79.0" height="16" rx="2" class="wa-partial"/>
-<text x="189.0" y="69.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="start" dominant-baseline="central">507 ns</text>
+<rect x="104" y="61" width="80.8" height="16" rx="2" class="wa-partial"/>
+<text x="190.8" y="69.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="start" dominant-baseline="central">526 ns</text>
 <text x="96.0" y="95.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="end" dominant-baseline="central">clap 4</text>
-<rect x="104" y="87" width="251.2" height="16" rx="2" class="wa-warn"/>
-<text x="361.2" y="95.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="start" dominant-baseline="central">17.5 µs</text>
+<rect x="104" y="87" width="250.7" height="16" rx="2" class="wa-warn"/>
+<text x="360.7" y="95.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="start" dominant-baseline="central">17.3 µs</text>
 <text x="96.0" y="121.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="end" dominant-baseline="central">bpaf 0.9</text>
 <rect x="104" y="113" width="246.6" height="16" rx="2" class="wa-bad"/>
 <text x="356.6" y="121.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="start" dominant-baseline="central">15.9 µs</text>
@@ -75,16 +75,16 @@
 <line x1="664" y1="198" x2="664" y2="302" class="wa-grid" stroke-width="1"/>
 <text x="664.0" y="319.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="middle">10 ms</text>
 <text x="96.0" y="211.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="end" dominant-baseline="central">winnow-args</text>
-<rect x="104" y="203" width="58.5" height="16" rx="2" class="wa-green"/>
-<text x="168.5" y="211.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="start" dominant-baseline="central">333 ns</text>
+<rect x="104" y="203" width="57.8" height="16" rx="2" class="wa-green"/>
+<text x="167.8" y="211.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="start" dominant-baseline="central">328 ns</text>
 <text x="96.0" y="237.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="end" dominant-baseline="central">usage 7</text>
-<rect x="104" y="229" width="99.7" height="16" rx="2" class="wa-partial"/>
-<text x="209.7" y="237.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="start" dominant-baseline="central">777 ns</text>
+<rect x="104" y="229" width="101.8" height="16" rx="2" class="wa-partial"/>
+<text x="211.8" y="237.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="start" dominant-baseline="central">810 ns</text>
 <text x="96.0" y="263.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="end" dominant-baseline="central">clap 4</text>
-<rect x="104" y="255" width="436.5" height="16" rx="2" class="wa-warn"/>
-<text x="546.5" y="263.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="start" dominant-baseline="central">789 µs</text>
+<rect x="104" y="255" width="437.4" height="16" rx="2" class="wa-warn"/>
+<text x="547.4" y="263.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="start" dominant-baseline="central">804 µs</text>
 <text x="96.0" y="289.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="end" dominant-baseline="central">bpaf 0.9</text>
-<rect x="104" y="281" width="495.4" height="16" rx="2" class="wa-bad"/>
-<text x="605.4" y="289.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="start" dominant-baseline="central">2.65 ms</text>
+<rect x="104" y="281" width="495.8" height="16" rx="2" class="wa-bad"/>
+<text x="605.8" y="289.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="start" dominant-baseline="central">2.67 ms</text>
 <text x="384.0" y="340.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="middle">time per parse, log scale</text>
 </svg>

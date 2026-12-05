@@ -66,8 +66,9 @@ and the brush and mold ports; they are described in the `justfile`.
 ## Results
 
 Test hardware: an Ampere-1a desktop (aarch64, 128 cores, 3.4 GHz). `release`
-profile, pinned to one core, `perf stat`, rustc/cargo 1.100.0, winnow 1.0.5,
-usage 7.5, bpaf 0.9, clap 4.6.10. Cold instructions, warm time, stripped size.
+profile, pinned to one core, `perf stat`, rustc/cargo 1.100.1, winnow 1.0.5,
+usage 7.5, bpaf 0.9, clap 4.6.10. Cold instructions, warm time, stripped size,
+each the median of three runs.
 [TOOLCHAIN.md](./TOOLCHAIN.md) records the change from the 1.99.1 run and
 compares the two compilers on the same host.
 
@@ -75,23 +76,23 @@ compares the two compilers on the same host.
 
 | framework | instructions | × usage | warm | size |
 |---|---:|---:|---:|---:|
-| winnow-args, derive | 2 977 | 0.5 | 196 ns | 389 KB |
-| winnow-args, `dispatch!` | 3 358 | 0.6 | 255 ns | 389 KB |
-| winnow-args, combinators | 4 611 | 0.9 | 397 ns | 389 KB |
-| usage | 5 418 | 1 | 507 ns | 389 KB |
-| bpaf 0.9 | 150 129 | 28 | 15.9 µs | 581 KB |
-| clap 4 | 152 716 | 28 | 17.5 µs | 773 KB |
-| bpaf 0.10, pre-release (`844357f`) | 143 773 | 27 | 17.1 µs | 837 KB |
+| winnow-args, derive | 3 014 | 0.6 | 198 ns | 389 KB |
+| winnow-args, `dispatch!` | 3 315 | 0.6 | 253 ns | 389 KB |
+| winnow-args, combinators | 4 573 | 0.8 | 418 ns | 389 KB |
+| usage | 5 397 | 1 | 526 ns | 389 KB |
+| bpaf 0.9 | 150 086 | 28 | 15.9 µs | 581 KB |
+| clap 4 | 152 716 | 28 | 17.3 µs | 773 KB |
+| bpaf 0.10, pre-release (`844357f`) | 143 842 | 27 | 17.2 µs | 837 KB |
 
 `mise use -g node@20`, 211 commands declared:
 
 | framework | instructions | × usage | warm | size |
 |---|---:|---:|---:|---:|
-| winnow-args, derive | 4 071 | 0.5 | 333 ns | 1.69 MB |
-| usage | 7 454 | 1 | 777 ns | 1.13 MB |
-| bpaf 0.10, pre-release (`844357f`) | 1 187 896 | 159 | 164 µs | 2.88 MB |
-| clap 4 | 5 075 251 | 681 | 789 µs | 2.19 MB |
-| bpaf 0.9 | 21 877 989 | 2 935 | 2.65 ms | 1.88 MB |
+| winnow-args, derive | 4 004 | 0.5 | 328 ns | 1.69 MB |
+| usage | 7 397 | 1 | 810 ns | 1.13 MB |
+| bpaf 0.10, pre-release (`844357f`) | 1 187 790 | 161 | 164 µs | 2.88 MB |
+| clap 4 | 5 075 307 | 686 | 804 µs | 2.19 MB |
+| bpaf 0.9 | 21 877 989 | 2 958 | 2.67 ms | 1.88 MB |
 
 usage and winnow-args generate their parser at compile time; clap and bpaf
 build theirs at each start, which is what grows with the number of commands.
@@ -102,9 +103,9 @@ struct's loop is its own code.
 
 | framework | instructions | × usage | warm | size |
 |---|---:|---:|---:|---:|
-| winnow-args, derive | 1 517 | 0.4 | 158 ns | 389 KB |
-| usage | 4 035 | 1 | 339 ns | 389 KB |
-| clap 4 | 78 480 | 19 | 8.50 µs | 709 KB |
+| winnow-args, derive | 1 543 | 0.4 | 160 ns | 389 KB |
+| usage | 4 040 | 1 | 327 ns | 389 KB |
+| clap 4 | 78 563 | 19 | 8.43 µs | 709 KB |
 
 [`docs/PERF.md`](../docs/PERF.md) has every line, and what each feature cost
 when it was added.
