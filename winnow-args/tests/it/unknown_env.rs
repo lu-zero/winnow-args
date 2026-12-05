@@ -1,20 +1,21 @@
 //! `unknown_env`: a variable under the program's prefix that nothing in the
 //! command tree reads is ignored, warned about or refused, as its check says.
 
-use std::ffi::OsStr;
+use std::collections::BTreeMap;
+use std::ffi::{OsStr, OsString};
 
 use winnow_args::env::Verdict;
 use winnow_args::{Args, Argv, Error, ErrorKind, Globals, help, with_env};
 
-fn judge(name: &OsStr, value: &OsStr) -> Verdict {
-    match name.to_str() {
-        Some("MOQ_VAAPI_DEVICE") => Verdict::Ignore,
-        Some("MOQ_OLD_PORT") => {
-            let message = format!("MOQ_OLD_PORT={} is ignored: use MOQ_PORT", value.display());
-            Verdict::Warn(Some(message.into()))
-        }
-        Some("MOQ_SECRET") => Verdict::Error(Some("keep MOQ_SECRET out of the environment".into())),
-        Some(name) if name.starts_with("MOQ_X_") => Verdict::Warn(None),
+fn judge(name: &str, value: &OsStr) -> Verdict {
+    match name {
+        "MOQ_VAAPI_DEVICE" => Verdict::Ignore,
+        "MOQ_OLD_PORT" => Verdict::warn(format!(
+            "MOQ_OLD_PORT={} is ignored: use MOQ_PORT",
+            value.display()
+        )),
+        "MOQ_SECRET" => Verdict::error("keep MOQ_SECRET out of the environment"),
+        name if name.starts_with("MOQ_X_") => Verdict::Warn(None),
         _ => Verdict::Error(None),
     }
 }
@@ -159,6 +160,46 @@ fn the_command_line_is_answered_first() {
     );
 }
 
+/// A field holds what passes; without a check that is every one.
+#[derive(Args, Debug)]
+#[arg(unknown_env(prefix = "MOQ_"))]
+struct Kept {
+    #[arg(long, env = "MOQ_PORT")]
+    port: Option<u16>,
+    #[arg(unknown_env)]
+    stray: Vec<(String, OsString)>,
+}
+
+#[derive(Args, Debug)]
+#[arg(unknown_env(prefix = "MOQ_", check = judge))]
+struct Judged {
+    #[arg(unknown_env)]
+    stray: BTreeMap<String, OsString>,
+}
+
+#[test]
+fn a_field_holds_what_passes() {
+    let env = [("MOQ_PROT", "1"), ("MOQ_PORT", "2"), ("MOQ_TSL", "3")];
+    let kept = with_env(&env, || Kept::parse_from([""; 0])).unwrap();
+    assert_eq!(kept.port, Some(2));
+    assert_eq!(
+        kept.stray,
+        [
+            ("MOQ_PROT".into(), "1".into()),
+            ("MOQ_TSL".into(), "3".into())
+        ]
+    );
+    let env = [("MOQ_OLD_PORT", "80"), ("MOQ_VAAPI_DEVICE", "/dev/dri")];
+    let judged = with_env(&env, || Judged::parse_from([""; 0])).unwrap();
+    assert_eq!(
+        judged.stray.keys().collect::<Vec<_>>(),
+        ["MOQ_OLD_PORT", "MOQ_VAAPI_DEVICE"]
+    );
+    assert_eq!(Judged::warnings().len(), 1);
+    let error = with_env(&[("MOQ_PROT", "1")], || Judged::parse_from([""; 0])).unwrap_err();
+    assert_eq!(error.kind(), ErrorKind::UnknownEnv);
+}
+
 /// No `unknown_env`: nothing is checked.
 #[derive(Args, Debug)]
 struct Open {
@@ -179,8 +220,7 @@ impl Args for ByHand {
         Ok(ByHand)
     }
 
-    // The default method does not read the field: a match on the help
-    // constant copied the parsed value for every command.
+    // One that writes its own `parse_words` judges the variables itself.
     fn parse_words(words: &[&winnow_args::BStr]) -> Result<Self, Error> {
         let parsed = Self::parse_argv(&mut Argv::new(words))
             .map_err(|error| error.suggested(Self::help_data()));
@@ -193,12 +233,23 @@ impl Args for ByHand {
             env_names: &["TOOL_PORT"],
             ..help::Item::EMPTY
         }],
-        unknown_env: Some(&help::UnknownEnv {
+        unknown_env: &[help::UnknownEnv {
             prefix: "TOOL_",
             check: None,
-        }),
+        }],
         ..help::Command::EMPTY
     };
+}
+
+/// Written by hand, with the default `parse_words`.
+struct ByHandDefault;
+
+impl Args for ByHandDefault {
+    fn parse_argv_with(_: &mut Argv<'_>, _: &mut dyn Globals) -> Result<Self, Error> {
+        Ok(ByHandDefault)
+    }
+
+    const HELP: &'static help::Command = ByHand::HELP;
 }
 
 #[test]
@@ -206,4 +257,90 @@ fn a_command_written_by_hand_is_checked_too() {
     with_env(&[("TOOL_PORT", "1")], || ByHand::parse_from([""; 0])).unwrap();
     let error = with_env(&[("TOOL_PROT", "1")], || ByHand::parse_from([""; 0])).err();
     assert_eq!(error.map(|e| e.kind()), Some(ErrorKind::UnknownEnv));
+    let error = with_env(&[("TOOL_PROT", "1")], || ByHandDefault::parse_from([""; 0])).err();
+    assert_eq!(error.map(|e| e.kind()), Some(ErrorKind::UnknownEnv));
+}
+
+/// A library's flags, with their own prefix and check.
+#[derive(Args, Debug)]
+#[arg(unknown_env(prefix = "DB_", check = judge_db))]
+struct Db {
+    #[arg(long, env = "DB_URL")]
+    url: Option<String>,
+}
+
+fn judge_db(name: &str, _: &OsStr) -> Verdict {
+    match name {
+        "DB_POOL" => Verdict::warn("DB_POOL is set by the pool, not here"),
+        _ => Verdict::Error(None),
+    }
+}
+
+/// A program that flattens it, with no policy of its own.
+#[derive(Args, Debug)]
+struct App {
+    #[arg(long, env = "APP_HOME")]
+    home: Option<String>,
+    #[arg(flatten)]
+    db: Db,
+}
+
+/// A program that flattens it under a prefix that holds the library's.
+#[derive(Args, Debug)]
+#[arg(unknown_env(prefix = "D"))]
+struct Wide {
+    #[arg(flatten)]
+    db: Db,
+}
+
+/// A field, filled from the flattened struct's policy alone.
+#[derive(Args, Debug)]
+struct AppKept {
+    #[arg(flatten)]
+    db: Db,
+    #[arg(unknown_env)]
+    stray: Vec<(String, OsString)>,
+}
+
+#[test]
+fn a_flattened_policy_runs() {
+    let env = [("DB_URL", "x"), ("DB_UTL", "y"), ("APP_HOMR", "z")];
+    let error = with_env(&env, || App::parse_from([""; 0])).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "unknown environment variable under `DB_`: `DB_UTL`"
+    );
+    let app = with_env(&[("DB_URL", "x"), ("DB_POOL", "4")], || {
+        App::parse_from([""; 0])
+    })
+    .unwrap();
+    assert_eq!(app.db.url.as_deref(), Some("x"));
+    let warnings: Vec<String> = App::warnings().iter().map(|w| w.render()).collect();
+    assert_eq!(
+        warnings,
+        ["warning: DB_POOL is set by the pool, not here\n"]
+    );
+}
+
+#[test]
+fn the_longest_prefix_judges() {
+    // `DB_POOL` is the library's to judge, and warned about; `DB_UTL` is
+    // refused by it, `DEBUG` by the program's.
+    let env = [("DB_POOL", "4"), ("DB_UTL", "y"), ("DEBUG", "1")];
+    let error = with_env(&env, || Wide::parse_from([""; 0])).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "unknown environment variable under `DB_`: `DB_UTL`\n\
+         unknown environment variable under `D`: `DEBUG`"
+    );
+    assert_eq!(Wide::warnings().len(), 1);
+}
+
+#[test]
+fn a_field_holds_what_a_flattened_policy_passes() {
+    let env = [("DB_POOL", "4"), ("DB_URL", "x")];
+    let kept = with_env(&env, || AppKept::parse_from([""; 0])).unwrap();
+    assert_eq!(kept.stray, [("DB_POOL".into(), "4".into())]);
+    let error = with_env(&[("DB_UTL", "y")], || AppKept::parse_from([""; 0])).unwrap_err();
+    assert_eq!(error.kind(), ErrorKind::UnknownEnv);
 }

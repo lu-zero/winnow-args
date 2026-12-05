@@ -376,27 +376,36 @@ pub trait Args: Sized {
     /// copied.
     ///
     /// An unknown flag or subcommand that is close to one of the program's
-    /// has it as [`Error::similar`]. When the derive saw
-    /// [`unknown_env`](help::Command::unknown_env) it judges those variables
-    /// from the `parse_words` it writes; an implementation written by hand
-    /// calls [`Args::judge_unknown_env`].
+    /// has it as [`Error::similar`]. When the command lists
+    /// [`unknown_env`](help::Command::unknown_env) policies, its own or a
+    /// flattened struct's, a parse that succeeded then judges those
+    /// variables; an implementation that writes its own `parse_words` calls
+    /// [`Args::judge_unknown_env`].
     fn parse_words(words: &[&BStr]) -> Result<Self, Error> {
-        // The check stays out of this method. Matching on the help const here
-        // kept the parsed value in a temporary, so every program copied it.
-        Self::parse_argv(&mut Argv::new(words)).map_err(|error| error.suggested(Self::help_data()))
+        let parsed = || {
+            Self::parse_argv(&mut Argv::new(words))
+                .map_err(|error| error.suggested(Self::help_data()))
+        };
+        // Decided at compile time, before the parse: a command without a
+        // policy returns it directly. Matching on the help const after the
+        // parse kept the value in a temporary, so every program copied it.
+        if const { Self::HELP.unknown_env.is_empty() } {
+            return parsed();
+        }
+        Self::judge_unknown_env(parsed())
     }
 
     /// Judge variables under [`unknown_env`](help::Command::unknown_env) that
-    /// nothing in the command tree reads, when `parsed` succeeded. The derive
-    /// calls this from [`Args::parse_words`] for a struct that sets the
-    /// attribute. An implementation written by hand calls it from its own
-    /// `parse_words`.
+    /// nothing in the command tree reads, when `parsed` succeeded. The
+    /// default [`Args::parse_words`] calls this for a command that lists a
+    /// policy. An implementation that writes its own `parse_words` calls it
+    /// from there.
     fn judge_unknown_env(parsed: Result<Self, Error>) -> Result<Self, Error> {
         let help = Self::help_data();
-        match help.unknown_env {
-            Some(policy) if parsed.is_ok() => env::check_unknown(help, policy).and(parsed),
-            _ => parsed,
+        if help.unknown_env.is_empty() || parsed.is_err() {
+            return parsed;
         }
+        env::check_unknown(help, help.unknown_env, false).and(parsed)
     }
 
     /// Parse `argv`, the whole command line, program name first. The name is
@@ -992,7 +1001,9 @@ macro_rules! __text {
 pub mod __private {
     pub use crate::env;
     pub use crate::error::Error;
-    pub use crate::help::{concat_env_vars, concat_headings, concat_items, has_flag};
+    pub use crate::help::{
+        concat_env_vars, concat_headings, concat_items, concat_unknown_env, has_flag,
+    };
     pub use crate::stream::Argv;
     pub use crate::token::{
         Arg, ValueOptions, Word, arg, arg_plus, long_only, number, signed_number, split,
@@ -1151,6 +1162,18 @@ pub mod __private {
         Bound(bool),
         Found(Supplied),
     }
+
+    /// A flattenable struct without an `#[arg(unknown_env)]` field, which
+    /// only the struct that is parsed fills.
+    #[diagnostic::on_unimplemented(
+        message = "`{Self}` has an `unknown_env` field, so it cannot be flattened",
+        label = "flattened here",
+        note = "only the struct that is parsed fills an `unknown_env` field: move it there"
+    )]
+    pub trait NoUnknownEnv {}
+
+    /// Checks at compile time that `T` may be flattened.
+    pub fn no_unknown_env<T: NoUnknownEnv>() {}
 
     /// The flags of a struct that another flattens (`#[arg(flatten)]`), derived
     /// for every `Args` struct that has flags only.
@@ -1355,6 +1378,14 @@ pub mod __private {
             replacement: None,
             message: None,
         });
+    }
+
+    /// The variables under `command`'s `unknown_env` prefix that nothing
+    /// reads and its check lets pass, for an `#[arg(unknown_env)]` field.
+    pub fn unknown_env(
+        command: &'static crate::help::Command,
+    ) -> Result<Vec<(String, std::ffi::OsString)>, Error> {
+        crate::env::check_unknown(command, command.unknown_env, true)
     }
 
     /// A value was read from `name`, a deprecated name of a variable whose

@@ -130,6 +130,18 @@ pub enum Verdict {
     Error(Option<Cow<'static, str>>),
 }
 
+impl Verdict {
+    /// Let it pass with a warning in the program's own words.
+    pub fn warn(message: impl Into<Cow<'static, str>>) -> Verdict {
+        Verdict::Warn(Some(message.into()))
+    }
+
+    /// Fail the parse in the program's own words.
+    pub fn error(message: impl Into<Cow<'static, str>>) -> Verdict {
+        Verdict::Error(Some(message.into()))
+    }
+}
+
 /// The variables set, from the override set by [`with_env`] if there is one.
 fn vars() -> Vec<(OsString, OsString)> {
     OVERRIDE.with(|o| match &*o.borrow() {
@@ -138,16 +150,21 @@ fn vars() -> Vec<(OsString, OsString)> {
     })
 }
 
-/// Judge each variable set under `policy`'s prefix that nothing in
-/// `command`'s tree reads: warnings are recorded, and the variables refused
-/// are one error. Windows spells a name in any case, so there the
-/// comparisons ignore it.
+/// Judge each variable set under one of `policies`' prefixes that nothing in
+/// `command`'s tree reads, by the policy with the longest prefix it matches
+/// (the first, of several as long): warnings are recorded, and the variables
+/// refused are one error. With `keep`, what passes is returned, and without a
+/// check nothing is refused. A name that is not UTF-8 is refused. Windows
+/// spells a name in any case, so there the comparisons ignore it.
 pub(crate) fn check_unknown(
     command: &'static crate::help::Command,
-    policy: &crate::help::UnknownEnv,
-) -> Result<(), Error> {
+    policies: &[crate::help::UnknownEnv],
+    keep: bool,
+) -> Result<Vec<(String, OsString)>, Error> {
     let same = |a: &[u8], b: &[u8]| a == b || (cfg!(windows) && a.eq_ignore_ascii_case(b));
-    let prefix = policy.prefix.as_bytes();
+    let under = |name: &[u8], prefix: &str| {
+        name.len() >= prefix.len() && same(&name[..prefix.len()], prefix.as_bytes())
+    };
     let mut known: Vec<&'static str> = Vec::new();
     let mut stack = vec![command];
     while let Some(command) = stack.pop() {
@@ -155,37 +172,75 @@ pub(crate) fn check_unknown(
         known.extend(command.env_vars.iter().map(|var| var.name));
         stack.extend(command.subcommands.iter().map(|sub| sub.command));
     }
-    let mut unknown: Vec<(OsString, OsString)> = vars()
+    let mut unknown: Vec<(OsString, OsString, &crate::help::UnknownEnv)> = vars()
         .into_iter()
-        .filter(|(name, _)| {
-            let name = name.as_encoded_bytes();
-            name.len() >= prefix.len()
-                && same(&name[..prefix.len()], prefix)
-                && !known.iter().any(|known| same(known.as_bytes(), name))
+        .filter_map(|(name, value)| {
+            let bytes = name.as_encoded_bytes();
+            let policy = policies
+                .iter()
+                .filter(|policy| under(bytes, policy.prefix))
+                .reduce(|best, policy| {
+                    if policy.prefix.len() > best.prefix.len() {
+                        policy
+                    } else {
+                        best
+                    }
+                })?;
+            let read = known.iter().any(|known| same(known.as_bytes(), bytes));
+            (!read).then_some((name, value, policy))
         })
         .collect();
-    unknown.sort();
-    let (mut refused, mut messages) = (Vec::new(), Vec::new());
-    for (name, value) in unknown {
-        let verdict = policy
-            .check
-            .map_or(Verdict::Error(None), |check| check(&name, &value));
-        let name = name.to_string_lossy().into_owned();
+    unknown.sort_by(|a, b| a.0.cmp(&b.0));
+    let (mut refused, mut prefixes, mut messages, mut kept) =
+        (Vec::new(), Vec::<&str>::new(), Vec::new(), Vec::new());
+    let mut refuse = |name: String, prefix: &'static str| {
+        if !prefixes.contains(&prefix) {
+            prefixes.push(prefix);
+        }
+        refused.push(name);
+    };
+    for (name, value, policy) in unknown {
+        let Some(name) = name.to_str() else {
+            refuse(name.to_string_lossy().into_owned(), policy.prefix);
+            continue;
+        };
+        let verdict = match policy.check {
+            Some(check) => check(name, &value),
+            None if keep => Verdict::Ignore,
+            None => Verdict::Error(None),
+        };
+        let name = name.to_owned();
         match verdict {
             Verdict::Ignore => {}
             Verdict::Warn(message) => crate::warn::record(crate::warn::Warning {
                 kind: crate::warn::WarningKind::UnknownEnv,
-                name,
+                name: name.clone(),
                 deprecation: None,
                 replacement: None,
                 message: message.map(Cow::into_owned),
             }),
-            Verdict::Error(None) => refused.push(name),
-            Verdict::Error(Some(message)) => messages.push(message.into_owned()),
+            Verdict::Error(None) => {
+                refuse(name, policy.prefix);
+                continue;
+            }
+            Verdict::Error(Some(message)) => {
+                messages.push(message.into_owned());
+                continue;
+            }
+        }
+        if keep {
+            kept.push((name, value));
         }
     }
     if refused.is_empty() && messages.is_empty() {
-        return Ok(());
+        return Ok(kept);
     }
-    Err(Error::unknown_env(policy.prefix, &refused).said(messages))
+    let prefix = match prefixes.as_slice() {
+        [] => policies
+            .first()
+            .map_or("", |policy| policy.prefix)
+            .to_owned(),
+        prefixes => prefixes.join(", "),
+    };
+    Err(Error::unknown_env(prefix, &refused).said(messages))
 }

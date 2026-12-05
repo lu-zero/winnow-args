@@ -15,3 +15,15 @@ error: expected `prefix = "…"` or `check = …`
    |
 19 | #[arg(unknown_env(prefix = "MOQ_", deny("MOQ_X")))]
    |                                    ^^^^
+
+error: an `unknown_env` field needs `#[arg(unknown_env(prefix = "…"))]` on the struct
+  --> tests/ui/unknown_env.rs:28:5
+   |
+28 |     stray: Vec<(String, std::ffi::OsString)>,
+   |     ^^^^^
+
+error: a subcommand cannot set `unknown_env`: only the struct that is parsed runs it
+  --> tests/ui/unknown_env.rs:33:11
+   |
+33 |     #[arg(unknown_env(prefix = "PUB_"))]
+   |           ^^^^^^^^^^^

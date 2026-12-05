@@ -580,17 +580,41 @@ impl Error {
             ErrorKind::RepeatedFlag => format!("`{}` was given more than once", bad(token)),
             ErrorKind::UnknownEnv => {
                 let mut lines = Vec::new();
-                if !value.is_empty() {
-                    let names: Vec<String> =
-                        value.split(", ").map(|n| format!("`{}`", bad(n))).collect();
-                    let what = if names.len() == 1 {
+                // Several prefixes, refused under each: a line for each, a
+                // name under the longest prefix it starts with (the first, for a
+                // name spelt in another case, as Windows allows).
+                let prefixes: Vec<&str> = token.split(", ").collect();
+                let names: Vec<&str> = if value.is_empty() {
+                    Vec::new()
+                } else {
+                    value.split(", ").collect()
+                };
+                let longest = |name: &str| {
+                    prefixes
+                        .iter()
+                        .copied()
+                        .filter(|prefix| name.starts_with(prefix))
+                        .max_by_key(|prefix| prefix.len())
+                };
+                for &prefix in &prefixes {
+                    let mine: Vec<String> = names
+                        .iter()
+                        .filter(|name| {
+                            prefixes.len() == 1 || longest(name).unwrap_or(prefixes[0]) == prefix
+                        })
+                        .map(|name| format!("`{}`", bad(name)))
+                        .collect();
+                    if mine.is_empty() {
+                        continue;
+                    }
+                    let what = if mine.len() == 1 {
                         "variable"
                     } else {
                         "variables"
                     };
                     lines.push(format!(
-                        "unknown environment {what} under `{token}`: {}",
-                        names.join(", ")
+                        "unknown environment {what} under `{prefix}`: {}",
+                        mine.join(", ")
                     ));
                 }
                 lines.extend(

@@ -277,7 +277,10 @@ Legend: `[x]` done, covered by a test · `[~]` partly · `[ ]` not yet.
       `unknown_env(prefix = "…", allow(…))`): every field's `env`,
       `env_fallback`, `deprecated_env` and every documented `env(…)` known,
       across the whole tree, after help and version and a parse that
-      succeeded; a `check` ignores, warns or refuses each (see Decisions)
+      succeeded; a `check` ignores, warns or refuses each (see Decisions),
+      and an `#[arg(unknown_env)]` field holds those that pass. A flattened
+      struct's runs beside the parsed struct's, the longest prefix judging;
+      a subcommand that sets it is a compile error until those compose
 
 ### Commands
 

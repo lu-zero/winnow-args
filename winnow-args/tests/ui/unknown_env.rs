@@ -22,4 +22,19 @@ struct UnknownKey {
     verbose: bool,
 }
 
+#[derive(Args)]
+struct NoPolicy {
+    #[arg(unknown_env)]
+    stray: Vec<(String, std::ffi::OsString)>,
+}
+
+#[derive(winnow_args::Subcommand)]
+enum Commands {
+    #[arg(unknown_env(prefix = "PUB_"))]
+    Publish {
+        #[arg(long)]
+        track: Option<String>,
+    },
+}
+
 fn main() {}
