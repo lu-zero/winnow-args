@@ -10,6 +10,10 @@
 * [Checklist](docs/CHECKLIST.md)
 * [Performance log](docs/PERF.md)
 
+## Reference
+
+* [API reference](api.md)
+
 ## Project
 
 * [Changelog](CHANGELOG.md)
