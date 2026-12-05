@@ -14,7 +14,8 @@ most of what their derives offer, and adds what none of them has built in: the
 conventions of shell builtins and of GNU `ld`.
 
 How to use it is in [`winnow-args/README.md`](./winnow-args/README.md) and the
-crate docs; this page is about the repository.
+crate docs; this page is about the repository. The
+[tutorial](docs/tutorial/README.md) runs the examples, one program at a time.
 
 ## Features
 

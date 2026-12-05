@@ -205,6 +205,10 @@ Legend: `[x]` done, covered by a test · `[~]` partly · `[ ]` not yet.
   compile time; usage lets an optional before a required one reserve the last
   word, which needs lookahead.
 - **Unknown flags are errors** by default (usage treats them as values).
+- **`unknown_env` takes a `check`, not usage's `allow(…)` list**: a function
+  given each unknown variable's name and value ignores it, warns, or refuses
+  it in its own words. A variable the program documents is known through
+  `env(…)` already, so a list of names would only repeat it.
 - **`override_self`** counts `--x` and `--no-x` as one flag, where usage
   tracks each spelling apart, and a global flag given before and after a
   subcommand as a repeat, where usage restarts its tracking there. A repeat
@@ -269,10 +273,11 @@ Legend: `[x]` done, covered by a test · `[~]` partly · `[ ]` not yet.
       checked against the command's `env("NAME", …)` at compile time, the
       value converted and its `choices` enforced as a flag's are, the same
       error naming `$NAME` (0.6.7)
-- [ ] Unknown variables under the program's prefix refused (usage's
+- [x] Unknown variables under the program's prefix refused (usage's
       `unknown_env(prefix = "…", allow(…))`): every field's `env`,
       `env_fallback`, `deprecated_env` and every documented `env(…)` known,
-      across the whole tree
+      across the whole tree, after help and version and a parse that
+      succeeded; a `check` ignores, warns or refuses each (see Decisions)
 
 ### Commands
 

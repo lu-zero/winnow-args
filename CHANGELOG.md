@@ -4,6 +4,24 @@ What changed in each release of `winnow-args`, `winnow-args-derive`,
 `winnow-args-spec`, `winnow-args-man` and `winnow-args-markdown`, which are
 released together. Versions follow [semver](https://semver.org).
 
+## 0.6.8 (2026-12-05)
+
+- **Added**: `#[arg(unknown_env(prefix = "MOQ_", check = judge))]` judges
+  each variable under the prefix that no `env`, `env_fallback`,
+  `deprecated_env` or `env(…)` of the command tree reads: `judge`, given its
+  name and value, returns an `env::Verdict` to ignore it, warn or refuse it,
+  in the default words or its own. Without `check` each is refused; those
+  refused are one `ErrorKind::UnknownEnv`. `help::Item` gains `env_names`,
+  `help::Command` gains `unknown_env`, and `warn::Warning` gains `message`.
+- **Added**: `color::Depth::detect_with` detects the color depth from
+  variables the caller looks up, for a program that keeps its own, as a
+  shell does: there `NO_COLOR=1 cmd` and `unset NO_COLOR` change what a
+  builtin sees, which `Depth::detect`, reading the process environment,
+  does not.
+- **Changed**: the derive parses with `syn` 3, as `clap_derive` and
+  `usage-derive` do, so a build that also uses them compiles one `syn`
+  fewer. The generated code is the same.
+
 ## 0.6.7 (2026-12-03)
 
 - **Fixed**: an extra word before `--` is reported as an unexpected argument

@@ -1580,3 +1580,49 @@ pinned, `perf stat` median of 21, against `5d98d71`:
 All within noise; the stripped sizes are identical to the byte (398 344 and
 1 709 064). Neither program has a `no_flag` field or calls `env_var!`, so
 they pay only for the Environment section looking for fields to list.
+
+## 68. Unknown variables under a prefix: `unknown_env`
+
+`#[arg(unknown_env(prefix = "MOQ_", check = …))]` judges a variable under the
+prefix that nothing in the command tree reads. The check walks the help data
+after a parse that succeeded, so `help::Item` gains `env_names`, every variable
+a field reads whether help shows it or not, and `help::Command` gains
+`unknown_env`. The derive writes the check into `parse_words` only for a
+struct that sets the attribute, and the default method stays the direct
+return. An implementation written by hand calls `Args::judge_unknown_env`
+from its own.
+
+`help::Item` grows from 296 to 312 bytes and `Command` by 8. Release-lto,
+pinned, `perf stat` median of 21 (warm: of 11, over 1 000 parses), against
+`5c37708`, each side built from clean in its own target directory with no
+compiler cache. This pass is the feature commit, before the check left the
+default method:
+
+| program | | before | after |
+|---|---|------:|------:|
+| `parse-n-wa` | `PARSE_N=0` | 245 076 | 245 441 |
+| `parse-n-wa` | one parse | 1 628 | 1 530 |
+| `parse-n-wa` | warm, a parse | 1 212 | 1 233 |
+| `parse-n-mise-wa` | `PARSE_N=0` | 276 648 | 277 017 |
+| `parse-n-mise-wa` | one parse | 3 838 | 3 796 |
+| `parse-n-mise-wa` | warm, a parse | 3 413 | 3 428 |
+| `help-n-mise-wa --help` | per render | 302 932 | 302 900 |
+
+Instruction counts sit inside the rebuild noise: the same source built in
+another directory moves mise's warm parse by 24–32, and each binary settles
+in one of two levels from run to run. mise's `.data.rel.ro` grows 14 184
+bytes (794 items, 185 commands) and its `.text` shrinks 5 616; the stripped
+sizes are unchanged to the byte (398 344, 1 709 064 and 1 774 600).
+
+Warm time did move. The first `parse_words` matched on
+`Self::HELP.unknown_env`. That field is a load from the help constant, and
+the match stays in the binary: the parsed value is copied out of the return
+slot and back before it is dropped. Release, pinned (`numactl -N 2 -m 2
+taskset -c 64`), the example line `-v --path /tmp/x a b c`, warm minimum
+over four interleaved rounds: `5c37708` at 199–200 ns (one round 204), the
+feature commit at 215–218 ns. The sweep of that parse grew from 1 096 bytes
+to 1 240, and from four NEON operations to thirty.
+
+With the check out of the default method the same line is 201–205 ns, and
+the sweep is 1 096 bytes with the four NEON operations again. A build of the
+feature commit whose only change is that direct return times at 199–202 ns.

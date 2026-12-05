@@ -269,6 +269,14 @@ mod spec;
 ///   `tool ls -l`, and its help and version name `ls`. Under any other name
 ///   it reads the line as usual. It needs a `subcommand` field. Only
 ///   `parse`, `try_parse` and `parse_from_argv` see the program's name.
+/// - `unknown_env(prefix = "MOQ_", check = judge)`: a variable under the
+///   prefix that no `env`, `env_fallback`, `deprecated_env` or `env(…)` of the
+///   whole command tree reads is judged by `check`, a function or closure
+///   `fn(&OsStr, &OsStr) -> env::Verdict` given its name and value: ignore it,
+///   warn, or fail the parse, in the default words or its own. Without
+///   `check`, each fails the parse; all that do are one `ErrorKind::UnknownEnv`.
+///   On the struct that is parsed: a subcommand's or a flattened struct's is
+///   not consulted.
 /// - `group("name", required, multiple, message = "…")`: a group. A field
 ///   joins it with `group = "name"`. `required` means at least one member is
 ///   present. Without `multiple`, a second member conflicts with the first.
@@ -1419,8 +1427,8 @@ fn run_impl(input: &DeriveInput, runs: Runs, held: &[(&Ident, Type, bool)]) -> T
     let mut generics = input.generics.clone();
     for param in &mut generics.params {
         match param {
-            syn::GenericParam::Type(param) => (param.eq_token, param.default) = (None, None),
-            syn::GenericParam::Const(param) => (param.eq_token, param.default) = (None, None),
+            syn::GenericParam::Type(param) => param.default = None,
+            syn::GenericParam::Const(param) => param.default = None,
             syn::GenericParam::Lifetime(_) => {}
         }
     }
@@ -1872,6 +1880,7 @@ fn expand_arg_group(input: &DeriveInput) -> syn::Result<TokenStream2> {
                 admonitions: &[],
                 warning: "",
                 no_flag: false,
+                env_names: &[],
             }
         });
         if spec_on {
@@ -2561,6 +2570,7 @@ fn occurrence_item(
         admonitions: &[],
         warning: "",
         no_flag: false,
+        env_names: &[],
     }))
 }
 
@@ -3430,6 +3440,32 @@ fn aliases(meta: &syn::meta::ParseNestedMeta<'_>) -> syn::Result<Vec<String>> {
     Ok(names.iter().map(LitStr::value).collect())
 }
 
+/// `unknown_env(prefix = "MOQ_", check = judge)`.
+fn unknown_env(meta: &syn::meta::ParseNestedMeta<'_>) -> syn::Result<(String, Option<syn::Expr>)> {
+    let mut prefix: Option<LitStr> = None;
+    let mut check: Option<syn::Expr> = None;
+    meta.parse_nested_meta(|inner| {
+        if inner.path.is_ident("prefix") {
+            prefix = Some(lit_text(inner.value()?)?);
+        } else if inner.path.is_ident("check") {
+            check = Some(inner.value()?.parse()?);
+        } else {
+            return Err(inner.error("expected `prefix = \"…\"` or `check = …`"));
+        }
+        Ok(())
+    })?;
+    let Some(prefix) = prefix else {
+        return Err(meta.error("`unknown_env` needs a `prefix = \"…\"`"));
+    };
+    if prefix.value().is_empty() {
+        return Err(syn::Error::new(
+            prefix.span(),
+            "an empty prefix would refuse every variable",
+        ));
+    }
+    Ok((prefix.value(), check))
+}
+
 /// `short_alias = 'x'` or `short_alias('x', 'y')`.
 fn letters(meta: &syn::meta::ParseNestedMeta<'_>) -> syn::Result<Vec<char>> {
     if meta.input.peek(syn::Token![=]) {
@@ -3931,6 +3967,11 @@ impl Field {
         let choices_open = self.choices_open;
         let deprecated = DeprecationDoc::tokens(self.deprecation.as_ref());
         let no_flag = self.no_flag;
+        let env_names = self
+            .env
+            .iter()
+            .chain(&self.env_fallback)
+            .chain(&self.deprecated_env);
         quote! {
             ::winnow_args::help::Item {
                 short: #short,
@@ -3968,6 +4009,7 @@ impl Field {
                 admonitions: &[#(#admonitions),*],
                 warning: "",
                 no_flag: #no_flag,
+                env_names: &[#(#env_names),*],
             }
         }
     }
@@ -4726,6 +4768,7 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
         long_only,
         plus_options,
         multicall,
+        unknown_env,
     } = struct_options(input)?;
     let Partitioned {
         fields,
@@ -6842,6 +6885,40 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
         }
     });
     let help_env_vars: Vec<TokenStream2> = help_env_vars.collect();
+    // Only a struct that asks overrides `parse_words`. The default method
+    // stays a direct return: a match in it copied the value for every program.
+    let judge_unknown = unknown_env.is_some().then(|| {
+        quote! {
+            fn parse_words(
+                words: &[&::winnow_args::BStr],
+            ) -> ::core::result::Result<Self, ::winnow_args::Error> {
+                let parsed = <Self as ::winnow_args::Args>::parse_argv(
+                    &mut ::winnow_args::Argv::new(words),
+                )
+                .map_err(|error| {
+                    error.suggested(<Self as ::winnow_args::Args>::help_data())
+                });
+                <Self as ::winnow_args::Args>::judge_unknown_env(parsed)
+            }
+        }
+    });
+    let help_unknown_env = match &unknown_env {
+        Some((prefix, check)) => {
+            // A closure becomes a `fn` only where the type is stated.
+            let check = match check {
+                Some(check) => quote!(::core::option::Option::Some({
+                    const __CHECK: fn(&::std::ffi::OsStr, &::std::ffi::OsStr) -> ::winnow_args::env::Verdict = #check;
+                    __CHECK
+                })),
+                None => quote!(::core::option::Option::None),
+            };
+            quote!(::core::option::Option::Some(&::winnow_args::help::UnknownEnv {
+                prefix: #prefix,
+                check: #check,
+            }))
+        }
+        None => quote!(::core::option::Option::None),
+    };
     let help_env_vars = with_flattened(
         quote!(&[#(#help_env_vars),*]),
         &flattens,
@@ -7052,7 +7129,10 @@ fn expand(input: &DeriveInput) -> syn::Result<TokenStream2> {
                 multicall: #multicall,
                 external_subcommands: #help_external,
                 brief_help: #brief_help,
+                unknown_env: #help_unknown_env,
             };
+
+            #judge_unknown
 
             fn parse_argv_with(
                 __input: &mut ::winnow_args::Argv<'_>,
@@ -7236,6 +7316,8 @@ struct StructOptions {
     plus_options: bool,
     /// Run under a subcommand's name, the program is that subcommand.
     multicall: bool,
+    /// `unknown_env(prefix = "…", check = …)`: the prefix and the check.
+    unknown_env: Option<(String, Option<syn::Expr>)>,
 }
 
 fn struct_options(input: &DeriveInput) -> syn::Result<StructOptions> {
@@ -7349,6 +7431,10 @@ fn struct_options(input: &DeriveInput) -> syn::Result<StructOptions> {
             }
             if meta.path.is_ident("env") {
                 options.env_vars.push(env_doc(&meta)?);
+                return Ok(());
+            }
+            if meta.path.is_ident("unknown_env") {
+                options.unknown_env = Some(unknown_env(&meta)?);
                 return Ok(());
             }
             if meta.path.is_ident("validate") {
@@ -7481,7 +7567,7 @@ fn struct_options(input: &DeriveInput) -> syn::Result<StructOptions> {
                 return Err(meta.error(
                     "expected `group(\"name\", ...)`, `restart_token`, `default_subcommand`, \
                      `default_subcommand_flags`, `default_subcommand_help`, `default_subcommand_on_empty`, `arg_required_else_help`, `override_self`, `subcommand_negates_reqs`, `args_conflicts_with_subcommands`, `subcommand_precedence_over_arg`, `dont_delimit_trailing_values`, `unknown_flags`, `long_only`, \
-                     `plus_options`, `multicall`, `validate`, `name`, `version`, `author`, `about`, `long_about`, `verbatim_doc_comment`, `after_help`, `after_long_help`, `before_help`, `before_long_help`, `usage`, \
+                     `plus_options`, `multicall`, `unknown_env`, `validate`, `name`, `version`, `author`, `about`, `long_about`, `verbatim_doc_comment`, `after_help`, `after_long_help`, `before_help`, `before_long_help`, `usage`, \
                      `long_version`, `brief_help`, `example`, \
                      `heading(\"title\", help = ...)`, `next_help_heading`, `flatten_help`, `surface`, `available_if`, \
                      `effect`, `output(\"name\", ...)`, `exit_code(n, \"meaning\")` or a `disable_*` option",

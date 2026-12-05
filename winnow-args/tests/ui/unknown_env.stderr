@@ -1,0 +1,17 @@
+error: `unknown_env` needs a `prefix = "…"`
+ --> tests/ui/unknown_env.rs:5:7
+  |
+5 | #[arg(unknown_env(check = |_, _| winnow_args::env::Verdict::Ignore))]
+  |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: an empty prefix would refuse every variable
+  --> tests/ui/unknown_env.rs:12:28
+   |
+12 | #[arg(unknown_env(prefix = ""))]
+   |                            ^^
+
+error: expected `prefix = "…"` or `check = …`
+  --> tests/ui/unknown_env.rs:19:36
+   |
+19 | #[arg(unknown_env(prefix = "MOQ_", deny("MOQ_X")))]
+   |                                    ^^^^
