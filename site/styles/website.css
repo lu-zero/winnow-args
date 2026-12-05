@@ -33,3 +33,8 @@
     max-width: 100%;
     height: auto;
 }
+
+/* Night mode paints hljs-meta the same gray as comments. Attributes are meta. */
+.book.theme-night .hljs-meta {
+    color: #79b8ff;
+}
