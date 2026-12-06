@@ -93,9 +93,9 @@ resolve_pr() {
 
 gate_pr_checks() { # $1=pr: every CI check completed and green
     local pending failed
-    pending=$(gh pr checks "$1" --json name,status --jq '[.[] | select(.status != "completed") | .name] | join(", ")')
+    pending=$(gh pr checks "$1" --json name,bucket --jq '[.[] | select(.bucket == "pending") | .name] | join(", ")')
     [ -z "$pending" ] || die "PR $1 has checks still running: $pending"
-    failed=$(gh pr checks "$1" --json name,conclusion --jq '[.[] | select(.conclusion != "success") | .name + "=" + .conclusion] | join(", ")')
+    failed=$(gh pr checks "$1" --json name,bucket --jq '[.[] | select(.bucket != "pass" and .bucket != "skipping") | .name + "=" + .bucket] | join(", ")')
     [ -z "$failed" ] || die "PR $1 has failing checks: $failed"
 }
 
