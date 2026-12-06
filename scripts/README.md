@@ -44,8 +44,10 @@ deploys them at the site root and under `v$VERSION/` (see
 
 `docs/release-template.svg` is the 1600 × 900 image for a release post, in the
 colors of `Palette::DEFAULT_256`. Replace `{{VERSION}}`, rewrite the four
-feature rows and the mock `--help` to match the changelog, then render it:
+feature rows and the mock `--help` to match the changelog, then render it to
+`release.png` (needs `rsvg-convert`):
 
 ```sh
-sed 's/{{VERSION}}/0.6.8/' docs/release-template.svg | rsvg-convert -w 1600 -o release.png
+just release-card          # the workspace version
+just release-card 0.7.0    # another one
 ```

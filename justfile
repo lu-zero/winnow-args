@@ -394,6 +394,22 @@ bench-ld +linkers:
       done
     done
 
+# The 1600 × 900 release image, docs/release-template.svg with {{VERSION}}
+# filled in, written to release.png. The version defaults to the workspace's.
+# Rewrite the template's feature rows and terminal first (scripts/README.md).
+#
+#   just release-card          # the version in Cargo.toml
+#   just release-card 0.7.0
+[doc("Render docs/release-template.svg to release.png")]
+release-card *version:
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    version=${1:-$(cargo metadata --no-deps --format-version 1 |
+      python3 -c 'import json, sys; print(next(p["version"] for p in json.load(sys.stdin)["packages"] if p["name"] == "winnow-args"))')}
+    sed "s/{{ '{{' }}VERSION{{ '}}' }}/$version/" docs/release-template.svg | rsvg-convert -w 1600 -o release.png
+    echo "release.png: winnow-args $version"
+
 # The site, from README.md and docs/ staged into target/site-src by site/stage.py.
 [doc("Build the site into target/site")]
 site:
