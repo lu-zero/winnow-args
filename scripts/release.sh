@@ -8,11 +8,13 @@
 #   --skip-merge   master already carries the `chore: release $VERSION` commit
 #   --help, -h     show this help
 #
-# Steps: gate on green CI, merge the release PR (rebase, keeping history
-# linear), tag v$VERSION on the tip of origin/master, publish the five crates
-# to crates.io in dependency order, create the GitHub release with the
-# changelog section as notes. The release event itself triggers the Pages
-# workflow, which deploys the tag's docs at the site root and under v$VERSION/.
+# Steps: validate the tree (clean, changelog section present, the figures
+# under docs/ fresh against their sources), gate on green CI, merge the
+# release PR (rebase, keeping history linear), tag
+# v$VERSION on the tip of origin/master, publish the five crates to crates.io
+# in dependency order, create the GitHub release with the changelog section as
+# notes. The release event itself triggers the Pages workflow, which deploys
+# the tag's docs at the site root and under v$VERSION/.
 #
 # Requires: cargo (logged in to crates.io), gh (authenticated), curl, jq, git.
 # Safe to re-run after a partial failure: merged PRs, pushed tags, published
@@ -72,6 +74,21 @@ changelog_notes() { # $1=version $2=outfile
         f {print}
     ' CHANGELOG.md > "$2"
     [ -s "$2" ] || die "no changelog section for $1 in CHANGELOG.md"
+}
+
+# The figures comparison.svg and features.svg are generated from the tables in
+# docs/COMPARISON.md; a release must not ship a stale one.
+check_figures_fresh() {
+    local rows tmp fig
+    rows=$(grep -cE '^\|' docs/COMPARISON.md || true)
+    [ "$rows" -ge 52 ] || die "docs/COMPARISON.md has $rows table rows, expected at least 52"
+    for fig in comparison features; do
+        tmp=$(mktemp)
+        python3 "scripts/$fig.py" "$tmp"
+        cmp -s "$tmp" "docs/$fig.svg" \
+            || { rm -f "$tmp"; die "docs/$fig.svg is stale — run scripts/$fig.py docs/$fig.svg"; }
+        rm -f "$tmp"
+    done
 }
 
 crate_newest() { # $1=crate: newest version on crates.io, empty on error
@@ -244,7 +261,7 @@ main() {
     parse_args "$@"
 
     local tool
-    for tool in cargo gh curl jq git; do
+    for tool in cargo gh curl jq git python3; do
         command -v "$tool" >/dev/null 2>&1 || die "$tool not found in PATH"
     done
     grep -q '^\[workspace\]' Cargo.toml 2>/dev/null || die "no [workspace] Cargo.toml — run from the workspace root"
@@ -264,6 +281,8 @@ main() {
     notes=$(mktemp)
     changelog_notes "$VERSION" "$notes"   # fail early if the changelog lags the version
     rm -f "$notes"
+
+    check_figures_fresh                   # fail early if a generated figure is stale
 
     print_plan
 

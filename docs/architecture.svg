@@ -2,12 +2,12 @@
 <style>
 .wa-figure {
     --ink: #17181a;
-    --muted: #8a8a8a;
-    --accent: #5fafaf;
-    --green: #5faf5f;
-    --partial: #87afaf;
-    --bad: #d75f5f;
-    --warn: #d78787;
+    --muted: #6b6b6b;
+    --accent: #2f8f8f;
+    --green: #3e8e41;
+    --partial: #5f8787;
+    --bad: #c95050;
+    --warn: #c46a6a;
 }
 @media (prefers-color-scheme: dark) {
     .wa-figure {
@@ -34,6 +34,9 @@
 .wa-grid { stroke: var(--muted); stroke-opacity: 0.35; }
 .wa-arrow-muted { fill: var(--muted); }
 .wa-arrow-green { fill: var(--green); }
+.wa-stroke-green { stroke: var(--green); }
+.wa-stroke-partial { stroke: var(--partial); }
+.wa-stroke-bad { stroke: var(--bad); }
 </style>
 <rect width="1024" height="1095" fill="none"/>
 <defs>

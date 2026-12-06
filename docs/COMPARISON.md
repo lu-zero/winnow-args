@@ -6,6 +6,9 @@ possible with some work, or in a companion crate · `–` not offered. How fast
 each is: [`benchmarks/`](../benchmarks/README.md). The rename from clap's and
 usage's derives is in the crate docs, under "From clap and usage".
 
+`comparison.svg`, shown in the two READMEs, is drawn from these tables by
+`scripts/comparison.py`.
+
 ## How the parser is made
 
 | | winnow-args | usage | bpaf | clap |

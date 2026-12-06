@@ -1,12 +1,13 @@
-/* The figures ship a light palette; follow the reader's theme when guidebook inlines them. */
+/* The figures ship both palettes and paint their own background; inlined here,
+   the page background shows through and the reader's theme picks the palette. */
 .book .wa-figure {
     --ink: #17181a;
-    --muted: #8a8a8a;
-    --accent: #5fafaf;
-    --green: #5faf5f;
-    --partial: #87afaf;
-    --bad: #d75f5f;
-    --warn: #d78787;
+    --muted: #6b6b6b;
+    --accent: #2f8f8f;
+    --green: #3e8e41;
+    --partial: #5f8787;
+    --bad: #c95050;
+    --warn: #c46a6a;
 }
 
 .book.theme-night .wa-figure {
@@ -21,7 +22,7 @@
 
 .book.theme-sepia .wa-figure {
     --ink: #3b3024;
-    --muted: #7a6a55;
+    --muted: #6b5a44;
     --accent: #3f7f7f;
     --green: #4f7f4f;
     --partial: #6f8f8f;

@@ -1,0 +1,400 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="wa-figure" width="844" height="1348" viewBox="0 0 844 1348" role="img" aria-label="Comparison of 52 features: winnow-args 45 built in, 1 with some work, 6 not offered, against usage, bpaf and clap.">
+<style>
+.wa-figure {
+    --ink: #17181a;
+    --muted: #6b6b6b;
+    --accent: #2f8f8f;
+    --green: #3e8e41;
+    --partial: #5f8787;
+    --bad: #c95050;
+    --warn: #c46a6a;
+}
+@media (prefers-color-scheme: dark) {
+    .wa-figure {
+        --ink: #e6e6e6;
+        --muted: #a8a8a8;
+        --accent: #7fd1d1;
+        --green: #7fd17f;
+        --partial: #afd0d0;
+        --bad: #ef7f7f;
+        --warn: #e7a0a0;
+    }
+}
+.wa-ink { fill: var(--ink); }
+.wa-muted { fill: var(--muted); }
+.wa-accent { fill: var(--accent); }
+.wa-green { fill: var(--green); }
+.wa-partial { fill: var(--partial); }
+.wa-bad { fill: var(--bad); }
+.wa-warn { fill: var(--warn); }
+.wa-box-accent { fill: var(--accent); fill-opacity: 0.08; stroke: var(--accent); }
+.wa-box-green { fill: var(--green); fill-opacity: 0.08; stroke: var(--green); }
+.wa-line-muted { fill: none; stroke: var(--muted); }
+.wa-line-green { fill: none; stroke: var(--green); }
+.wa-grid { stroke: var(--muted); stroke-opacity: 0.35; }
+.wa-arrow-muted { fill: var(--muted); }
+.wa-arrow-green { fill: var(--green); }
+.wa-stroke-green { stroke: var(--green); }
+.wa-stroke-partial { stroke: var(--partial); }
+.wa-stroke-bad { stroke: var(--bad); }
+</style>
+<rect width="844" height="1348" fill="none"/>
+<rect x="290" y="68" width="136" height="1244" style="fill: var(--accent); fill-opacity: 0.07"/>
+<text x="10.0" y="24.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="14" class="wa-accent" text-anchor="start" font-weight="600">Features matched against usage, bpaf and clap</text>
+<text x="10.0" y="42.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="11.5" class="wa-muted" text-anchor="start">52 features · winnow-args: 45 built in, 1 with some work, 6 not offered</text>
+<text x="358.0" y="54.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="middle" dominant-baseline="central" font-weight="600">winnow-args</text>
+<text x="494.0" y="54.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-muted" text-anchor="middle" dominant-baseline="central">usage</text>
+<text x="630.0" y="54.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-muted" text-anchor="middle" dominant-baseline="central">bpaf</text>
+<text x="766.0" y="54.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-muted" text-anchor="middle" dominant-baseline="central">clap</text>
+<text x="10.0" y="80.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-accent" text-anchor="start" dominant-baseline="central" font-weight="600">How the parser is made</text>
+<text x="10.0" y="102.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Derive</text>
+<path d="M 353.0 102.5 L 356.5 106.0 L 363.5 98.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 489.0 102.5 L 492.5 106.0 L 499.5 98.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 625.0 102.5 L 628.5 106.0 L 635.5 98.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 761.0 102.5 L 764.5 106.0 L 771.5 98.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="10" y1="112.0" x2="834" y2="112.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="122.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Parser generated at compile time</text>
+<path d="M 353.0 122.5 L 356.5 126.0 L 363.5 118.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 489.0 122.5 L 492.5 126.0 L 499.5 118.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="625.5" y1="122.0" x2="634.5" y2="122.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="761.5" y1="122.0" x2="770.5" y2="122.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="10" y1="132.0" x2="834" y2="132.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="142.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Combinators, without a macro</text>
+<path d="M 353.0 142.5 L 356.5 146.0 L 363.5 138.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="489.5" y1="142.0" x2="498.5" y2="142.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M 625.0 142.5 L 628.5 146.0 L 635.5 138.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 742.0 143.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<text x="757.5" y="142.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="9.5" class="wa-ink" text-anchor="start">builder</text>
+<line x1="10" y1="152.0" x2="834" y2="152.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="162.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">A CLI built at runtime</text>
+<line x1="353.5" y1="162.0" x2="362.5" y2="162.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M 430.6 162.5 L 434.1 166.0 L 441.1 158.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="445.6" y="162.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="9.5" class="wa-ink" text-anchor="start">usage-lib, usage-dynamic</text>
+<path d="M 625.0 162.5 L 628.5 166.0 L 635.5 158.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 742.5 162.5 L 746.0 166.0 L 753.0 158.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="757.5" y="162.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="9.5" class="wa-ink" text-anchor="start">builder</text>
+<line x1="10" y1="172.0" x2="834" y2="172.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="182.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Words borrowed, not copied</text>
+<path d="M 353.0 182.5 L 356.5 186.0 L 363.5 178.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 489.0 182.5 L 492.5 186.0 L 499.5 178.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="625.5" y1="182.0" x2="634.5" y2="182.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="761.5" y1="182.0" x2="770.5" y2="182.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="10" y1="192.0" x2="834" y2="192.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="202.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Non-UTF-8 values</text>
+<path d="M 341.6 202.5 L 345.1 206.0 L 352.1 198.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="356.6" y="202.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="9.5" class="wa-ink" text-anchor="start">Unix</text>
+<path d="M 489.0 202.5 L 492.5 206.0 L 499.5 198.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 625.0 202.5 L 628.5 206.0 L 635.5 198.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 761.0 202.5 L 764.5 206.0 L 771.5 198.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="10" y1="212.0" x2="834" y2="212.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="224.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-accent" text-anchor="start" dominant-baseline="central" font-weight="600">Flags and values</text>
+<text x="10.0" y="246.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Short bundles, aliases, counts</text>
+<path d="M 353.0 246.5 L 356.5 250.0 L 363.5 242.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 489.0 246.5 L 492.5 250.0 L 499.5 242.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 625.0 246.5 L 628.5 250.0 L 635.5 242.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 761.0 246.5 L 764.5 250.0 L 771.5 242.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="10" y1="256.0" x2="834" y2="256.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="266.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Repeated and delimited values</text>
+<path d="M 353.0 266.5 L 356.5 270.0 L 363.5 262.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 489.0 266.5 L 492.5 270.0 L 499.5 262.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 594.3 267.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<text x="609.8" y="266.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="9.5" class="wa-ink" text-anchor="start">no delimiter</text>
+<path d="M 761.0 266.5 L 764.5 270.0 L 771.5 262.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="10" y1="276.0" x2="834" y2="276.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="286.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Value enums, choices</text>
+<path d="M 353.0 286.5 L 356.5 290.0 L 363.5 282.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 489.0 286.5 L 492.5 290.0 L 499.5 282.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 606.0 287.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<text x="621.5" y="286.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="9.5" class="wa-ink" text-anchor="start">FromStr</text>
+<path d="M 761.0 286.5 L 764.5 290.0 L 771.5 282.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="10" y1="296.0" x2="834" y2="296.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="306.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">`env`, defaults</text>
+<path d="M 353.0 306.5 L 356.5 310.0 L 363.5 302.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 489.0 306.5 L 492.5 310.0 L 499.5 302.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 625.0 306.5 L 628.5 310.0 L 635.5 302.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 761.0 306.5 L 764.5 310.0 L 771.5 302.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="10" y1="316.0" x2="834" y2="316.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="326.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Optional value (`--color[=WHEN]`)</text>
+<path d="M 353.0 326.5 L 356.5 330.0 L 363.5 322.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 489.0 326.5 L 492.5 330.0 L 499.5 322.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 624.5 327.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M 761.0 326.5 L 764.5 330.0 L 771.5 322.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="10" y1="336.0" x2="834" y2="336.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="346.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">`require_equals`, hyphen values, negative numbers</text>
+<path d="M 353.0 346.5 L 356.5 350.0 L 363.5 342.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 489.0 346.5 L 492.5 350.0 L 499.5 342.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 624.5 347.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M 761.0 346.5 L 764.5 350.0 L 771.5 342.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="10" y1="356.0" x2="834" y2="356.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="366.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Signed values (`+N` / `-N`)</text>
+<path d="M 334.6 366.5 L 338.1 370.0 L 345.1 362.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="349.6" y="366.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="9.5" class="wa-ink" text-anchor="start">numeric</text>
+<path d="M 470.1 367.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<text x="485.6" y="366.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="9.5" class="wa-ink" text-anchor="start">sigil +</text>
+<path d="M 624.5 367.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M 760.5 367.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<line x1="10" y1="376.0" x2="834" y2="376.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="386.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">`--no-x` negation</text>
+<path d="M 353.0 386.5 L 356.5 390.0 L 363.5 382.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 489.0 386.5 L 492.5 390.0 L 499.5 382.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 624.5 387.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M 760.5 387.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<line x1="10" y1="396.0" x2="834" y2="396.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="406.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">A flag taking several words, a fixed number or a</text>
+<text x="10.0" y="418.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">range</text>
+<path d="M 353.0 412.5 L 356.5 416.0 L 363.5 408.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 489.0 412.5 L 492.5 416.0 L 499.5 408.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 624.5 413.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M 761.0 412.5 L 764.5 416.0 L 771.5 408.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="10" y1="428.0" x2="834" y2="428.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="438.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Custom value parser in the derive</text>
+<path d="M 327.5 438.5 L 331.0 442.0 L 338.0 434.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="342.5" y="438.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="9.5" class="wa-ink" text-anchor="start">parse_with</text>
+<path d="M 458.3 439.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<text x="473.8" y="438.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="9.5" class="wa-ink" text-anchor="start">FromStr type</text>
+<path d="M 625.0 438.5 L 628.5 442.0 L 635.5 434.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 761.0 438.5 L 764.5 442.0 L 771.5 434.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="10" y1="448.0" x2="834" y2="448.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="458.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Defaults computed, or depending on another flag</text>
+<path d="M 353.0 458.5 L 356.5 462.0 L 363.5 454.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 489.0 458.5 L 492.5 462.0 L 499.5 454.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 624.5 459.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M 761.0 458.5 L 764.5 462.0 L 771.5 454.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="10" y1="468.0" x2="834" y2="468.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="480.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-accent" text-anchor="start" dominant-baseline="central" font-weight="600">Shell and linker conventions</text>
+<text x="10.0" y="502.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">`+x` options (shell builtins)</text>
+<path d="M 353.0 502.5 L 356.5 506.0 L 363.5 498.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="489.5" y1="502.0" x2="498.5" y2="502.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M 624.5 503.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<line x1="761.5" y1="502.0" x2="770.5" y2="502.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="10" y1="512.0" x2="834" y2="512.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="522.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Long options with one dash (GNU `ld`)</text>
+<path d="M 353.0 522.5 L 356.5 526.0 L 363.5 518.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="489.5" y1="522.0" x2="498.5" y2="522.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M 624.5 523.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<line x1="761.5" y1="522.0" x2="770.5" y2="522.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="10" y1="532.0" x2="834" y2="532.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="542.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Keyword vocabularies (`-z now`)</text>
+<path d="M 353.0 542.5 L 356.5 546.0 L 363.5 538.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="489.5" y1="542.0" x2="498.5" y2="542.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M 624.5 543.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<line x1="761.5" y1="542.0" x2="770.5" y2="542.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="10" y1="552.0" x2="834" y2="552.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="562.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Flags kept in command-line order</text>
+<path d="M 353.0 562.5 L 356.5 566.0 L 363.5 558.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 455.9 563.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<text x="471.4" y="562.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="9.5" class="wa-ink" text-anchor="start">ordered group</text>
+<path d="M 624.5 563.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M 742.0 563.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<text x="757.5" y="562.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="9.5" class="wa-ink" text-anchor="start">indices</text>
+<line x1="10" y1="572.0" x2="834" y2="572.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="582.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Unknown flags kept as words, or collected</text>
+<path d="M 353.0 582.5 L 356.5 586.0 L 363.5 578.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 489.0 582.5 L 492.5 586.0 L 499.5 578.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 624.5 583.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M 760.5 583.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<line x1="10" y1="592.0" x2="834" y2="592.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="602.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Sigil arguments, clauses</text>
+<line x1="353.5" y1="602.0" x2="362.5" y2="602.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M 489.0 602.5 L 492.5 606.0 L 499.5 598.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 624.5 603.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<line x1="761.5" y1="602.0" x2="770.5" y2="602.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="10" y1="612.0" x2="834" y2="612.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="622.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Response files (`@file`)</text>
+<path d="M 353.0 622.5 L 356.5 626.0 L 363.5 618.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 489.0 622.5 L 492.5 626.0 L 499.5 618.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="625.5" y1="622.0" x2="634.5" y2="622.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M 760.5 623.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<line x1="10" y1="632.0" x2="834" y2="632.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="644.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-accent" text-anchor="start" dominant-baseline="central" font-weight="600">Positionals and subcommands</text>
+<text x="10.0" y="666.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Positionals, `--`, a trailing list</text>
+<path d="M 353.0 666.5 L 356.5 670.0 L 363.5 662.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 489.0 666.5 L 492.5 670.0 L 499.5 662.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 625.0 666.5 L 628.5 670.0 L 635.5 662.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 761.0 666.5 L 764.5 670.0 L 771.5 662.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="10" y1="676.0" x2="834" y2="676.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="686.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Words after `--` only, or `--` kept</text>
+<path d="M 353.0 686.5 L 356.5 690.0 L 363.5 682.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 489.0 686.5 L 492.5 690.0 L 499.5 682.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 624.5 687.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M 761.0 686.5 L 764.5 690.0 L 771.5 682.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="10" y1="696.0" x2="834" y2="696.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="706.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Subcommands, nested, with aliases</text>
+<path d="M 353.0 706.5 L 356.5 710.0 L 363.5 702.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 489.0 706.5 L 492.5 710.0 L 499.5 702.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 625.0 706.5 L 628.5 710.0 L 635.5 702.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 761.0 706.5 L 764.5 710.0 L 771.5 702.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="10" y1="716.0" x2="834" y2="716.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="726.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">A subcommand declared as a variant with fields</text>
+<path d="M 353.0 726.5 L 356.5 730.0 L 363.5 722.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 489.0 726.5 L 492.5 730.0 L 499.5 722.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 625.0 726.5 L 628.5 730.0 L 635.5 722.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 761.0 726.5 L 764.5 730.0 L 771.5 722.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="10" y1="736.0" x2="834" y2="736.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="746.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Global flags</text>
+<path d="M 353.0 746.5 L 356.5 750.0 L 363.5 742.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 489.0 746.5 L 492.5 750.0 L 499.5 742.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="602.4" y1="746.0" x2="611.4" y2="746.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<text x="616.9" y="746.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="9.5" class="wa-ink" text-anchor="start">(0.10: ✓)</text>
+<path d="M 761.0 746.5 L 764.5 750.0 L 771.5 742.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="10" y1="756.0" x2="834" y2="756.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="766.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Shared flags (`flatten`)</text>
+<path d="M 353.0 766.5 L 356.5 770.0 L 363.5 762.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 489.0 766.5 L 492.5 770.0 L 499.5 762.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 625.0 766.5 L 628.5 770.0 L 635.5 762.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 761.0 766.5 L 764.5 770.0 L 771.5 762.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="10" y1="776.0" x2="834" y2="776.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="786.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Default subcommand</text>
+<path d="M 353.0 786.5 L 356.5 790.0 L 363.5 782.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 489.0 786.5 L 492.5 790.0 L 499.5 782.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 624.5 787.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M 760.5 787.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<line x1="10" y1="796.0" x2="834" y2="796.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="806.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">External subcommands, multicall</text>
+<path d="M 353.0 806.5 L 356.5 810.0 L 363.5 802.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 489.0 806.5 L 492.5 810.0 L 499.5 802.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 624.5 807.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M 761.0 806.5 L 764.5 810.0 L 771.5 802.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="10" y1="816.0" x2="834" y2="816.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="826.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Subcommands discovered at runtime</text>
+<line x1="353.5" y1="826.0" x2="362.5" y2="826.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M 489.0 826.5 L 492.5 830.0 L 499.5 822.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 624.5 827.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M 760.5 827.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<line x1="10" y1="836.0" x2="834" y2="836.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="848.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-accent" text-anchor="start" dominant-baseline="central" font-weight="600">Rules</text>
+<text x="10.0" y="870.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Conflicts, requirements, groups</text>
+<path d="M 353.0 870.5 L 356.5 874.0 L 363.5 866.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 489.0 870.5 L 492.5 874.0 L 499.5 866.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 589.6 871.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<text x="605.1" y="870.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="9.5" class="wa-ink" text-anchor="start">by composition</text>
+<path d="M 761.0 870.5 L 764.5 874.0 L 771.5 866.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="10" y1="880.0" x2="834" y2="880.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="890.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Conditional requirements (`required_if`)</text>
+<path d="M 353.0 890.5 L 356.5 894.0 L 363.5 886.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 489.0 890.5 L 492.5 894.0 L 499.5 886.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 624.5 891.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M 761.0 890.5 L 764.5 894.0 L 771.5 886.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="10" y1="900.0" x2="834" y2="900.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="910.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Flag constraints checked at compile time</text>
+<path d="M 353.0 910.5 L 356.5 914.0 L 363.5 906.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="489.5" y1="910.0" x2="498.5" y2="910.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M 610.8 911.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<text x="626.2" y="910.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="9.5" class="wa-ink" text-anchor="start">types</text>
+<line x1="761.5" y1="910.0" x2="770.5" y2="910.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="10" y1="920.0" x2="834" y2="920.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="930.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Cross-field validation hook</text>
+<path d="M 332.2 930.5 L 335.7 934.0 L 342.7 926.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="347.2" y="930.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="9.5" class="wa-ink" text-anchor="start">validate</text>
+<path d="M 489.0 930.5 L 492.5 934.0 L 499.5 926.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 611.2 930.5 L 614.8 934.0 L 621.8 926.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="626.2" y="930.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="9.5" class="wa-ink" text-anchor="start">guard</text>
+<path d="M 760.5 931.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<line x1="10" y1="940.0" x2="834" y2="940.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="952.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-accent" text-anchor="start" dominant-baseline="central" font-weight="600">Help, errors, completion</text>
+<text x="10.0" y="974.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Help from doc comments, wrapped, coloured</text>
+<path d="M 353.0 974.5 L 356.5 978.0 L 363.5 970.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 489.0 974.5 L 492.5 978.0 L 499.5 970.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 625.0 974.5 L 628.5 978.0 L 635.5 970.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 761.0 974.5 L 764.5 978.0 L 771.5 970.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="10" y1="984.0" x2="834" y2="984.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="994.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Help prose left out of the binary by a feature</text>
+<path d="M 353.0 994.5 L 356.5 998.0 L 363.5 990.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 451.2 995.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<text x="466.8" y="994.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="9.5" class="wa-ink" text-anchor="start">help as a whole</text>
+<line x1="625.5" y1="994.0" x2="634.5" y2="994.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="761.5" y1="994.0" x2="770.5" y2="994.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="10" y1="1004.0" x2="834" y2="1004.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="1014.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Examples, a paragraph under a heading, a flag's note</text>
+<text x="10.0" y="1026.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">and warning</text>
+<path d="M 353.0 1020.5 L 356.5 1024.0 L 363.5 1016.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 489.0 1020.5 L 492.5 1024.0 L 499.5 1016.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 624.5 1021.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M 723.2 1021.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<text x="738.8" y="1020.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="9.5" class="wa-ink" text-anchor="start">after-help text</text>
+<line x1="10" y1="1036.0" x2="834" y2="1036.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="1046.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Subcommands laid out on their parent's page</text>
+<path d="M 353.0 1046.5 L 356.5 1050.0 L 363.5 1042.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 489.0 1046.5 L 492.5 1050.0 L 499.5 1042.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="625.5" y1="1046.0" x2="634.5" y2="1046.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M 761.0 1046.5 L 764.5 1050.0 L 771.5 1042.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="10" y1="1056.0" x2="834" y2="1056.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="1066.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">The default subcommand's page after the root's</text>
+<path d="M 353.0 1066.5 L 356.5 1070.0 L 363.5 1062.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 489.0 1066.5 L 492.5 1070.0 L 499.5 1062.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="625.5" y1="1066.0" x2="634.5" y2="1066.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="761.5" y1="1066.0" x2="770.5" y2="1066.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="10" y1="1076.0" x2="834" y2="1076.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="1086.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">"Did you mean" suggestions</text>
+<path d="M 353.0 1086.5 L 356.5 1090.0 L 363.5 1082.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 489.0 1086.5 L 492.5 1090.0 L 499.5 1082.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 625.0 1086.5 L 628.5 1090.0 L 635.5 1082.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 761.0 1086.5 L 764.5 1090.0 L 771.5 1082.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="10" y1="1096.0" x2="834" y2="1096.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="1106.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Completion scripts</text>
+<path d="M 353.0 1106.5 L 356.5 1110.0 L 363.5 1102.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 489.0 1106.5 L 492.5 1110.0 L 499.5 1102.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 625.0 1106.5 L 628.5 1110.0 L 635.5 1102.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 728.0 1107.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<text x="743.5" y="1106.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="9.5" class="wa-ink" text-anchor="start">clap_complete</text>
+<line x1="10" y1="1116.0" x2="834" y2="1116.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="1126.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Completion of values by hint or function</text>
+<path d="M 353.0 1126.5 L 356.5 1130.0 L 363.5 1122.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 489.0 1126.5 L 492.5 1130.0 L 499.5 1122.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 625.0 1126.5 L 628.5 1130.0 L 635.5 1122.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 760.5 1127.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<line x1="10" y1="1136.0" x2="834" y2="1136.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="1146.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Man pages, markdown</text>
+<path d="M 289.4 1147.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<text x="304.9" y="1146.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="9.5" class="wa-ink" text-anchor="start">winnow-args-man, -markdown</text>
+<path d="M 489.0 1146.5 L 492.5 1150.0 L 499.5 1142.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 625.0 1146.5 L 628.5 1150.0 L 635.5 1142.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 732.6 1147.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<text x="748.1" y="1146.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="9.5" class="wa-ink" text-anchor="start">clap_mangen</text>
+<line x1="10" y1="1156.0" x2="834" y2="1156.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="1166.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Environment variables a command documents but no</text>
+<text x="10.0" y="1178.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">flag reads</text>
+<path d="M 353.0 1172.5 L 356.5 1176.0 L 363.5 1168.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="489.5" y1="1172.0" x2="498.5" y2="1172.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="625.5" y1="1172.0" x2="634.5" y2="1172.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="761.5" y1="1172.0" x2="770.5" y2="1172.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="10" y1="1188.0" x2="834" y2="1188.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="1198.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Deprecated flags with warnings</text>
+<path d="M 353.0 1198.5 L 356.5 1202.0 L 363.5 1194.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 489.0 1198.5 L 492.5 1202.0 L 499.5 1194.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="625.5" y1="1198.0" x2="634.5" y2="1198.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="761.5" y1="1198.0" x2="770.5" y2="1198.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="10" y1="1208.0" x2="834" y2="1208.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="1220.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-accent" text-anchor="start" dominant-baseline="central" font-weight="600">Around the parser</text>
+<text x="10.0" y="1242.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">A portable spec of the CLI</text>
+<line x1="353.5" y1="1242.0" x2="362.5" y2="1242.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M 489.0 1242.5 L 492.5 1246.0 L 499.5 1238.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="625.5" y1="1242.0" x2="634.5" y2="1242.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="761.5" y1="1242.0" x2="770.5" y2="1242.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="10" y1="1252.0" x2="834" y2="1252.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="1262.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Config-file settings</text>
+<line x1="353.5" y1="1262.0" x2="362.5" y2="1262.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M 489.0 1262.5 L 492.5 1266.0 L 499.5 1258.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="625.5" y1="1262.0" x2="634.5" y2="1262.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="761.5" y1="1262.0" x2="770.5" y2="1262.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="10" y1="1272.0" x2="834" y2="1272.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="1282.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Generated dispatch</text>
+<path d="M 318.1 1282.5 L 321.6 1286.0 L 328.6 1278.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="333.1" y="1282.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="9.5" class="wa-ink" text-anchor="start">run, run_async</text>
+<path d="M 489.0 1282.5 L 492.5 1286.0 L 499.5 1278.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="625.5" y1="1282.0" x2="634.5" y2="1282.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="761.5" y1="1282.0" x2="770.5" y2="1282.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="10" y1="1292.0" x2="834" y2="1292.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<text x="10.0" y="1302.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-ink" text-anchor="start" dominant-baseline="central">Update a parsed value from another line</text>
+<line x1="353.5" y1="1302.0" x2="362.5" y2="1302.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M 489.0 1302.5 L 492.5 1306.0 L 499.5 1298.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="625.5" y1="1302.0" x2="634.5" y2="1302.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M 761.0 1302.5 L 764.5 1306.0 L 771.5 1298.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="10" y1="1312.0" x2="834" y2="1312.0" style="stroke: var(--muted); stroke-opacity: 0.55" stroke-width="1"/>
+<path d="M 11.0 1336.5 L 14.5 1340.0 L 21.5 1332.5" class="wa-stroke-green" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="28.0" y="1336.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-muted" text-anchor="start">built in</text>
+<path d="M 210.5 1337.5 q 2.75 -5 5.5 0 t 5.5 0" class="wa-stroke-partial" stroke-width="2" fill="none" stroke-linecap="round"/>
+<text x="228.0" y="1336.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-muted" text-anchor="start">with some work</text>
+<line x1="411.5" y1="1336.0" x2="420.5" y2="1336.0" class="wa-stroke-bad" stroke-width="2.2" stroke-linecap="round"/>
+<text x="428.0" y="1336.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="10.5" class="wa-muted" text-anchor="start">not offered</text>
+</svg>

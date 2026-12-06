@@ -1,14 +1,18 @@
-"""Palette for the generated figures, scoped to the figure so it works inline or as an image."""
+"""Palette for the generated figures, scoped to the figure so it works inline or as an image.
+
+Light values hold 4.5:1 (text) and 3:1 (marks, bars) on white; dark values the
+same on a near-black canvas. The background stays transparent: the embedding
+page supplies the canvas."""
 
 STYLE = """<style>
 .wa-figure {
     --ink: #17181a;
-    --muted: #8a8a8a;
-    --accent: #5fafaf;
-    --green: #5faf5f;
-    --partial: #87afaf;
-    --bad: #d75f5f;
-    --warn: #d78787;
+    --muted: #6b6b6b;
+    --accent: #2f8f8f;
+    --green: #3e8e41;
+    --partial: #5f8787;
+    --bad: #c95050;
+    --warn: #c46a6a;
 }
 @media (prefers-color-scheme: dark) {
     .wa-figure {
@@ -35,4 +39,7 @@ STYLE = """<style>
 .wa-grid { stroke: var(--muted); stroke-opacity: 0.35; }
 .wa-arrow-muted { fill: var(--muted); }
 .wa-arrow-green { fill: var(--green); }
+.wa-stroke-green { stroke: var(--green); }
+.wa-stroke-partial { stroke: var(--partial); }
+.wa-stroke-bad { stroke: var(--bad); }
 </style>"""

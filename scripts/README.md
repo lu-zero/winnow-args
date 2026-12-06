@@ -1,18 +1,22 @@
 # Scripts
 
-The three figures under `docs/` are generated. Edit the script, then run it:
+The figures under `docs/` are generated. Edit the source, then run the script:
 
 ```sh
 scripts/architecture.py docs/architecture.svg
+scripts/comparison.py docs/comparison.svg
 scripts/features.py docs/features.svg
 scripts/performance.py docs/performance.svg
 ```
 
 - `architecture.py`: the diagram of `docs/ARCHITECTURE.md`. Boxes and arrows
   are placed by hand, in a 720 × 770 drawing.
-- `features.py`: the coverage graph in the README. It counts the marks in
-  [`docs/COMPARISON.md`](../docs/COMPARISON.md), so update that table first.
-- `performance.py`: the graph in the README. The times are copied from
+- `comparison.py`: the comparison table shown in the READMEs, drawn from the
+  tables in [`docs/COMPARISON.md`](../docs/COMPARISON.md) — that page is the
+  single place to edit them.
+- `features.py`: the coverage graph in the READMEs. It counts the marks in
+  [`docs/COMPARISON.md`](../docs/COMPARISON.md).
+- `performance.py`: the graph in the READMEs. The times are copied from
   [`benchmarks/README.md`](../benchmarks/README.md); update `PANELS` after a
   new measurement.
 
@@ -39,6 +43,11 @@ published crates and existing releases are detected and skipped. The GitHub
 release triggers the Pages workflow, which builds the docs from the tag and
 deploys them at the site root and under `v$VERSION/` (see
 `.github/workflows/pages.yml`).
+
+Before the plan the script also fails if `docs/comparison.svg` or
+`docs/features.svg` is stale against the tables in `docs/COMPARISON.md` —
+that page is the single place to edit the comparison; regenerate the figures
+with the scripts above.
 
 ## Release image
 
