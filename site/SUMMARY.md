@@ -4,7 +4,7 @@
 
 ## Tutorial
 
-* [Running the examples](docs/tutorial/README.md)
+* [About the examples](docs/tutorial/README.md)
   * [A first command](docs/tutorial/first-command.md)
   * [Values and defaults](docs/tutorial/values.md)
   * [Rules and errors](docs/tutorial/rules.md)
@@ -18,13 +18,13 @@
 
 ## Internals
 
-* [Design notes](docs/DESIGN.md)
 * [Architecture](docs/ARCHITECTURE.md)
-* [Compared with usage, bpaf and clap](docs/COMPARISON.md)
-* [Checklist](docs/CHECKLIST.md)
-* [Performance log](docs/PERF.md)
+  * [Design notes](docs/DESIGN.md)
+  * [Performance log](docs/PERF.md)
 
 ## Project
 
 * [Changelog](CHANGELOG.md)
 * [Contributing](CONTRIBUTING.md)
+* [Checklist](docs/CHECKLIST.md)
+  * [Compared with usage, bpaf and clap](docs/COMPARISON.md)
