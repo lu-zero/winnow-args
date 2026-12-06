@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en" data-guidebook>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About the examples | winnow-args</title>
+    
+    <link rel="stylesheet" href="..&#x2F;..&#x2F;gitbook/gitbook.css">
+    
+    <link rel="stylesheet" href="..&#x2F;..&#x2F;gitbook/style.css">
+    
+    <link rel="apple-touch-icon-precomposed" sizes="152x152" href="..&#x2F;..&#x2F;gitbook/images/apple-touch-icon-precomposed-152.png">
+    <link rel="shortcut icon" href="..&#x2F;..&#x2F;gitbook/images/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <script>mermaid.initialize({startOnLoad:true});</script>
+    
+    
+</head>
+<body class="book font-family-1" data-root-path="..&#x2F;..&#x2F;">
+    <div class="book-summary">
+        <div class="search-wrapper">
+            <input type="text" class="search-input" placeholder="Search..." aria-label="Search">
+            <div class="search-results"></div>
+        </div>
+        <nav role="navigation">
+            <ul class="summary">
+                <li class="chapter"><a href="../../README.html">winnow-args</a></li><li class="part-title"><span>Tutorial</span></li><li class="chapter active expandable expanded"><a href="../../docs/tutorial/README.html">About the examples</a><ul class="articles"><li class="chapter"><a href="../../docs/tutorial/first-command.html">A first command</a></li><li class="chapter"><a href="../../docs/tutorial/values.html">Values and defaults</a></li><li class="chapter"><a href="../../docs/tutorial/rules.html">Rules and errors</a></li><li class="chapter"><a href="../../docs/tutorial/groups.html">One of several flags</a></li><li class="chapter"><a href="../../docs/tutorial/subcommands.html">Subcommands</a></li><li class="chapter"><a href="../../docs/tutorial/help-and-pages.html">Help and pages</a></li></ul></li><li class="part-title"><span>Reference</span></li><li class="chapter"><a href="../../api.html">API reference</a></li><li class="part-title"><span>Internals</span></li><li class="chapter expandable expanded"><a href="../../docs/ARCHITECTURE.html">Architecture</a><ul class="articles"><li class="chapter"><a href="../../docs/DESIGN.html">Design notes</a></li><li class="chapter"><a href="../../docs/PERF.html">Performance log</a></li></ul></li><li class="part-title"><span>Project</span></li><li class="chapter"><a href="../../CHANGELOG.html">Changelog</a></li><li class="chapter"><a href="../../CONTRIBUTING.html">Contributing</a></li><li class="chapter expandable expanded"><a href="../../docs/CHECKLIST.html">Checklist</a><ul class="articles"><li class="chapter"><a href="../../docs/COMPARISON.html">Compared with usage, bpaf and clap</a></li></ul></li>
+            </ul>
+        </nav>
+    </div>
+
+    <div class="book-body">
+        <div class="sidebar-toggle" title="Toggle Sidebar">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+        </div>
+        
+        <div class="fontsettings-toolbar" title="Font Settings">
+            <button class="fontsettings-decrease" title="Decrease font size">A-</button>
+            <button class="fontsettings-increase" title="Increase font size">A+</button>
+            <span class="fontsettings-separator"></span>
+            <button class="fontsettings-theme" data-theme="white" title="White theme"></button>
+            <button class="fontsettings-theme" data-theme="sepia" title="Sepia theme"></button>
+            <button class="fontsettings-theme" data-theme="night" title="Night theme"></button>
+        </div>
+        
+        
+        <div class="toc-toggle" title="Toggle Table of Contents">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="3" y1="6" x2="15" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="18" y2="18"></line>
+                <polyline points="17 4 21 6 17 8"></polyline>
+            </svg>
+        </div>
+        <nav class="page-toc">
+            <div class="toc-header">On This Page</div>
+            <ul class="toc-list"><li class="toc-h2"><a href="#chapters">Chapters</a></li></ul>
+        </nav>
+        
+        <div class="body-inner">
+            
+            <a class="page-nav prev" href="..&#x2F;..&#x2F;README.html" title="winnow-args">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+            </a>
+            
+            
+            <a class="page-nav next" href="..&#x2F;..&#x2F;docs/tutorial/first-command.html" title="A first command">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+            </a>
+            
+            <div class="page-wrapper">
+                <div class="page-inner">
+                    <section class="markdown-section">
+                        <h1 id="tutorial">Tutorial</h1>
+<p>These chapters are for someone putting a command line on a program, starting
+with <code>#[derive(Args)]</code>. Each one follows a program in
+<a href="https://github.com/lu-zero/winnow-args/tree/v0.6.8/examples" target="_blank" rel="noopener noreferrer"><code>examples/</code></a> and can be run as written.</p>
+<p>From the workspace root:</p>
+<pre><code class="language-text">cargo run --example NAME -- ARGS
+</code></pre>
+<p><code>NAME</code> is the example's file name without <code>.rs</code>. The words after <code>--</code> are the
+program's own arguments. The chapters run <code>cargo run -q</code>, with <code>NO_COLOR=1</code>
+and <code>COLUMNS=80</code>.</p>
+<p>Each attribute is listed on the derive's page:
+<a href="https://docs.rs/winnow-args/0.6.8/winnow_args/derive.Args.html" target="_blank" rel="noopener noreferrer"><code>Args</code></a>,
+<a href="https://docs.rs/winnow-args/0.6.8/winnow_args/derive.Subcommand.html" target="_blank" rel="noopener noreferrer"><code>Subcommand</code></a>,
+<a href="https://docs.rs/winnow-args/0.6.8/winnow_args/derive.ValueEnum.html" target="_blank" rel="noopener noreferrer"><code>ValueEnum</code></a>,
+<a href="https://docs.rs/winnow-args/0.6.8/winnow_args/derive.ArgGroup.html" target="_blank" rel="noopener noreferrer"><code>ArgGroup</code></a>
+and
+<a href="https://docs.rs/winnow-args/0.6.8/winnow_args/derive.Occurrence.html" target="_blank" rel="noopener noreferrer"><code>Occurrence</code></a>.</p>
+<h2 id="chapters">Chapters</h2>
+<ul>
+<li><a href="first-command.html">A first command</a> derives flags from fields.</li>
+<li><a href="values.html">Values and defaults</a> fills in what the line left out.</li>
+<li><a href="rules.html">Rules and errors</a> refuses a line, and says why.</li>
+<li><a href="groups.html">One of several flags</a> keeps one choice from a set of flags.</li>
+<li><a href="subcommands.html">Subcommands</a> hands the rest of the line to one command.</li>
+<li><a href="help-and-pages.html">Help and pages</a> is the text a person reads, and the
+pages generated from the same command.</li>
+</ul>
+
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+    <a href="#" class="back-to-top" title="Back to top">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 15l-6-6-6 6"/>
+        </svg>
+    </a>
+    
+
+    <script src="..&#x2F;..&#x2F;gitbook/gitbook.js"></script>
+    
+    <script src="..&#x2F;..&#x2F;gitbook/collapsible.js"></script>
+    
+    
+    <script src="..&#x2F;..&#x2F;gitbook/fontsettings.js"></script>
+    
+    <script src="..&#x2F;..&#x2F;gitbook/search.js"></script>
+</body>
+</html>

@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en" data-guidebook>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subcommands | winnow-args</title>
+    
+    <link rel="stylesheet" href="..&#x2F;..&#x2F;gitbook/gitbook.css">
+    
+    <link rel="stylesheet" href="..&#x2F;..&#x2F;gitbook/style.css">
+    
+    <link rel="apple-touch-icon-precomposed" sizes="152x152" href="..&#x2F;..&#x2F;gitbook/images/apple-touch-icon-precomposed-152.png">
+    <link rel="shortcut icon" href="..&#x2F;..&#x2F;gitbook/images/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <script>mermaid.initialize({startOnLoad:true});</script>
+    
+    
+</head>
+<body class="book font-family-1" data-root-path="..&#x2F;..&#x2F;">
+    <div class="book-summary">
+        <div class="search-wrapper">
+            <input type="text" class="search-input" placeholder="Search..." aria-label="Search">
+            <div class="search-results"></div>
+        </div>
+        <nav role="navigation">
+            <ul class="summary">
+                <li class="chapter"><a href="../../README.html">winnow-args</a></li><li class="part-title"><span>Tutorial</span></li><li class="chapter expandable expanded"><a href="../../docs/tutorial/README.html">About the examples</a><ul class="articles"><li class="chapter"><a href="../../docs/tutorial/first-command.html">A first command</a></li><li class="chapter"><a href="../../docs/tutorial/values.html">Values and defaults</a></li><li class="chapter"><a href="../../docs/tutorial/rules.html">Rules and errors</a></li><li class="chapter"><a href="../../docs/tutorial/groups.html">One of several flags</a></li><li class="chapter active"><a href="../../docs/tutorial/subcommands.html">Subcommands</a></li><li class="chapter"><a href="../../docs/tutorial/help-and-pages.html">Help and pages</a></li></ul></li><li class="part-title"><span>Reference</span></li><li class="chapter"><a href="../../api.html">API reference</a></li><li class="part-title"><span>Internals</span></li><li class="chapter expandable expanded"><a href="../../docs/ARCHITECTURE.html">Architecture</a><ul class="articles"><li class="chapter"><a href="../../docs/DESIGN.html">Design notes</a></li><li class="chapter"><a href="../../docs/PERF.html">Performance log</a></li></ul></li><li class="part-title"><span>Project</span></li><li class="chapter"><a href="../../CHANGELOG.html">Changelog</a></li><li class="chapter"><a href="../../CONTRIBUTING.html">Contributing</a></li><li class="chapter expandable expanded"><a href="../../docs/CHECKLIST.html">Checklist</a><ul class="articles"><li class="chapter"><a href="../../docs/COMPARISON.html">Compared with usage, bpaf and clap</a></li></ul></li>
+            </ul>
+        </nav>
+    </div>
+
+    <div class="book-body">
+        <div class="sidebar-toggle" title="Toggle Sidebar">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+        </div>
+        
+        <div class="fontsettings-toolbar" title="Font Settings">
+            <button class="fontsettings-decrease" title="Decrease font size">A-</button>
+            <button class="fontsettings-increase" title="Increase font size">A+</button>
+            <span class="fontsettings-separator"></span>
+            <button class="fontsettings-theme" data-theme="white" title="White theme"></button>
+            <button class="fontsettings-theme" data-theme="sepia" title="Sepia theme"></button>
+            <button class="fontsettings-theme" data-theme="night" title="Night theme"></button>
+        </div>
+        
+        
+        <div class="body-inner">
+            
+            <a class="page-nav prev" href="..&#x2F;..&#x2F;docs/tutorial/groups.html" title="One of several flags">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+            </a>
+            
+            
+            <a class="page-nav next" href="..&#x2F;..&#x2F;docs/tutorial/help-and-pages.html" title="Help and pages">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+            </a>
+            
+            <div class="page-wrapper">
+                <div class="page-inner">
+                    <section class="markdown-section">
+                        <h1 id="subcommands">Subcommands</h1>
+<p><a href="https://github.com/lu-zero/winnow-args/blob/v0.6.8/examples/subcommands.rs" target="_blank" rel="noopener noreferrer"><code>examples/subcommands.rs</code></a> is a package
+manager. One variant is the default command. Flags of a flattened struct are
+global, so they still bind after the subcommand's name. Package names are
+completed by a function the program supplies.</p>
+<pre><code class="language-rust">/// A package manager.
+#[derive(Args, Debug)]
+#[arg(
+    name = "pm",
+    version = "1.0.0",
+    default_subcommand = "install",
+    default_subcommand_flags,
+    default_subcommand_help,
+    default_subcommand_on_empty,
+    example("pm -pu firefox", header = "Update firefox, pretending")
+)]
+struct Pm {
+    #[arg(flatten)]
+    common: Common,
+    #[arg(subcommand)]
+    command: Command,
+}
+
+/// Flags every command takes.
+#[derive(Args, Debug)]
+struct Common {
+    /// Print each step.
+    #[arg(short, long, global)]
+    verbose: bool,
+    /// Install under this directory.
+    #[arg(long, global, hint = "dir")]
+    root: Option&lt;String&gt;,
+}
+
+#[derive(Subcommand, Debug)]
+enum Command {
+    /// Install packages.
+    #[arg(alias = "i")]
+    Install(Install),
+    /// Remove packages.
+    #[arg(alias = "rm")]
+    // Read only through `Debug`.
+    #[allow(dead_code)]
+    Remove {
+        /// Say what would be removed.
+        #[arg(short = 'n', long)]
+        dry_run: bool,
+        /// The packages to remove.
+        #[arg(positional, complete = packages)]
+        packages: Vec&lt;String&gt;,
+    },
+}
+</code></pre>
+<p><code>Install</code> is a struct with its own flags (<code>-u</code> and <code>-p</code>) and a package list.
+<code>Remove</code> carries its fields on the variant. The attributes are on the
+<a href="https://docs.rs/winnow-args/0.6.8/winnow_args/derive.Args.html" target="_blank" rel="noopener noreferrer"><code>Args</code></a>
+and
+<a href="https://docs.rs/winnow-args/0.6.8/winnow_args/derive.Subcommand.html" target="_blank" rel="noopener noreferrer"><code>Subcommand</code></a>
+pages.</p>
+<p><code>default_subcommand_flags</code> lets <code>install</code>'s own flags select it, with the
+word <code>install</code> left out. <code>-p</code> and <code>-u</code> are <code>pretend</code> and <code>update</code>:</p>
+<pre><code class="language-text">cargo run -q --example subcommands -- -pu firefox
+</code></pre>
+<pre><code class="language-text">Common { verbose: false, root: None }
+Install(Install { update: true, pretend: true, packages: ["firefox"] })
+</code></pre>
+<p>With no arguments, <code>default_subcommand_on_empty</code> runs that same command and
+the package list is empty. <code>--help</code> prints the default command's page under
+the program's, and marks <code>install</code> as <code>(default)</code>, which is
+<code>default_subcommand_help</code>.</p>
+<p><code>-v</code> is global. It is set on <code>common</code> when it comes before <code>rm</code>. <code>rm -h</code>
+lists <code>-v</code> and <code>--root</code> under <code>Global options</code>.</p>
+<pre><code class="language-text">cargo run -q --example subcommands -- -v rm -n vim
+</code></pre>
+<pre><code class="language-text">Common { verbose: true, root: None }
+Remove { dry_run: true, packages: ["vim"] }
+</code></pre>
+<p>Completion is the header's last step. With the binary on <code>PATH</code> as <code>pm</code>,
+<code>source &lt;(pm --bash-completion)</code> loads the script this branch prints:</p>
+<pre><code class="language-rust">    if let Some(answer) = Pm::completion_request(&amp;args) {
+        print!("{answer}");
+        return;
+    }
+    if args.first().is_some_and(|a| a == "--bash-completion") {
+        print!("{}", Pm::completion_script(Shell::Bash));
+        return;
+    }
+</code></pre>
+<pre><code class="language-text">cargo run -q --example subcommands -- --bash-completion
+</code></pre>
+<pre><code class="language-text"># Completion for pm, answered by `pm __complete_word__`.
+_pm_complete() {
+    local line ask= cur="${COMP_WORDS[COMP_CWORD]}"
+    # Right after `--name=`, the current word is the `=` itself.
+    [[ $cur == = ]] &amp;&amp; cur=
+    COMPREPLY=()
+    while IFS= read -r line; do
+        case $line in
+            $'\001files') ask=f ;;
+            $'\001dirs') ask=d ;;
+            $'\001commands') ask=c ;;
+            ?*) COMPREPLY+=("$line") ;;
+        esac
+    done &lt; &lt;(command pm __complete_word__ --shell bash --line "${COMP_LINE:0:COMP_POINT}" \
+        --bash-word "${COMP_WORDS[COMP_CWORD]}" 2&gt;/dev/null)
+    if [[ -n $ask ]]; then
+        [[ $ask == c ]] || compopt -o filenames 2&gt;/dev/null
+        local IFS=$'\n'
+        COMPREPLY+=($(compgen -$ask -- "$cur"))
+    fi
+}
+complete -F _pm_complete pm
+</code></pre>
+<p>The script calls the program back. <code>packages</code> answers that call. For the
+word after <code>rm</code> the candidates are the four names it returns:</p>
+<pre><code class="language-rust">fn packages(_typed: &amp;str) -&gt; Vec&lt;Candidate&gt; {
+    ["firefox", "fish", "vim", "virtualbox"]
+        .into_iter()
+        .map(|value| Candidate {
+            value: value.to_owned(),
+            help: "a package",
+        })
+        .collect()
+}
+</code></pre>
+<pre><code class="language-text">cargo run -q --example subcommands -- __complete_word__ --shell bash --line 'pm rm '
+</code></pre>
+<pre><code class="language-text">firefox
+fish
+vim
+virtualbox
+</code></pre>
+<p>Next: <a href="help-and-pages.html">Help and pages</a>.</p>
+
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+    <a href="#" class="back-to-top" title="Back to top">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 15l-6-6-6 6"/>
+        </svg>
+    </a>
+    
+
+    <script src="..&#x2F;..&#x2F;gitbook/gitbook.js"></script>
+    
+    <script src="..&#x2F;..&#x2F;gitbook/collapsible.js"></script>
+    
+    
+    <script src="..&#x2F;..&#x2F;gitbook/fontsettings.js"></script>
+    
+    <script src="..&#x2F;..&#x2F;gitbook/search.js"></script>
+</body>
+</html>

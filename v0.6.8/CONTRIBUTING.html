@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en" data-guidebook>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contributing | winnow-args</title>
+    
+    <link rel="stylesheet" href=".&#x2F;gitbook/gitbook.css">
+    
+    <link rel="stylesheet" href=".&#x2F;gitbook/style.css">
+    
+    <link rel="apple-touch-icon-precomposed" sizes="152x152" href=".&#x2F;gitbook/images/apple-touch-icon-precomposed-152.png">
+    <link rel="shortcut icon" href=".&#x2F;gitbook/images/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <script>mermaid.initialize({startOnLoad:true});</script>
+    
+    
+</head>
+<body class="book font-family-1" data-root-path=".&#x2F;">
+    <div class="book-summary">
+        <div class="search-wrapper">
+            <input type="text" class="search-input" placeholder="Search..." aria-label="Search">
+            <div class="search-results"></div>
+        </div>
+        <nav role="navigation">
+            <ul class="summary">
+                <li class="chapter"><a href="./README.html">winnow-args</a></li><li class="part-title"><span>Tutorial</span></li><li class="chapter expandable expanded"><a href="./docs/tutorial/README.html">About the examples</a><ul class="articles"><li class="chapter"><a href="./docs/tutorial/first-command.html">A first command</a></li><li class="chapter"><a href="./docs/tutorial/values.html">Values and defaults</a></li><li class="chapter"><a href="./docs/tutorial/rules.html">Rules and errors</a></li><li class="chapter"><a href="./docs/tutorial/groups.html">One of several flags</a></li><li class="chapter"><a href="./docs/tutorial/subcommands.html">Subcommands</a></li><li class="chapter"><a href="./docs/tutorial/help-and-pages.html">Help and pages</a></li></ul></li><li class="part-title"><span>Reference</span></li><li class="chapter"><a href="./api.html">API reference</a></li><li class="part-title"><span>Internals</span></li><li class="chapter expandable expanded"><a href="./docs/ARCHITECTURE.html">Architecture</a><ul class="articles"><li class="chapter"><a href="./docs/DESIGN.html">Design notes</a></li><li class="chapter"><a href="./docs/PERF.html">Performance log</a></li></ul></li><li class="part-title"><span>Project</span></li><li class="chapter"><a href="./CHANGELOG.html">Changelog</a></li><li class="chapter active"><a href="./CONTRIBUTING.html">Contributing</a></li><li class="chapter expandable expanded"><a href="./docs/CHECKLIST.html">Checklist</a><ul class="articles"><li class="chapter"><a href="./docs/COMPARISON.html">Compared with usage, bpaf and clap</a></li></ul></li>
+            </ul>
+        </nav>
+    </div>
+
+    <div class="book-body">
+        <div class="sidebar-toggle" title="Toggle Sidebar">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+        </div>
+        
+        <div class="fontsettings-toolbar" title="Font Settings">
+            <button class="fontsettings-decrease" title="Decrease font size">A-</button>
+            <button class="fontsettings-increase" title="Increase font size">A+</button>
+            <span class="fontsettings-separator"></span>
+            <button class="fontsettings-theme" data-theme="white" title="White theme"></button>
+            <button class="fontsettings-theme" data-theme="sepia" title="Sepia theme"></button>
+            <button class="fontsettings-theme" data-theme="night" title="Night theme"></button>
+        </div>
+        
+        
+        <div class="toc-toggle" title="Toggle Table of Contents">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="3" y1="6" x2="15" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="18" y2="18"></line>
+                <polyline points="17 4 21 6 17 8"></polyline>
+            </svg>
+        </div>
+        <nav class="page-toc">
+            <div class="toc-header">On This Page</div>
+            <ul class="toc-list"><li class="toc-h2"><a href="#tasks">Tasks</a></li><li class="toc-h2"><a href="#layout">Layout</a></li><li class="toc-h2"><a href="#performance">Performance</a></li><li class="toc-h2"><a href="#dependencies">Dependencies</a></li><li class="toc-h2"><a href="#other-projects-code">Other projects' code</a></li><li class="toc-h2"><a href="#style">Style</a></li><li class="toc-h2"><a href="#commits">Commits</a></li></ul>
+        </nav>
+        
+        <div class="body-inner">
+            
+            <a class="page-nav prev" href=".&#x2F;CHANGELOG.html" title="Changelog">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+            </a>
+            
+            
+            <a class="page-nav next" href=".&#x2F;docs/CHECKLIST.html" title="Checklist">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+            </a>
+            
+            <div class="page-wrapper">
+                <div class="page-inner">
+                    <section class="markdown-section">
+                        <h1 id="contributing">Contributing</h1>
+<p>Read <a href="./docs/DESIGN.html"><code>docs/DESIGN.md</code></a> first and keep it true as the design
+changes. <a href="./docs/CHECKLIST.html"><code>docs/CHECKLIST.md</code></a> is the status: tick an item
+only when a test covers it, and record a deliberate divergence from usage's
+grammar there as a <strong>decision</strong>. Work happens on the <code>master</code> branch.</p>
+<h2 id="tasks">Tasks</h2>
+<p>The tasks are recipes of <a href="https://github.com/casey/just" target="_blank" rel="noopener noreferrer"><code>just</code></a>; <code>just --list</code>
+shows them all.</p>
+<pre><code>cargo test                    # the library: unit, integration and doctests
+just check                    # every feature set and profile, clippy, docs, tests
+just perf [argv...]           # parse cost against usage, bpaf and clap
+PROFILE=release-lto just perf # one codegen unit and fat LTO: for sizes
+BPAF010=1 just perf           # with the unreleased bpaf 0.10 as well
+just bench-examples           # warm instructions per parse, the two examples
+just bench-shell NAME=SHELL…  # a builtin call, and scripts, in bash-compatible shells
+just bench-ld NAME=LINKER…    # parsing a link line, per word
+just gen mold MOLD_DIR                # mold's parser, in a mold checkout
+just gen examples BRUSH_DIR MOLD_DIR  # brush_builtins.rs and ld.rs
+just gen mise-shadow                  # benchmarks/shadows/mise-wa
+</code></pre>
+<p><code>just check</code> passes before a commit. Plain <code>cargo test</code> runs the doctests;
+<code>cargo nextest</code> does not.</p>
+<h2 id="layout">Layout</h2>
+<ul>
+<li><code>winnow-args</code> — the runtime. On the parse path: <code>stream</code> (<code>Argv</code> over
+<code>&amp;[&amp;BStr]</code> words), <code>token</code> (the lexer), <code>combinator</code>, <code>value</code> (<code>FromArg</code>),
+<code>error</code>. Off it: <code>help</code>, <code>color</code>, <code>complete</code>, <code>response</code>, <code>env</code>.</li>
+<li><code>winnow-args-derive</code> — the derives. What only generated code calls is under
+<code>winnow_args::__private</code>.</li>
+<li><code>winnow-args-spec</code> — reads the TOML fragments the derives write under
+<code>WINNOW_ARGS_SPEC</code> and stitches a command from them. <code>winnow-args-man</code> and
+<code>winnow-args-markdown</code> render its pages. The derive writes the format and
+<code>winnow-args-spec</code> reads it, so the five crates are released together.</li>
+<li><code>examples</code> — the example programs of <code>winnow-args</code>, and two documentation
+generators (<code>xtask-docs</code>, <code>just-docs</code>), unpublished.</li>
+<li><code>benchmarks</code> (unpublished, the <code>bench</code> package) — the same CLI, and mise's,
+in winnow-args, usage, bpaf and clap; see its <a href="https://github.com/lu-zero/winnow-args/blob/v0.6.8/benchmarks/README.md" target="_blank" rel="noopener noreferrer">README</a>.</li>
+<li><code>xtask</code> (unpublished) — the generators. They edit text, so what they carry
+over stays verbatim; the <code>justfile</code> runs tools, it does not write Rust.</li>
+</ul>
+<h2 id="performance">Performance</h2>
+<p>Parsing a command line is the product; these rules decide between designs.</p>
+<ul>
+<li><strong>Fast beats lean.</strong> Parse time comes first. A size reduction is taken only
+if it costs no time; shared code is left to LTO to factor, not moved out of
+line by hand (two such attempts were measured slower and reverted).</li>
+<li><strong>A feature costs nothing to those who do not use it.</strong> A struct that does
+not declare it generates the same loop as before: compare the bench lines
+before and after, and say so in the commit.</li>
+<li><strong>The hot path is the generated loop</strong>, <code>token</code> and <code>stream</code>: no
+indirection, allocation or out-of-line helper there without a measurement.
+<code>Argv</code> stays within 32 bytes (asserted; it is 32 on a 64-bit target). Help,
+errors and completion are off the path: write them for clarity.</li>
+<li><strong>Measure, then quote.</strong> Every feature gets an entry in
+<a href="./docs/PERF.html"><code>docs/PERF.md</code></a>; a <code>perf:</code> commit quotes its numbers.
+Prefer instruction counts to wall time: warm (<code>PARSE_N=n</code> minus <code>PARSE_N=0</code>,
+divided by <code>n</code>) for a parse, cold (<code>just perf</code>) for a process. Pin to one
+core.</li>
+<li><strong>Numbers compare only on the same host and tool.</strong> <code>just perf</code> uses
+cachegrind where valgrind works and <code>perf stat</code> medians otherwise; say which.</li>
+</ul>
+<h2 id="dependencies">Dependencies</h2>
+<p>The tree builds from a fresh clone, on releases only: every dependency comes
+from crates.io with a semver requirement (<code>winnow</code> is <code>"1.0.4"</code>, which means
+<code>^1.0.4</code>), the bench's too. No git or path dependency and no <code>[patch]</code> to a
+local checkout: what is built, tested and measured is what a user gets.</p>
+<p>The derive is pinned with <code>=</code> (<code>version = "=0.6.8"</code>). Generated code builds
+help and token types by struct literal, so the two crates are released
+together; <a href="./docs/DESIGN.html"><code>docs/DESIGN.md</code></a> says why. Leave that pin as <code>=</code>.</p>
+<p>Outside the workspace, <code>benchmarks/bpaf010</code> takes the unreleased bpaf 0.10
+from git, and only <code>BPAF010=1 just perf</code> builds it, so its going out of sync
+breaks nothing.</p>
+<p><code>rust-version</code> in the workspace manifest is the MSRV (1.88, where a derive
+can tell a type's source file). CI builds with the current stable compiler, and tests the
+published crates with the MSRV; the benchmarks need a newer one (usage asks
+for 1.91). A dependency is not held back for an older compiler, and
+<code>rust-version</code> moves in the commit that starts using a newer feature.</p>
+<h2 id="other-projects-code">Other projects' code</h2>
+<p>usage, bpaf, clap and winnow are read for behaviour and API, never copied
+from. The one exception is usage's generated mise shadows, vendored unmodified
+in <code>benchmarks/shadows/</code> with usage's license.</p>
+<h2 id="style">Style</h2>
+<ul>
+<li><code>rustfmt</code>; no dead code, no unused dependencies; no <code>unsafe</code> in <code>winnow-args</code>.</li>
+<li>Doc comments on every public item; rustdoc clean under <code>-D warnings</code>;
+doctests green.</li>
+<li>Comments say why, briefly: no line over 150 characters, no paragraph over 5
+lines, nothing that restates the code or cites a task, commit or issue.</li>
+<li>The derive's compile errors are pinned in <code>winnow-args/tests/ui/</code> (trybuild):
+a new one gets a case, and <code>TRYBUILD=overwrite cargo test compile_fail</code>
+rewrites the expected output after a deliberate change, or a rustc one.</li>
+<li>Unit tests in a <code>#[cfg(test)] mod tests</code>; behaviour that must hold for both
+the combinators and the derive is tested in <code>winnow-args/tests/it/</code>, one
+module per feature in one binary, with both.</li>
+</ul>
+<h2 id="commits">Commits</h2>
+<p><a href="https://www.conventionalcommits.org/" target="_blank" rel="noopener noreferrer">Conventional Commits</a>: <code>feat</code>, <code>fix</code>,
+<code>refactor</code>, <code>perf</code> (quote the numbers), <code>docs</code>, <code>test</code>, <code>build</code>, <code>ci</code>, <code>chore</code>.
+The body follows the comment limits: no line over 150 characters, no paragraph
+over 5 lines.</p>
+<p>A commit significantly assisted by an AI tool says so with an <code>Assisted-by:</code>
+trailer in the kernel's format (<code>Assisted-by: Claude:claude-opus-5-5</code>), not
+<code>Co-Authored-By:</code>. <a href="https://github.com/lu-zero/winnow-args/blob/v0.6.8/AGENTS.md" target="_blank" rel="noopener noreferrer"><code>AGENTS.md</code></a> has the rules for coding agents.</p>
+
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+    <a href="#" class="back-to-top" title="Back to top">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 15l-6-6-6 6"/>
+        </svg>
+    </a>
+    
+
+    <script src=".&#x2F;gitbook/gitbook.js"></script>
+    
+    <script src=".&#x2F;gitbook/collapsible.js"></script>
+    
+    
+    <script src=".&#x2F;gitbook/fontsettings.js"></script>
+    
+    <script src=".&#x2F;gitbook/search.js"></script>
+</body>
+</html>

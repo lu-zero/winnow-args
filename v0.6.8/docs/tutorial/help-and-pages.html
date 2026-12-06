@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en" data-guidebook>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Help and pages | winnow-args</title>
+    
+    <link rel="stylesheet" href="..&#x2F;..&#x2F;gitbook/gitbook.css">
+    
+    <link rel="stylesheet" href="..&#x2F;..&#x2F;gitbook/style.css">
+    
+    <link rel="apple-touch-icon-precomposed" sizes="152x152" href="..&#x2F;..&#x2F;gitbook/images/apple-touch-icon-precomposed-152.png">
+    <link rel="shortcut icon" href="..&#x2F;..&#x2F;gitbook/images/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <script>mermaid.initialize({startOnLoad:true});</script>
+    
+    
+</head>
+<body class="book font-family-1" data-root-path="..&#x2F;..&#x2F;">
+    <div class="book-summary">
+        <div class="search-wrapper">
+            <input type="text" class="search-input" placeholder="Search..." aria-label="Search">
+            <div class="search-results"></div>
+        </div>
+        <nav role="navigation">
+            <ul class="summary">
+                <li class="chapter"><a href="../../README.html">winnow-args</a></li><li class="part-title"><span>Tutorial</span></li><li class="chapter expandable expanded"><a href="../../docs/tutorial/README.html">About the examples</a><ul class="articles"><li class="chapter"><a href="../../docs/tutorial/first-command.html">A first command</a></li><li class="chapter"><a href="../../docs/tutorial/values.html">Values and defaults</a></li><li class="chapter"><a href="../../docs/tutorial/rules.html">Rules and errors</a></li><li class="chapter"><a href="../../docs/tutorial/groups.html">One of several flags</a></li><li class="chapter"><a href="../../docs/tutorial/subcommands.html">Subcommands</a></li><li class="chapter active"><a href="../../docs/tutorial/help-and-pages.html">Help and pages</a></li></ul></li><li class="part-title"><span>Reference</span></li><li class="chapter"><a href="../../api.html">API reference</a></li><li class="part-title"><span>Internals</span></li><li class="chapter expandable expanded"><a href="../../docs/ARCHITECTURE.html">Architecture</a><ul class="articles"><li class="chapter"><a href="../../docs/DESIGN.html">Design notes</a></li><li class="chapter"><a href="../../docs/PERF.html">Performance log</a></li></ul></li><li class="part-title"><span>Project</span></li><li class="chapter"><a href="../../CHANGELOG.html">Changelog</a></li><li class="chapter"><a href="../../CONTRIBUTING.html">Contributing</a></li><li class="chapter expandable expanded"><a href="../../docs/CHECKLIST.html">Checklist</a><ul class="articles"><li class="chapter"><a href="../../docs/COMPARISON.html">Compared with usage, bpaf and clap</a></li></ul></li>
+            </ul>
+        </nav>
+    </div>
+
+    <div class="book-body">
+        <div class="sidebar-toggle" title="Toggle Sidebar">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+        </div>
+        
+        <div class="fontsettings-toolbar" title="Font Settings">
+            <button class="fontsettings-decrease" title="Decrease font size">A-</button>
+            <button class="fontsettings-increase" title="Increase font size">A+</button>
+            <span class="fontsettings-separator"></span>
+            <button class="fontsettings-theme" data-theme="white" title="White theme"></button>
+            <button class="fontsettings-theme" data-theme="sepia" title="Sepia theme"></button>
+            <button class="fontsettings-theme" data-theme="night" title="Night theme"></button>
+        </div>
+        
+        
+        <div class="toc-toggle" title="Toggle Table of Contents">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="3" y1="6" x2="15" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="18" y2="18"></line>
+                <polyline points="17 4 21 6 17 8"></polyline>
+            </svg>
+        </div>
+        <nav class="page-toc">
+            <div class="toc-header">On This Page</div>
+            <ul class="toc-list"><li class="toc-h2"><a href="#pages">Pages</a></li></ul>
+        </nav>
+        
+        <div class="body-inner">
+            
+            <a class="page-nav prev" href="..&#x2F;..&#x2F;docs/tutorial/subcommands.html" title="Subcommands">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+            </a>
+            
+            
+            <a class="page-nav next" href="..&#x2F;..&#x2F;api.html" title="API reference">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+            </a>
+            
+            <div class="page-wrapper">
+                <div class="page-inner">
+                    <section class="markdown-section">
+                        <h1 id="help-and-pages">Help and pages</h1>
+<p><a href="https://github.com/lu-zero/winnow-args/blob/v0.6.8/examples/help.rs" target="_blank" rel="noopener noreferrer"><code>examples/help.rs</code></a> is a small tool whose help
+covers a default subcommand, headings, notes, warnings and examples. The doc
+comments use the marks help paints: <code>`code`</code>, <code>*emphasis*</code> and
+<code>**strong**</code>. <a href="https://github.com/lu-zero/winnow-args/tree/v0.6.8/examples/just-docs" target="_blank" rel="noopener noreferrer"><code>examples/just-docs/</code></a> is the same
+kind of command turned into a man page and a markdown page.</p>
+<pre><code class="language-rust">/// Dev tools, env vars, and tasks in one CLI
+///
+/// Prepares the development environment before each command runs: installs
+/// the tools a project asks for and puts them on PATH.
+#[derive(Args, Debug)]
+#[arg(
+    name = "tool",
+    version = "0.1.0",
+    default_subcommand = "use",
+    heading("Performance", help = "How *much* is done at once."),
+    example("tool use -g node@20", header = "Install a tool for **every** project"),
+    example(
+        "tool use \"node@`cat .nvmrc`\"",
+        header = "Install the version in `.nvmrc`",
+        help = "The shell runs what is between the backticks: *not* a mark here."
+    ),
+    example = "tool ls --json"
+)]
+struct Cli {
+    /// Show extra output (repeat for more)
+    #[arg(short, long, count, global)]
+    verbose: u8,
+    // …
+    /// Number of jobs to run in parallel
+    ///
+    /// Defaults to four; more jobs install *faster* but print **interleaved**
+    /// output.
+    #[arg(short, long, default = "4", help_heading = "Performance")]
+    jobs: Option&lt;u32&gt;,
+    // …
+    /// Install without checking signatures
+    #[arg(
+        long,
+        help_heading = "Performance",
+        note = "A mirror that signs its packages needs no such flag.",
+        warning = "Only for a mirror you trust.",
+        note = "Packages it installs are not checked later either."
+    )]
+    unverified: bool,
+    // …
+}
+</code></pre>
+<p>The struct's first paragraph is the <code>-h</code> description. The whole comment is
+the <code>--help</code> description. A field's first paragraph is the one-line help;
+the rest is the long help. <code>count</code> on <code>verbose</code> is the <code>...</code> after
+<code>--verbose</code>. With color off, the marks stay in the text. Where a span is
+painted, the stars are dropped and the backticks stay. That rule is on the
+<a href="https://docs.rs/winnow-args/0.6.8/winnow_args/derive.Args.html" target="_blank" rel="noopener noreferrer"><code>Args</code></a>
+page.</p>
+<p><code>-h</code> is one line an item. The heading's sentence, the second paragraph of
+<code>jobs</code>, the notes and the warning are left off it. The <code>.nvmrc</code> example's
+extra sentence is left off too.</p>
+<pre><code class="language-text">cargo run -q --example help -- -h
+</code></pre>
+<pre><code class="language-text">Dev tools, env vars, and tasks in one CLI
+
+Usage: tool [OPTIONS] [COMMAND]
+
+Commands:
+  use, u      Install a tool and add it to the project (default)
+  ls, list    List installed tools
+  remove, rm  Remove a tool
+
+Options:
+  -v, --verbose...                Show extra output (repeat for more)
+  -C, --cd &lt;DIR&gt;                  Change to this directory before running the
+                                  command [env: TOOL_CD]
+      --color &lt;COLOR&gt;             When to use color [default: auto] [possible
+                                  values: auto, always, never]
+      --progress / --no-progress  Colorize progress bars [default: true]
+  -h, --help                      Print help (see more with '--help')
+  -V, --version                   Print version
+
+Performance:
+  -j, --jobs &lt;JOBS&gt;  Number of jobs to run in parallel [default: 4]
+      --unverified   Install without checking signatures
+
+Examples:
+  Install a tool for **every** project:
+    $ tool use -g node@20
+
+  Install the version in `.nvmrc`:
+    $ tool use "node@`cat .nvmrc`"
+
+  $ tool ls --json
+</code></pre>
+<p><code>--help</code> prints those texts.</p>
+<pre><code class="language-text">cargo run -q --example help -- --help
+</code></pre>
+<pre><code class="language-text">Dev tools, env vars, and tasks in one CLI
+
+Prepares the development environment before each command runs: installs the
+tools a project asks for and puts them on PATH.
+
+Usage: tool [OPTIONS] [COMMAND]
+
+Commands:
+  use, u      Install a tool and add it to the project (default)
+  ls, list    List installed tools
+  remove, rm  Remove a tool
+
+Options:
+  -v, --verbose...
+          Show extra output (repeat for more)
+
+  -C, --cd &lt;DIR&gt;
+          Change to this directory before running the command
+          [env: TOOL_CD]
+
+      --color &lt;COLOR&gt;
+          When to use color
+          [default: auto]
+          [possible values: auto, always, never]
+
+      --progress / --no-progress
+          Colorize progress bars
+          [default: true]
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+  -V, --version
+          Print version
+
+Performance:
+  How *much* is done at once.
+
+  -j, --jobs &lt;JOBS&gt;
+          Number of jobs to run in parallel
+
+          Defaults to four; more jobs install *faster* but print **interleaved**
+          output.
+          [default: 4]
+
+      --unverified
+          Install without checking signatures
+          Note: A mirror that signs its packages needs no such flag.
+          Warning: Only for a mirror you trust.
+          Note: Packages it installs are not checked later either.
+
+Examples:
+  Install a tool for **every** project:
+    $ tool use -g node@20
+
+  Install the version in `.nvmrc`:
+    The shell runs what is between the backticks: *not* a mark here.
+    $ tool use "node@`cat .nvmrc`"
+
+  $ tool ls --json
+</code></pre>
+<h2 id="pages">Pages</h2>
+<p>When <code>WINNOW_ARGS_SPEC</code> is the absolute path of a directory, each derive
+writes one TOML file for its type. <code>winnow-args-spec</code> reads that directory.
+<code>winnow-args-man</code> and <code>winnow-args-markdown</code> each render a page per command.
+<code>cargo check</code> is enough: the files are written while the derive expands.</p>
+<p><a href="https://github.com/lu-zero/winnow-args/blob/v0.6.8/examples/just-docs/justfile" target="_blank" rel="noopener noreferrer"><code>examples/just-docs/justfile</code></a> is the
+recipe. It calls <code>xtask-docs</code>, which sets the variable to a new directory,
+checks the package and writes the pages:</p>
+<pre><code class="language-rust">    // Cargo compiles a crate again when WINNOW_ARGS_SPEC changes. A new
+    // directory each run has every crate that derives write its fragments,
+    // and none from a type that is gone.
+    let spec = runs.join(
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)?
+            .as_nanos()
+            .to_string(),
+    );
+
+    // The derive writes the fragments while it expands. Nothing is linked.
+    let mut check = cargo("check", &amp;root, &amp;target_dir);
+    // …
+    check.env("WINNOW_ARGS_SPEC", &amp;spec);
+</code></pre>
+<p>From the workspace root:</p>
+<pre><code class="language-text">just -f examples/just-docs/justfile docs
+</code></pre>
+<p>After cargo's own lines, it says what it wrote and where; the checkout's
+path is shortened to <code>…</code> here:</p>
+<pre><code class="language-text">1 markdown, 1 man, in …/target/docs/just-docs
+</code></pre>
+<p>The markdown page is <code>target/docs/just-docs/md/hello.md</code>. The man page is
+<code>target/docs/just-docs/man/hello.1</code>. The markdown, as that run left it:</p>
+<pre><code class="language-markdown"># hello
+
+Greet someone.
+
+## Usage
+
+```
+hello [OPTIONS] [NAME]
+```
+
+## Arguments
+
+* `[NAME]` — Who to greet.
+
+## Options
+
+* `-s, --shout` — Greet loudly.
+* `-h, --help` — Print help (see a summary with '-h')
+</code></pre>
+
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+    <a href="#" class="back-to-top" title="Back to top">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 15l-6-6-6 6"/>
+        </svg>
+    </a>
+    
+
+    <script src="..&#x2F;..&#x2F;gitbook/gitbook.js"></script>
+    
+    <script src="..&#x2F;..&#x2F;gitbook/collapsible.js"></script>
+    
+    
+    <script src="..&#x2F;..&#x2F;gitbook/fontsettings.js"></script>
+    
+    <script src="..&#x2F;..&#x2F;gitbook/search.js"></script>
+</body>
+</html>

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en" data-guidebook>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rules and errors | winnow-args</title>
+    
+    <link rel="stylesheet" href="..&#x2F;..&#x2F;gitbook/gitbook.css">
+    
+    <link rel="stylesheet" href="..&#x2F;..&#x2F;gitbook/style.css">
+    
+    <link rel="apple-touch-icon-precomposed" sizes="152x152" href="..&#x2F;..&#x2F;gitbook/images/apple-touch-icon-precomposed-152.png">
+    <link rel="shortcut icon" href="..&#x2F;..&#x2F;gitbook/images/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <script>mermaid.initialize({startOnLoad:true});</script>
+    
+    
+</head>
+<body class="book font-family-1" data-root-path="..&#x2F;..&#x2F;">
+    <div class="book-summary">
+        <div class="search-wrapper">
+            <input type="text" class="search-input" placeholder="Search..." aria-label="Search">
+            <div class="search-results"></div>
+        </div>
+        <nav role="navigation">
+            <ul class="summary">
+                <li class="chapter"><a href="../../README.html">winnow-args</a></li><li class="part-title"><span>Tutorial</span></li><li class="chapter expandable expanded"><a href="../../docs/tutorial/README.html">About the examples</a><ul class="articles"><li class="chapter"><a href="../../docs/tutorial/first-command.html">A first command</a></li><li class="chapter"><a href="../../docs/tutorial/values.html">Values and defaults</a></li><li class="chapter active"><a href="../../docs/tutorial/rules.html">Rules and errors</a></li><li class="chapter"><a href="../../docs/tutorial/groups.html">One of several flags</a></li><li class="chapter"><a href="../../docs/tutorial/subcommands.html">Subcommands</a></li><li class="chapter"><a href="../../docs/tutorial/help-and-pages.html">Help and pages</a></li></ul></li><li class="part-title"><span>Reference</span></li><li class="chapter"><a href="../../api.html">API reference</a></li><li class="part-title"><span>Internals</span></li><li class="chapter expandable expanded"><a href="../../docs/ARCHITECTURE.html">Architecture</a><ul class="articles"><li class="chapter"><a href="../../docs/DESIGN.html">Design notes</a></li><li class="chapter"><a href="../../docs/PERF.html">Performance log</a></li></ul></li><li class="part-title"><span>Project</span></li><li class="chapter"><a href="../../CHANGELOG.html">Changelog</a></li><li class="chapter"><a href="../../CONTRIBUTING.html">Contributing</a></li><li class="chapter expandable expanded"><a href="../../docs/CHECKLIST.html">Checklist</a><ul class="articles"><li class="chapter"><a href="../../docs/COMPARISON.html">Compared with usage, bpaf and clap</a></li></ul></li>
+            </ul>
+        </nav>
+    </div>
+
+    <div class="book-body">
+        <div class="sidebar-toggle" title="Toggle Sidebar">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+        </div>
+        
+        <div class="fontsettings-toolbar" title="Font Settings">
+            <button class="fontsettings-decrease" title="Decrease font size">A-</button>
+            <button class="fontsettings-increase" title="Increase font size">A+</button>
+            <span class="fontsettings-separator"></span>
+            <button class="fontsettings-theme" data-theme="white" title="White theme"></button>
+            <button class="fontsettings-theme" data-theme="sepia" title="Sepia theme"></button>
+            <button class="fontsettings-theme" data-theme="night" title="Night theme"></button>
+        </div>
+        
+        
+        <div class="body-inner">
+            
+            <a class="page-nav prev" href="..&#x2F;..&#x2F;docs/tutorial/values.html" title="Values and defaults">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+            </a>
+            
+            
+            <a class="page-nav next" href="..&#x2F;..&#x2F;docs/tutorial/groups.html" title="One of several flags">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+            </a>
+            
+            <div class="page-wrapper">
+                <div class="page-inner">
+                    <section class="markdown-section">
+                        <h1 id="rules-and-errors">Rules and errors</h1>
+<p><a href="https://github.com/lu-zero/winnow-args/blob/v0.6.8/examples/rules.rs" target="_blank" rel="noopener noreferrer"><code>examples/rules.rs</code></a> is a deploy command. Two flags
+are required, one more is required for production, two flags conflict in the
+program's own words, and <code>validate</code> checks the struct after the line is
+read. The choices are a <a href="https://docs.rs/winnow-args/0.6.8/winnow_args/derive.ValueEnum.html" target="_blank" rel="noopener noreferrer"><code>ValueEnum</code></a>:
+each variant's doc comment says what the value means.</p>
+<pre><code class="language-rust">/// Deploy a release.
+#[derive(Args, Debug)]
+#[arg(name = "deploy", version = "1.0.0", validate = check)]
+struct Deploy {
+    /// Where to deploy.
+    #[arg(long)]
+    target: Target,
+    /// The release to deploy.
+    #[arg(long, value_name = "TAG")]
+    release: String,
+    /// The approver, needed for production.
+    #[arg(long, required_if("--target", "production"))]
+    approver: Option&lt;String&gt;,
+    /// How to roll it out.
+    #[arg(long, default = "rolling")]
+    strategy: Strategy,
+    /// Wait for the health checks.
+    #[arg(long, bool_value)]
+    wait: bool,
+    /// Traffic shifted per step, as a range.
+    #[arg(long, value_names("FROM", "TO"))]
+    shift: Vec&lt;u8&gt;,
+    /// Print what would be done.
+    #[arg(long, conflicts("--wait", message = "{0} never waits: drop {1}"))]
+    dry_run: bool,
+}
+
+#[derive(ValueEnum, Debug, PartialEq)]
+enum Target {
+    /// The shared test cluster
+    Staging,
+    /// Customers see it
+    Production,
+}
+
+#[derive(ValueEnum, Debug)]
+enum Strategy {
+    /// Replace the instances a few at a time
+    Rolling,
+    /// Start a second set and switch over
+    BlueGreen,
+    /// Send a share of the traffic first
+    Canary,
+}
+
+fn check(d: &amp;Deploy) -&gt; Result&lt;(), Error&gt; {
+    if !d.shift.is_empty() &amp;&amp; !matches!(d.strategy, Strategy::Canary) {
+        return Err(Error::invalid("--shift needs --strategy canary"));
+    }
+    Ok(())
+}
+</code></pre>
+<p><code>target</code> and <code>release</code> have no default, so a bare line names both. The
+process exits with status 2:</p>
+<pre><code class="language-text">cargo run -q --example rules
+</code></pre>
+<pre><code class="language-text">error: the following required arguments were not provided:
+
+      --target &lt;TARGET&gt;  Where to deploy. [possible values: staging, production]
+      --release &lt;TAG&gt;    The release to deploy.
+
+For more information, try '--help'.
+</code></pre>
+<p><code>required_if</code> asks for <code>--approver</code> when the target is production. This is
+the line the example's header runs:</p>
+<pre><code class="language-text">cargo run -q --example rules -- --target production --release v2
+</code></pre>
+<pre><code class="language-text">error: `--approver` is required by `--target=production`
+
+For more information, try '--help'.
+</code></pre>
+<p>The conflict's <code>message</code> is the error. <code>{0}</code> is the flag that was set and
+<code>{1}</code> is the one it rejects:</p>
+<pre><code class="language-text">cargo run -q --example rules -- --target staging --release v2 --dry-run --wait
+</code></pre>
+<pre><code class="language-text">error: --dry-run never waits: drop --wait
+
+For more information, try '--help'.
+</code></pre>
+<p><code>validate</code> runs <code>check</code> on the struct. <code>--shift</code> without a canary strategy
+is refused, in the words that function returns:</p>
+<pre><code class="language-text">cargo run -q --example rules -- --target staging --release v2 --shift 10 50
+</code></pre>
+<pre><code class="language-text">error: --shift needs --strategy canary
+
+For more information, try '--help'.
+</code></pre>
+<p><code>-h</code> puts the value names on the flag's line. <code>--help</code> gives each value the
+doc comment of its variant.</p>
+<pre><code class="language-text">cargo run -q --example rules -- -h
+</code></pre>
+<pre><code class="language-text">Deploy a release.
+
+Usage: deploy [OPTIONS]
+
+Options:
+      --target &lt;TARGET&gt;       Where to deploy. [possible values: staging,
+                              production]
+      --release &lt;TAG&gt;         The release to deploy.
+      --approver &lt;APPROVER&gt;   The approver, needed for production.
+      --strategy &lt;STRATEGY&gt;   How to roll it out. [default: rolling] [possible
+                              values: rolling, blue-green, canary]
+      --wait[=&lt;BOOL&gt;]         Wait for the health checks. [possible values:
+                              true, false]
+      --shift &lt;FROM&gt; &lt;TO&gt;...  Traffic shifted per step, as a range.
+      --dry-run               Print what would be done.
+  -h, --help                  Print help (see more with '--help')
+  -V, --version               Print version
+</code></pre>
+<pre><code class="language-text">cargo run -q --example rules -- --help
+</code></pre>
+<pre><code class="language-text">Deploy a release.
+
+Usage: deploy [OPTIONS]
+
+Options:
+      --target &lt;TARGET&gt;
+          Where to deploy.
+
+          Possible values:
+          - staging: The shared test cluster
+          - production: Customers see it
+
+      --release &lt;TAG&gt;
+          The release to deploy.
+
+      --approver &lt;APPROVER&gt;
+          The approver, needed for production.
+
+      --strategy &lt;STRATEGY&gt;
+          How to roll it out.
+          [default: rolling]
+
+          Possible values:
+          - rolling: Replace the instances a few at a time
+          - blue-green: Start a second set and switch over
+          - canary: Send a share of the traffic first
+
+      --wait[=&lt;BOOL&gt;]
+          Wait for the health checks.
+          [possible values: true, false]
+
+      --shift &lt;FROM&gt; &lt;TO&gt;...
+          Traffic shifted per step, as a range.
+
+      --dry-run
+          Print what would be done.
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+  -V, --version
+          Print version
+</code></pre>
+<p>A value that is none of those, such as <code>--strategy canry</code>, is refused and
+the error names <code>canary</code> as a close spelling.</p>
+<p>Next: <a href="groups.html">One of several flags</a>.</p>
+
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+    <a href="#" class="back-to-top" title="Back to top">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 15l-6-6-6 6"/>
+        </svg>
+    </a>
+    
+
+    <script src="..&#x2F;..&#x2F;gitbook/gitbook.js"></script>
+    
+    <script src="..&#x2F;..&#x2F;gitbook/collapsible.js"></script>
+    
+    
+    <script src="..&#x2F;..&#x2F;gitbook/fontsettings.js"></script>
+    
+    <script src="..&#x2F;..&#x2F;gitbook/search.js"></script>
+</body>
+</html>

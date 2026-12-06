@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en" data-guidebook>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>One of several flags | winnow-args</title>
+    
+    <link rel="stylesheet" href="..&#x2F;..&#x2F;gitbook/gitbook.css">
+    
+    <link rel="stylesheet" href="..&#x2F;..&#x2F;gitbook/style.css">
+    
+    <link rel="apple-touch-icon-precomposed" sizes="152x152" href="..&#x2F;..&#x2F;gitbook/images/apple-touch-icon-precomposed-152.png">
+    <link rel="shortcut icon" href="..&#x2F;..&#x2F;gitbook/images/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <script>mermaid.initialize({startOnLoad:true});</script>
+    
+    
+</head>
+<body class="book font-family-1" data-root-path="..&#x2F;..&#x2F;">
+    <div class="book-summary">
+        <div class="search-wrapper">
+            <input type="text" class="search-input" placeholder="Search..." aria-label="Search">
+            <div class="search-results"></div>
+        </div>
+        <nav role="navigation">
+            <ul class="summary">
+                <li class="chapter"><a href="../../README.html">winnow-args</a></li><li class="part-title"><span>Tutorial</span></li><li class="chapter expandable expanded"><a href="../../docs/tutorial/README.html">About the examples</a><ul class="articles"><li class="chapter"><a href="../../docs/tutorial/first-command.html">A first command</a></li><li class="chapter"><a href="../../docs/tutorial/values.html">Values and defaults</a></li><li class="chapter"><a href="../../docs/tutorial/rules.html">Rules and errors</a></li><li class="chapter active"><a href="../../docs/tutorial/groups.html">One of several flags</a></li><li class="chapter"><a href="../../docs/tutorial/subcommands.html">Subcommands</a></li><li class="chapter"><a href="../../docs/tutorial/help-and-pages.html">Help and pages</a></li></ul></li><li class="part-title"><span>Reference</span></li><li class="chapter"><a href="../../api.html">API reference</a></li><li class="part-title"><span>Internals</span></li><li class="chapter expandable expanded"><a href="../../docs/ARCHITECTURE.html">Architecture</a><ul class="articles"><li class="chapter"><a href="../../docs/DESIGN.html">Design notes</a></li><li class="chapter"><a href="../../docs/PERF.html">Performance log</a></li></ul></li><li class="part-title"><span>Project</span></li><li class="chapter"><a href="../../CHANGELOG.html">Changelog</a></li><li class="chapter"><a href="../../CONTRIBUTING.html">Contributing</a></li><li class="chapter expandable expanded"><a href="../../docs/CHECKLIST.html">Checklist</a><ul class="articles"><li class="chapter"><a href="../../docs/COMPARISON.html">Compared with usage, bpaf and clap</a></li></ul></li>
+            </ul>
+        </nav>
+    </div>
+
+    <div class="book-body">
+        <div class="sidebar-toggle" title="Toggle Sidebar">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+        </div>
+        
+        <div class="fontsettings-toolbar" title="Font Settings">
+            <button class="fontsettings-decrease" title="Decrease font size">A-</button>
+            <button class="fontsettings-increase" title="Increase font size">A+</button>
+            <span class="fontsettings-separator"></span>
+            <button class="fontsettings-theme" data-theme="white" title="White theme"></button>
+            <button class="fontsettings-theme" data-theme="sepia" title="Sepia theme"></button>
+            <button class="fontsettings-theme" data-theme="night" title="Night theme"></button>
+        </div>
+        
+        
+        <div class="body-inner">
+            
+            <a class="page-nav prev" href="..&#x2F;..&#x2F;docs/tutorial/rules.html" title="Rules and errors">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+            </a>
+            
+            
+            <a class="page-nav next" href="..&#x2F;..&#x2F;docs/tutorial/subcommands.html" title="Subcommands">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+            </a>
+            
+            <div class="page-wrapper">
+                <div class="page-inner">
+                    <section class="markdown-section">
+                        <h1 id="one-of-several-flags">One of several flags</h1>
+<p><a href="https://github.com/lu-zero/winnow-args/blob/v0.6.8/examples/group.rs" target="_blank" rel="noopener noreferrer"><code>examples/group.rs</code></a> holds the output format as one
+enum. <a href="https://docs.rs/winnow-args/0.6.8/winnow_args/derive.ArgGroup.html" target="_blank" rel="noopener noreferrer"><code>ArgGroup</code></a>
+on the enum and <code>arg_group</code> on the field make each variant a member of one
+group. Two members on the same line conflict. The field is not optional, so
+a line with none of them is refused.</p>
+<pre><code class="language-rust">/// Write a report.
+#[derive(Args, Debug)]
+#[arg(name = "report", version = "1.0.0")]
+struct Report {
+    #[arg(arg_group)]
+    format: Format,
+    /// Pretty-print it.
+    #[arg(long, requires("format"))]
+    pretty: bool,
+    /// The data to report on.
+    #[arg(positional)]
+    input: PathBuf,
+}
+
+/// How to print the report, held as one enum: each variant is one flag of
+/// the `format` group.
+#[derive(ArgGroup, Debug)]
+#[arg(name = "format")]
+enum Format {
+    /// Print JSON.
+    Json,
+    /// Print YAML.
+    Yaml,
+    /// Write to a file instead.
+    #[arg(short = 'o', long = "out", value_name = "FILE")]
+    Out(PathBuf),
+}
+</code></pre>
+<p><code>--json</code> selects the <code>Json</code> variant. <code>-h</code> lists one row per member:
+<code>--json</code>, <code>--yaml</code>, and <code>-o, --out &lt;FILE&gt;</code>.</p>
+<pre><code class="language-text">cargo run -q --example group -- --json data.csv
+</code></pre>
+<pre><code class="language-text">Report { format: Json, pretty: false, input: "data.csv" }
+</code></pre>
+<p><code>--json</code> and <code>--yaml</code> together are two members:</p>
+<pre><code class="language-text">cargo run -q --example group -- --json --yaml data.csv
+</code></pre>
+<pre><code class="language-text">error: `--yaml` cannot be used with `--json`
+
+For more information, try '--help'.
+</code></pre>
+<p>A line that names no member is the same refusal as <code>--pretty</code> without one.
+<code>pretty</code> requires the group, and the group is required on its own. The
+process exits with status 2:</p>
+<pre><code class="language-text">cargo run -q --example group -- data.csv
+</code></pre>
+<pre><code class="language-text">error: one of --json, --yaml, --out is required (format)
+
+For more information, try '--help'.
+</code></pre>
+<p>Next: <a href="subcommands.html">Subcommands</a>.</p>
+
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+    <a href="#" class="back-to-top" title="Back to top">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 15l-6-6-6 6"/>
+        </svg>
+    </a>
+    
+
+    <script src="..&#x2F;..&#x2F;gitbook/gitbook.js"></script>
+    
+    <script src="..&#x2F;..&#x2F;gitbook/collapsible.js"></script>
+    
+    
+    <script src="..&#x2F;..&#x2F;gitbook/fontsettings.js"></script>
+    
+    <script src="..&#x2F;..&#x2F;gitbook/search.js"></script>
+</body>
+</html>

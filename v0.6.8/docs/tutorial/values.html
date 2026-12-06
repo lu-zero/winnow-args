@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en" data-guidebook>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Values and defaults | winnow-args</title>
+    
+    <link rel="stylesheet" href="..&#x2F;..&#x2F;gitbook/gitbook.css">
+    
+    <link rel="stylesheet" href="..&#x2F;..&#x2F;gitbook/style.css">
+    
+    <link rel="apple-touch-icon-precomposed" sizes="152x152" href="..&#x2F;..&#x2F;gitbook/images/apple-touch-icon-precomposed-152.png">
+    <link rel="shortcut icon" href="..&#x2F;..&#x2F;gitbook/images/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <script>mermaid.initialize({startOnLoad:true});</script>
+    
+    
+</head>
+<body class="book font-family-1" data-root-path="..&#x2F;..&#x2F;">
+    <div class="book-summary">
+        <div class="search-wrapper">
+            <input type="text" class="search-input" placeholder="Search..." aria-label="Search">
+            <div class="search-results"></div>
+        </div>
+        <nav role="navigation">
+            <ul class="summary">
+                <li class="chapter"><a href="../../README.html">winnow-args</a></li><li class="part-title"><span>Tutorial</span></li><li class="chapter expandable expanded"><a href="../../docs/tutorial/README.html">About the examples</a><ul class="articles"><li class="chapter"><a href="../../docs/tutorial/first-command.html">A first command</a></li><li class="chapter active"><a href="../../docs/tutorial/values.html">Values and defaults</a></li><li class="chapter"><a href="../../docs/tutorial/rules.html">Rules and errors</a></li><li class="chapter"><a href="../../docs/tutorial/groups.html">One of several flags</a></li><li class="chapter"><a href="../../docs/tutorial/subcommands.html">Subcommands</a></li><li class="chapter"><a href="../../docs/tutorial/help-and-pages.html">Help and pages</a></li></ul></li><li class="part-title"><span>Reference</span></li><li class="chapter"><a href="../../api.html">API reference</a></li><li class="part-title"><span>Internals</span></li><li class="chapter expandable expanded"><a href="../../docs/ARCHITECTURE.html">Architecture</a><ul class="articles"><li class="chapter"><a href="../../docs/DESIGN.html">Design notes</a></li><li class="chapter"><a href="../../docs/PERF.html">Performance log</a></li></ul></li><li class="part-title"><span>Project</span></li><li class="chapter"><a href="../../CHANGELOG.html">Changelog</a></li><li class="chapter"><a href="../../CONTRIBUTING.html">Contributing</a></li><li class="chapter expandable expanded"><a href="../../docs/CHECKLIST.html">Checklist</a><ul class="articles"><li class="chapter"><a href="../../docs/COMPARISON.html">Compared with usage, bpaf and clap</a></li></ul></li>
+            </ul>
+        </nav>
+    </div>
+
+    <div class="book-body">
+        <div class="sidebar-toggle" title="Toggle Sidebar">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+        </div>
+        
+        <div class="fontsettings-toolbar" title="Font Settings">
+            <button class="fontsettings-decrease" title="Decrease font size">A-</button>
+            <button class="fontsettings-increase" title="Increase font size">A+</button>
+            <span class="fontsettings-separator"></span>
+            <button class="fontsettings-theme" data-theme="white" title="White theme"></button>
+            <button class="fontsettings-theme" data-theme="sepia" title="Sepia theme"></button>
+            <button class="fontsettings-theme" data-theme="night" title="Night theme"></button>
+        </div>
+        
+        
+        <div class="body-inner">
+            
+            <a class="page-nav prev" href="..&#x2F;..&#x2F;docs/tutorial/first-command.html" title="A first command">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+            </a>
+            
+            
+            <a class="page-nav next" href="..&#x2F;..&#x2F;docs/tutorial/rules.html" title="Rules and errors">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+            </a>
+            
+            <div class="page-wrapper">
+                <div class="page-inner">
+                    <section class="markdown-section">
+                        <h1 id="values-and-defaults">Values and defaults</h1>
+<p><a href="https://github.com/lu-zero/winnow-args/blob/v0.6.8/examples/values.rs" target="_blank" rel="noopener noreferrer"><code>examples/values.rs</code></a> is a small build tool. What
+the command line leaves unset comes from a variable, then from a fallback
+variable, then from a default. One default is computed from another field.</p>
+<pre><code class="language-rust">/// Build a project.
+#[derive(Args, Debug)]
+#[arg(name = "mk")]
+struct Mk {
+    /// Jobs at once.
+    #[arg(short, long, env, env_fallback("NPROC"), default = "1")]
+    jobs: u32,
+    /// Features to enable.
+    #[arg(long, default = "std", default = "derive")]
+    features: Vec&lt;String&gt;,
+    /// The source directory.
+    #[arg(positional, default = "src")]
+    source: PathBuf,
+    /// Where the output goes.
+    #[arg(short, long, default_from(source, |source| source.with_extension("out")))]
+    out: Option&lt;PathBuf&gt;,
+    /// The cache server, parsed by `FromStr`.
+    #[arg(long, from_str)]
+    cache: Option&lt;Ipv6Addr&gt;,
+    /// Wait for the cache.
+    #[arg(long, bool_value)]
+    wait: bool,
+    /// The image size.
+    #[arg(long, value_names("W", "H"))]
+    size: Vec&lt;u32&gt;,
+}
+</code></pre>
+<p>A bare <code>env</code> names the field in capitals, so <code>jobs</code> reads <code>JOBS</code>, then
+<code>NPROC</code>. A repeated <code>default</code> on a <code>Vec</code> is one value each. <code>default_from</code>
+builds <code>out</code> from <code>source</code> when <code>--out</code> was not given. <code>from_str</code> parses
+<code>cache</code> with <code>Ipv6Addr</code>'s <code>FromStr</code>. <code>bool_value</code> makes a switch that also
+takes <code>=true</code> and <code>=false</code>. <code>value_names</code> makes <code>--size</code> take two words.
+Those attributes are on the
+<a href="https://docs.rs/winnow-args/0.6.8/winnow_args/derive.Args.html" target="_blank" rel="noopener noreferrer"><code>Args</code></a>
+page.</p>
+<p>With <code>JOBS</code> and <code>NPROC</code> unset, every default is filled in, and <code>out</code> follows
+<code>source</code>:</p>
+<pre><code class="language-text">env -u JOBS -u NPROC cargo run -q --example values
+</code></pre>
+<pre><code class="language-text">jobs 1, features ["std", "derive"], source "src", out Some("src.out")
+cache None, wait false, size []
+</code></pre>
+<p><code>JOBS</code> is read before <code>NPROC</code>. A source word replaces the default, and <code>out</code>
+is that directory with the extension <code>out</code>:</p>
+<pre><code class="language-text">env JOBS=4 NPROC=8 cargo run -q --example values -- lib
+</code></pre>
+<pre><code class="language-text">jobs 4, features ["std", "derive"], source "lib", out Some("lib.out")
+cache None, wait false, size []
+</code></pre>
+<p>With <code>JOBS</code> unset and <code>NPROC=8</code>, <code>cargo run -q --example values -- lib</code> prints
+<code>jobs 8</code>.</p>
+<p><code>--cache ::1</code> is an <code>Ipv6Addr</code>. <code>--wait=false</code> sets the switch false; alone,
+<code>--wait</code> would be true. <code>--size</code> takes the two words named <code>W</code> and <code>H</code>:</p>
+<pre><code class="language-text">env -u JOBS -u NPROC cargo run -q --example values -- --cache ::1 --wait=false --size 640 480
+</code></pre>
+<pre><code class="language-text">jobs 1, features ["std", "derive"], source "src", out Some("src.out")
+cache Some(::1), wait false, size [640, 480]
+</code></pre>
+<p>Next: <a href="rules.html">Rules and errors</a>.</p>
+
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+    <a href="#" class="back-to-top" title="Back to top">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 15l-6-6-6 6"/>
+        </svg>
+    </a>
+    
+
+    <script src="..&#x2F;..&#x2F;gitbook/gitbook.js"></script>
+    
+    <script src="..&#x2F;..&#x2F;gitbook/collapsible.js"></script>
+    
+    
+    <script src="..&#x2F;..&#x2F;gitbook/fontsettings.js"></script>
+    
+    <script src="..&#x2F;..&#x2F;gitbook/search.js"></script>
+</body>
+</html>

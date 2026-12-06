@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en" data-guidebook>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>winnow-args | winnow-args</title>
+    
+    <link rel="stylesheet" href=".&#x2F;gitbook/gitbook.css">
+    
+    <link rel="stylesheet" href=".&#x2F;gitbook/style.css">
+    
+    <link rel="apple-touch-icon-precomposed" sizes="152x152" href=".&#x2F;gitbook/images/apple-touch-icon-precomposed-152.png">
+    <link rel="shortcut icon" href=".&#x2F;gitbook/images/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <script>mermaid.initialize({startOnLoad:true});</script>
+    
+    
+</head>
+<body class="book font-family-1" data-root-path=".&#x2F;">
+    <div class="book-summary">
+        <div class="search-wrapper">
+            <input type="text" class="search-input" placeholder="Search..." aria-label="Search">
+            <div class="search-results"></div>
+        </div>
+        <nav role="navigation">
+            <ul class="summary">
+                <li class="chapter active"><a href="./README.html">winnow-args</a></li><li class="part-title"><span>Tutorial</span></li><li class="chapter expandable expanded"><a href="./docs/tutorial/README.html">About the examples</a><ul class="articles"><li class="chapter"><a href="./docs/tutorial/first-command.html">A first command</a></li><li class="chapter"><a href="./docs/tutorial/values.html">Values and defaults</a></li><li class="chapter"><a href="./docs/tutorial/rules.html">Rules and errors</a></li><li class="chapter"><a href="./docs/tutorial/groups.html">One of several flags</a></li><li class="chapter"><a href="./docs/tutorial/subcommands.html">Subcommands</a></li><li class="chapter"><a href="./docs/tutorial/help-and-pages.html">Help and pages</a></li></ul></li><li class="part-title"><span>Reference</span></li><li class="chapter"><a href="./api.html">API reference</a></li><li class="part-title"><span>Internals</span></li><li class="chapter expandable expanded"><a href="./docs/ARCHITECTURE.html">Architecture</a><ul class="articles"><li class="chapter"><a href="./docs/DESIGN.html">Design notes</a></li><li class="chapter"><a href="./docs/PERF.html">Performance log</a></li></ul></li><li class="part-title"><span>Project</span></li><li class="chapter"><a href="./CHANGELOG.html">Changelog</a></li><li class="chapter"><a href="./CONTRIBUTING.html">Contributing</a></li><li class="chapter expandable expanded"><a href="./docs/CHECKLIST.html">Checklist</a><ul class="articles"><li class="chapter"><a href="./docs/COMPARISON.html">Compared with usage, bpaf and clap</a></li></ul></li>
+            </ul>
+        </nav>
+    </div>
+
+    <div class="book-body">
+        <div class="sidebar-toggle" title="Toggle Sidebar">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+        </div>
+        
+        <div class="fontsettings-toolbar" title="Font Settings">
+            <button class="fontsettings-decrease" title="Decrease font size">A-</button>
+            <button class="fontsettings-increase" title="Increase font size">A+</button>
+            <span class="fontsettings-separator"></span>
+            <button class="fontsettings-theme" data-theme="white" title="White theme"></button>
+            <button class="fontsettings-theme" data-theme="sepia" title="Sepia theme"></button>
+            <button class="fontsettings-theme" data-theme="night" title="Night theme"></button>
+        </div>
+        
+        
+        <div class="toc-toggle" title="Toggle Table of Contents">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="3" y1="6" x2="15" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="18" y2="18"></line>
+                <polyline points="17 4 21 6 17 8"></polyline>
+            </svg>
+        </div>
+        <nav class="page-toc">
+            <div class="toc-header">On This Page</div>
+            <ul class="toc-list"><li class="toc-h2"><a href="#features">Features</a></li><li class="toc-h2"><a href="#performance">Performance</a></li><li class="toc-h2"><a href="#crates">Crates</a></li><li class="toc-h2"><a href="#examples">Examples</a></li><li class="toc-h2"><a href="#documents">Documents</a></li><li class="toc-h2"><a href="#license">License</a></li></ul>
+        </nav>
+        
+        <div class="body-inner">
+            
+            
+            <a class="page-nav next" href=".&#x2F;docs/tutorial/README.html" title="About the examples">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+            </a>
+            
+            <div class="page-wrapper">
+                <div class="page-inner">
+                    <section class="markdown-section">
+                        <h1 id="winnow-args">winnow-args</h1>
+<p><a href="#license"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg" alt="LICENSE" /></a>
+<a href="https://crates.io/crates/winnow-args" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/crates/v/winnow-args.svg" alt="Crates.io" /></a>
+<a href="https://docs.rs/winnow-args" target="_blank" rel="noopener noreferrer"><img src="https://docs.rs/winnow-args/badge.svg" alt="docs.rs" /></a>
+<a href="https://github.com/lu-zero/winnow-args/actions/workflows/ci.yml" target="_blank" rel="noopener noreferrer"><img src="https://github.com/lu-zero/winnow-args/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+<a href="https://deps.rs/repo/github/lu-zero/winnow-args" target="_blank" rel="noopener noreferrer"><img src="https://deps.rs/repo/github/lu-zero/winnow-args/status.svg" alt="dependency status" /></a></p>
+<p>Command line parsing built from <a href="https://github.com/winnow-rs/winnow" target="_blank" rel="noopener noreferrer">winnow</a>
+parsers, with a derive.</p>
+<p>winnow-args parses a command line faster than usage, bpaf and clap. It covers
+most of what their derives offer, and adds what none of them has built in: the
+conventions of shell builtins and of GNU <code>ld</code>.</p>
+<p>How to use it is in <a href="https://github.com/lu-zero/winnow-args/blob/v0.6.8/winnow-args/README.md" target="_blank" rel="noopener noreferrer"><code>winnow-args/README.md</code></a> and the
+crate docs; this page is about the repository. The
+<a href="docs/tutorial/README.html">tutorial</a> explains the examples, one program at a
+time.</p>
+<h2 id="features">Features</h2>
+<p>Of the 52 features in the full comparison, winnow-args builds in 45, offers 1
+with some work and lacks 6. usage is close behind; bpaf and clap cover fewer.</p>
+<p><svg xmlns="http://www.w3.org/2000/svg" class="wa-figure" width="1024" height="364" viewBox="0 0 760 270" role="img" aria-label="Feature coverage: winnow-args 52, 45 built in, 6 missing.">
+<style>
+.wa-figure {
+    --ink: #17181a;
+    --muted: #8a8a8a;
+    --accent: #5fafaf;
+    --green: #5faf5f;
+    --partial: #87afaf;
+    --bad: #d75f5f;
+    --warn: #d78787;
+}
+@media (prefers-color-scheme: dark) {
+    .wa-figure {
+        --ink: #e6e6e6;
+        --muted: #a8a8a8;
+        --accent: #7fd1d1;
+        --green: #7fd17f;
+        --partial: #afd0d0;
+        --bad: #ef7f7f;
+        --warn: #e7a0a0;
+    }
+}
+.wa-ink { fill: var(--ink); }
+.wa-muted { fill: var(--muted); }
+.wa-accent { fill: var(--accent); }
+.wa-green { fill: var(--green); }
+.wa-partial { fill: var(--partial); }
+.wa-bad { fill: var(--bad); }
+.wa-warn { fill: var(--warn); }
+.wa-box-accent { fill: var(--accent); fill-opacity: 0.08; stroke: var(--accent); }
+.wa-box-green { fill: var(--green); fill-opacity: 0.08; stroke: var(--green); }
+.wa-line-muted { fill: none; stroke: var(--muted); }
+.wa-line-green { fill: none; stroke: var(--green); }
+.wa-grid { stroke: var(--muted); stroke-opacity: 0.35; }
+.wa-arrow-muted { fill: var(--muted); }
+.wa-arrow-green { fill: var(--green); }
+</style>
+<rect width="760" height="270" fill="none"/>
+<text x="10.0" y="22.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-accent" text-anchor="start" font-weight="600">Features matched</text>
+<text x="10.0" y="40.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="start">52 features from the full comparison</text>
+<text x="110.0" y="71.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-ink" text-anchor="end" dominant-baseline="central" font-weight="600">winnow-args</text>
+<rect x="120.0" y="62" width="450.0" height="18" class="wa-green"/>
+<rect x="570.0" y="62" width="10.0" height="18" class="wa-partial"/>
+<rect x="580.0" y="62" width="60.0" height="18" class="wa-bad"/>
+<text x="652.0" y="71.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-ink" text-anchor="start" dominant-baseline="central">45 · 1 · 6</text>
+<text x="110.0" y="115.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="end" dominant-baseline="central">usage</text>
+<rect x="120.0" y="106" width="420.0" height="18" class="wa-green"/>
+<rect x="540.0" y="106" width="40.0" height="18" class="wa-partial"/>
+<rect x="580.0" y="106" width="60.0" height="18" class="wa-bad"/>
+<text x="652.0" y="115.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-ink" text-anchor="start" dominant-baseline="central">42 · 4 · 6</text>
+<text x="110.0" y="159.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="end" dominant-baseline="central">bpaf</text>
+<rect x="120.0" y="150" width="170.0" height="18" class="wa-green"/>
+<rect x="290.0" y="150" width="220.0" height="18" class="wa-partial"/>
+<rect x="510.0" y="150" width="130.0" height="18" class="wa-bad"/>
+<text x="652.0" y="159.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-ink" text-anchor="start" dominant-baseline="central">17 · 22 · 13</text>
+<text x="110.0" y="203.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="end" dominant-baseline="central">clap</text>
+<rect x="120.0" y="194" width="250.0" height="18" class="wa-green"/>
+<rect x="370.0" y="194" width="130.0" height="18" class="wa-partial"/>
+<rect x="500.0" y="194" width="140.0" height="18" class="wa-bad"/>
+<text x="652.0" y="203.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-ink" text-anchor="start" dominant-baseline="central">25 · 13 · 14</text>
+<rect x="10" y="242" width="11" height="11" class="wa-green"/>
+<text x="28.0" y="247.5" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="start" dominant-baseline="central">built in</text>
+<rect x="215" y="242" width="11" height="11" class="wa-partial"/>
+<text x="233.0" y="247.5" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="start" dominant-baseline="central">with some work</text>
+<rect x="420" y="242" width="11" height="11" class="wa-bad"/>
+<text x="438.0" y="247.5" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="start" dominant-baseline="central">not offered</text>
+</svg>
+</p>
+<details>
+<summary>All 52 features, compared with usage, bpaf and clap</summary>
+<p><code>✓</code> built in · <code>~</code> possible with some work, or in a companion crate · <code>–</code> not
+offered. Read from the projects' documentation: usage 7.5, bpaf 0.9, clap 4.</p>
+<p><strong>How the parser is made</strong></p>
+<table><thead><tr><th></th><th style="text-align: center">winnow-args</th><th style="text-align: center">usage</th><th style="text-align: center">bpaf</th><th style="text-align: center">clap</th></tr></thead><tbody>
+<tr><td>Derive</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td></tr>
+<tr><td>Parser generated at compile time</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">–</td><td style="text-align: center">–</td></tr>
+<tr><td>Combinators, without a macro</td><td style="text-align: center">✓</td><td style="text-align: center">–</td><td style="text-align: center">✓</td><td style="text-align: center">~ builder</td></tr>
+<tr><td>A CLI built at runtime</td><td style="text-align: center">–</td><td style="text-align: center">✓ <code>usage-lib</code>, <code>usage-dynamic</code></td><td style="text-align: center">✓</td><td style="text-align: center">✓ builder</td></tr>
+<tr><td>Words borrowed, not copied</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">–</td><td style="text-align: center">–</td></tr>
+<tr><td>Non-UTF-8 values</td><td style="text-align: center">✓ Unix</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td></tr>
+</tbody></table>
+<p><strong>Flags and values</strong></p>
+<table><thead><tr><th></th><th style="text-align: center">winnow-args</th><th style="text-align: center">usage</th><th style="text-align: center">bpaf</th><th style="text-align: center">clap</th></tr></thead><tbody>
+<tr><td>Short bundles, aliases, counts</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td></tr>
+<tr><td>Repeated and delimited values</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~ no delimiter</td><td style="text-align: center">✓</td></tr>
+<tr><td>Value enums, choices</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~ <code>FromStr</code></td><td style="text-align: center">✓</td></tr>
+<tr><td><code>env</code>, defaults</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td></tr>
+<tr><td>Optional value (<code>--color[=WHEN]</code>)</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~</td><td style="text-align: center">✓</td></tr>
+<tr><td><code>require_equals</code>, hyphen values, negative numbers</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~</td><td style="text-align: center">✓</td></tr>
+<tr><td>Signed values (<code>+N</code> / <code>-N</code>)</td><td style="text-align: center">✓ <code>numeric</code></td><td style="text-align: center">~ sigil <code>+</code></td><td style="text-align: center">~</td><td style="text-align: center">~</td></tr>
+<tr><td><code>--no-x</code> negation</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~</td><td style="text-align: center">~</td></tr>
+<tr><td>A flag taking several words, a fixed number or a range</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~</td><td style="text-align: center">✓</td></tr>
+<tr><td>Custom value parser in the derive</td><td style="text-align: center">✓ <code>parse_with</code></td><td style="text-align: center">~ <code>FromStr</code> type</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td></tr>
+<tr><td>Defaults computed, or depending on another flag</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~</td><td style="text-align: center">✓</td></tr>
+</tbody></table>
+<p><strong>Shell and linker conventions</strong></p>
+<table><thead><tr><th></th><th style="text-align: center">winnow-args</th><th style="text-align: center">usage</th><th style="text-align: center">bpaf</th><th style="text-align: center">clap</th></tr></thead><tbody>
+<tr><td><code>+x</code> options (shell builtins)</td><td style="text-align: center">✓</td><td style="text-align: center">–</td><td style="text-align: center">~</td><td style="text-align: center">–</td></tr>
+<tr><td>Long options with one dash (GNU <code>ld</code>)</td><td style="text-align: center">✓</td><td style="text-align: center">–</td><td style="text-align: center">~</td><td style="text-align: center">–</td></tr>
+<tr><td>Keyword vocabularies (<code>-z now</code>)</td><td style="text-align: center">✓</td><td style="text-align: center">–</td><td style="text-align: center">~</td><td style="text-align: center">–</td></tr>
+<tr><td>Flags kept in command-line order</td><td style="text-align: center">✓</td><td style="text-align: center">~ ordered group</td><td style="text-align: center">~</td><td style="text-align: center">~ indices</td></tr>
+<tr><td>Unknown flags kept as words, or collected</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~</td><td style="text-align: center">~</td></tr>
+<tr><td>Sigil arguments, clauses</td><td style="text-align: center">–</td><td style="text-align: center">✓</td><td style="text-align: center">~</td><td style="text-align: center">–</td></tr>
+<tr><td>Response files (<code>@file</code>)</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">–</td><td style="text-align: center">~</td></tr>
+</tbody></table>
+<p>Unknown flags are errors here unless <code>unknown_flags = "value"</code>; usage keeps
+the word. That default is a decision in
+<a href="./docs/CHECKLIST.html"><code>CHECKLIST.md</code></a>. <code>OsString</code> and <code>PathBuf</code> keep non-UTF-8
+bytes on Unix only.</p>
+<p><strong>Positionals and subcommands</strong></p>
+<table><thead><tr><th></th><th style="text-align: center">winnow-args</th><th style="text-align: center">usage</th><th style="text-align: center">bpaf</th><th style="text-align: center">clap</th></tr></thead><tbody>
+<tr><td>Positionals, <code>--</code>, a trailing list</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td></tr>
+<tr><td>Words after <code>--</code> only, or <code>--</code> kept</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~</td><td style="text-align: center">✓</td></tr>
+<tr><td>Subcommands, nested, with aliases</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td></tr>
+<tr><td>A subcommand declared as a variant with fields</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td></tr>
+<tr><td>Global flags</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">– (0.10: ✓)</td><td style="text-align: center">✓</td></tr>
+<tr><td>Shared flags (<code>flatten</code>)</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td></tr>
+<tr><td>Default subcommand</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~</td><td style="text-align: center">~</td></tr>
+<tr><td>External subcommands, multicall</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~</td><td style="text-align: center">✓</td></tr>
+<tr><td>Subcommands discovered at runtime</td><td style="text-align: center">–</td><td style="text-align: center">✓</td><td style="text-align: center">~</td><td style="text-align: center">~</td></tr>
+</tbody></table>
+<p><strong>Rules</strong></p>
+<table><thead><tr><th></th><th style="text-align: center">winnow-args</th><th style="text-align: center">usage</th><th style="text-align: center">bpaf</th><th style="text-align: center">clap</th></tr></thead><tbody>
+<tr><td>Conflicts, requirements, groups</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~ by composition</td><td style="text-align: center">✓</td></tr>
+<tr><td>Conditional requirements (<code>required_if</code>)</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~</td><td style="text-align: center">✓</td></tr>
+<tr><td>Flag constraints checked at compile time</td><td style="text-align: center">✓</td><td style="text-align: center">–</td><td style="text-align: center">~ types</td><td style="text-align: center">–</td></tr>
+<tr><td>Cross-field validation hook</td><td style="text-align: center">✓ <code>validate</code></td><td style="text-align: center">✓</td><td style="text-align: center">✓ <code>guard</code></td><td style="text-align: center">~</td></tr>
+</tbody></table>
+<p><strong>Help, errors, completion</strong></p>
+<table><thead><tr><th></th><th style="text-align: center">winnow-args</th><th style="text-align: center">usage</th><th style="text-align: center">bpaf</th><th style="text-align: center">clap</th></tr></thead><tbody>
+<tr><td>Help from doc comments, wrapped, coloured</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td></tr>
+<tr><td>Help prose left out of the binary by a feature</td><td style="text-align: center">✓</td><td style="text-align: center">~ help as a whole</td><td style="text-align: center">–</td><td style="text-align: center">–</td></tr>
+<tr><td>Examples, a paragraph under a heading, a flag's note and warning</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~</td><td style="text-align: center">~ after-help text</td></tr>
+<tr><td>Subcommands laid out on their parent's page</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">–</td><td style="text-align: center">✓</td></tr>
+<tr><td>The default subcommand's page after the root's</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">–</td><td style="text-align: center">–</td></tr>
+<tr><td>"Did you mean" suggestions</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td></tr>
+<tr><td>Completion scripts</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~ <code>clap_complete</code></td></tr>
+<tr><td>Completion of values by hint or function</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~</td></tr>
+<tr><td>Man pages, markdown</td><td style="text-align: center">~ <code>winnow-args-man</code>, <code>-markdown</code></td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">~ <code>clap_mangen</code></td></tr>
+<tr><td>Environment variables a command documents but no flag reads</td><td style="text-align: center">✓</td><td style="text-align: center">–</td><td style="text-align: center">–</td><td style="text-align: center">–</td></tr>
+<tr><td>Deprecated flags with warnings</td><td style="text-align: center">✓</td><td style="text-align: center">✓</td><td style="text-align: center">–</td><td style="text-align: center">–</td></tr>
+</tbody></table>
+<p><strong>Around the parser</strong></p>
+<table><thead><tr><th></th><th style="text-align: center">winnow-args</th><th style="text-align: center">usage</th><th style="text-align: center">bpaf</th><th style="text-align: center">clap</th></tr></thead><tbody>
+<tr><td>A portable spec of the CLI</td><td style="text-align: center">–</td><td style="text-align: center">✓</td><td style="text-align: center">–</td><td style="text-align: center">–</td></tr>
+<tr><td>Config-file settings</td><td style="text-align: center">–</td><td style="text-align: center">✓</td><td style="text-align: center">–</td><td style="text-align: center">–</td></tr>
+<tr><td>Generated dispatch</td><td style="text-align: center">✓ <code>run</code>, <code>run_async</code></td><td style="text-align: center">✓</td><td style="text-align: center">–</td><td style="text-align: center">–</td></tr>
+<tr><td>Update a parsed value from another line</td><td style="text-align: center">–</td><td style="text-align: center">✓</td><td style="text-align: center">–</td><td style="text-align: center">✓</td></tr>
+</tbody></table>
+</details>
+<p><a href="./docs/COMPARISON.html"><code>docs/COMPARISON.md</code></a> has the same tables on a page of
+their own; keep the two in sync.</p>
+<h2 id="performance">Performance</h2>
+<p>Two command lines: <code>example -v --path /tmp/x a b c</code>, for
+<a href="https://github.com/lu-zero/winnow-args/blob/v0.6.8/benchmarks/src/lib.rs" target="_blank" rel="noopener noreferrer">a small CLI</a> written once per framework, and
+<code>mise use -g node@20</code> with <a href="https://github.com/lu-zero/winnow-args/tree/v0.6.8/benchmarks/shadows" target="_blank" rel="noopener noreferrer">mise's 211 commands</a>
+declared. Instructions for one parse in a fresh process, and time per parse in
+a hot loop.</p>
+<p><svg xmlns="http://www.w3.org/2000/svg" class="wa-figure" width="1024" height="498" viewBox="0 0 720 350" role="img" aria-label="Time per parse: winnow-args against usage, clap and bpaf.">
+<style>
+.wa-figure {
+    --ink: #17181a;
+    --muted: #8a8a8a;
+    --accent: #5fafaf;
+    --green: #5faf5f;
+    --partial: #87afaf;
+    --bad: #d75f5f;
+    --warn: #d78787;
+}
+@media (prefers-color-scheme: dark) {
+    .wa-figure {
+        --ink: #e6e6e6;
+        --muted: #a8a8a8;
+        --accent: #7fd1d1;
+        --green: #7fd17f;
+        --partial: #afd0d0;
+        --bad: #ef7f7f;
+        --warn: #e7a0a0;
+    }
+}
+.wa-ink { fill: var(--ink); }
+.wa-muted { fill: var(--muted); }
+.wa-accent { fill: var(--accent); }
+.wa-green { fill: var(--green); }
+.wa-partial { fill: var(--partial); }
+.wa-bad { fill: var(--bad); }
+.wa-warn { fill: var(--warn); }
+.wa-box-accent { fill: var(--accent); fill-opacity: 0.08; stroke: var(--accent); }
+.wa-box-green { fill: var(--green); fill-opacity: 0.08; stroke: var(--green); }
+.wa-line-muted { fill: none; stroke: var(--muted); }
+.wa-line-green { fill: none; stroke: var(--green); }
+.wa-grid { stroke: var(--muted); stroke-opacity: 0.35; }
+.wa-arrow-muted { fill: var(--muted); }
+.wa-arrow-green { fill: var(--green); }
+</style>
+<rect width="720" height="350" fill="none"/>
+<text x="10.0" y="18.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-accent" text-anchor="start" font-weight="600">example -v --path /tmp/x a b c</text>
+<line x1="104" y1="30" x2="104" y2="134" class="wa-grid" stroke-width="1"/>
+<text x="104.0" y="151.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="middle">100 ns</text>
+<line x1="216" y1="30" x2="216" y2="134" class="wa-grid" stroke-width="1"/>
+<text x="216.0" y="151.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="middle">1 µs</text>
+<line x1="328" y1="30" x2="328" y2="134" class="wa-grid" stroke-width="1"/>
+<text x="328.0" y="151.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="middle">10 µs</text>
+<line x1="440" y1="30" x2="440" y2="134" class="wa-grid" stroke-width="1"/>
+<text x="440.0" y="151.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="middle">100 µs</text>
+<line x1="552" y1="30" x2="552" y2="134" class="wa-grid" stroke-width="1"/>
+<text x="552.0" y="151.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="middle">1 ms</text>
+<line x1="664" y1="30" x2="664" y2="134" class="wa-grid" stroke-width="1"/>
+<text x="664.0" y="151.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="middle">10 ms</text>
+<text x="96.0" y="43.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="end" dominant-baseline="central">winnow-args</text>
+<rect x="104" y="35" width="33.2" height="16" rx="2" class="wa-green"/>
+<text x="143.2" y="43.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="start" dominant-baseline="central">198 ns</text>
+<text x="96.0" y="69.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="end" dominant-baseline="central">usage 7</text>
+<rect x="104" y="61" width="80.8" height="16" rx="2" class="wa-partial"/>
+<text x="190.8" y="69.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="start" dominant-baseline="central">526 ns</text>
+<text x="96.0" y="95.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="end" dominant-baseline="central">clap 4</text>
+<rect x="104" y="87" width="250.7" height="16" rx="2" class="wa-warn"/>
+<text x="360.7" y="95.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="start" dominant-baseline="central">17.3 µs</text>
+<text x="96.0" y="121.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="end" dominant-baseline="central">bpaf 0.9</text>
+<rect x="104" y="113" width="246.6" height="16" rx="2" class="wa-bad"/>
+<text x="356.6" y="121.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="start" dominant-baseline="central">15.9 µs</text>
+<text x="10.0" y="186.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-accent" text-anchor="start" font-weight="600">mise use -g node@20, 211 commands</text>
+<line x1="104" y1="198" x2="104" y2="302" class="wa-grid" stroke-width="1"/>
+<text x="104.0" y="319.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="middle">100 ns</text>
+<line x1="216" y1="198" x2="216" y2="302" class="wa-grid" stroke-width="1"/>
+<text x="216.0" y="319.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="middle">1 µs</text>
+<line x1="328" y1="198" x2="328" y2="302" class="wa-grid" stroke-width="1"/>
+<text x="328.0" y="319.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="middle">10 µs</text>
+<line x1="440" y1="198" x2="440" y2="302" class="wa-grid" stroke-width="1"/>
+<text x="440.0" y="319.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="middle">100 µs</text>
+<line x1="552" y1="198" x2="552" y2="302" class="wa-grid" stroke-width="1"/>
+<text x="552.0" y="319.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="middle">1 ms</text>
+<line x1="664" y1="198" x2="664" y2="302" class="wa-grid" stroke-width="1"/>
+<text x="664.0" y="319.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="middle">10 ms</text>
+<text x="96.0" y="211.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="end" dominant-baseline="central">winnow-args</text>
+<rect x="104" y="203" width="57.8" height="16" rx="2" class="wa-green"/>
+<text x="167.8" y="211.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="start" dominant-baseline="central">328 ns</text>
+<text x="96.0" y="237.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="end" dominant-baseline="central">usage 7</text>
+<rect x="104" y="229" width="101.8" height="16" rx="2" class="wa-partial"/>
+<text x="211.8" y="237.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="start" dominant-baseline="central">810 ns</text>
+<text x="96.0" y="263.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="end" dominant-baseline="central">clap 4</text>
+<rect x="104" y="255" width="437.4" height="16" rx="2" class="wa-warn"/>
+<text x="547.4" y="263.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="start" dominant-baseline="central">804 µs</text>
+<text x="96.0" y="289.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="end" dominant-baseline="central">bpaf 0.9</text>
+<rect x="104" y="281" width="495.8" height="16" rx="2" class="wa-bad"/>
+<text x="605.8" y="289.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="start" dominant-baseline="central">2.67 ms</text>
+<text x="384.0" y="340.0" font-family="ui-sans-serif,system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" class="wa-muted" text-anchor="middle">time per parse, log scale</text>
+</svg>
+</p>
+<table><thead><tr><th></th><th style="text-align: right">example, instructions</th><th style="text-align: right">time</th><th style="text-align: right">mise, instructions</th><th style="text-align: right">time</th></tr></thead><tbody>
+<tr><td>winnow-args</td><td style="text-align: right">3 014</td><td style="text-align: right">198 ns</td><td style="text-align: right">4 004</td><td style="text-align: right">328 ns</td></tr>
+<tr><td>usage 7</td><td style="text-align: right">5 397</td><td style="text-align: right">526 ns</td><td style="text-align: right">7 397</td><td style="text-align: right">810 ns</td></tr>
+<tr><td>clap 4</td><td style="text-align: right">152 716</td><td style="text-align: right">17.3 µs</td><td style="text-align: right">5 075 307</td><td style="text-align: right">804 µs</td></tr>
+<tr><td>bpaf 0.9</td><td style="text-align: right">150 086</td><td style="text-align: right">15.9 µs</td><td style="text-align: right">21 877 989</td><td style="text-align: right">2.67 ms</td></tr>
+</tbody></table>
+<p>Parse time comes first here: a feature costs nothing to a program that does
+not use it, and each one was measured as it was added.</p>
+<p><strong>Details:</strong> <a href="https://github.com/lu-zero/winnow-args/blob/v0.6.8/benchmarks/README.md" target="_blank" rel="noopener noreferrer">method, sizes and every line</a> ·
+<a href="./docs/PERF.html">per-feature history</a> · <code>just bench-shell</code> and <code>just bench-ld</code>
+measure the brush and mold ports.</p>
+<h2 id="crates">Crates</h2>
+<ul>
+<li><code>winnow-args/</code>: the runtime, published.</li>
+<li><code>winnow-args-derive/</code>: the derives, published; used through <code>winnow-args</code>.</li>
+<li><code>winnow-args-spec/</code>, <code>winnow-args-man/</code>, <code>winnow-args-markdown/</code>: a derived
+command read back from what the derive writes at compile time, and its man
+and markdown pages. <a href="https://github.com/lu-zero/winnow-args/blob/v0.6.8/examples/README.md" target="_blank" rel="noopener noreferrer"><code>examples/</code></a> shows the generator.</li>
+<li><code>benchmarks/</code> (unpublished): the same command lines in winnow-args, usage, bpaf
+and clap, for <code>just perf</code>.</li>
+<li><code>xtask/</code> (unpublished): the generators for the mold port, the examples and
+the mise shadow.</li>
+<li><code>scripts/</code>: the generators of the three figures under <code>docs/</code>.</li>
+</ul>
+<p><a href="./docs/ARCHITECTURE.html"><code>docs/ARCHITECTURE.md</code></a> shows how they fit together.</p>
+<h2 id="examples">Examples</h2>
+<pre><code>cargo run --example example -- -vp /tmp
+cargo run --example help -- --help
+cargo run --example brush_builtins -- set -eu +x -o pipefail a b
+cargo run --example ld -- -shared -o out.so --as-needed -lc a.o -z now
+</code></pre>
+<p>The sources are in <a href="https://github.com/lu-zero/winnow-args/tree/v0.6.8/examples" target="_blank" rel="noopener noreferrer"><code>examples/</code></a>. <code>brush_builtins</code> and <code>ld</code> print
+what they parse, and say what to expect with <code>--help</code>. They are generated
+(<code>just gen examples BRUSH_DIR MOLD_DIR</code>) from two ports:</p>
+<ul>
+<li><a href="https://github.com/reubeno/brush" target="_blank" rel="noopener noreferrer">brush</a>, a bash-compatible shell: every
+builtin and the shell's own command line, its compatibility suite unchanged.</li>
+<li><a href="https://github.com/rui314/mold" target="_blank" rel="noopener noreferrer">mold</a>, a linker: its whole option set
+behind a feature, its test suite unchanged.</li>
+</ul>
+<h2 id="documents">Documents</h2>
+<ul>
+<li><a href="./docs/ARCHITECTURE.html"><code>docs/ARCHITECTURE.md</code></a>: an overview of the code, with a
+diagram.</li>
+<li><a href="./docs/DESIGN.html"><code>docs/DESIGN.md</code></a>: why it is built this way.</li>
+<li><a href="./docs/CHECKLIST.html"><code>docs/CHECKLIST.md</code></a>: what is done, what is not, and
+where we chose a side.</li>
+<li><a href="./docs/PERF.html"><code>docs/PERF.md</code></a>: measurements, one entry per feature.</li>
+<li><a href="./docs/COMPARISON.html"><code>docs/COMPARISON.md</code></a>: features next to usage's,
+bpaf's and clap's.</li>
+<li><a href="./CHANGELOG.html"><code>CHANGELOG.md</code></a>: what changed in each release.</li>
+<li><a href="./CONTRIBUTING.html"><code>CONTRIBUTING.md</code></a>: building, testing, measuring.</li>
+</ul>
+<h2 id="license">License</h2>
+<p>MIT or Apache-2.0, at your option: <a href="https://github.com/lu-zero/winnow-args/blob/v0.6.8/LICENSE-MIT" target="_blank" rel="noopener noreferrer"><code>LICENSE-MIT</code></a>,
+<a href="https://github.com/lu-zero/winnow-args/blob/v0.6.8/LICENSE-APACHE" target="_blank" rel="noopener noreferrer"><code>LICENSE-APACHE</code></a>.</p>
+
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+    <a href="#" class="back-to-top" title="Back to top">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 15l-6-6-6 6"/>
+        </svg>
+    </a>
+    
+
+    <script src=".&#x2F;gitbook/gitbook.js"></script>
+    
+    <script src=".&#x2F;gitbook/collapsible.js"></script>
+    
+    
+    <script src=".&#x2F;gitbook/fontsettings.js"></script>
+    
+    <script src=".&#x2F;gitbook/search.js"></script>
+</body>
+</html>
