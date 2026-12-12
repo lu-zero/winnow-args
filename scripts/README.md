@@ -54,7 +54,7 @@ with the scripts above.
 `docs/release-template.svg` is the 1600 × 900 image for a release post, in the
 colors of `Palette::DEFAULT_256`. Replace `{{VERSION}}`, rewrite the four
 feature rows and the mock `--help` to match the changelog, then render it to
-`release.png` (needs `rsvg-convert`):
+`release.png` (needs `resvg`):
 
 ```sh
 just release-card          # the workspace version

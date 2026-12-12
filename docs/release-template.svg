@@ -1,6 +1,6 @@
 <svg xml:space="preserve" xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
 <style>
-.m{font-family:Menlo,"SF Mono",Monaco,monospace;font-size:27px;white-space:pre}
+.m{font-family:Menlo,"SF Mono",Monaco,monospace;white-space:pre}
 .s{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}
 .h{fill:#5fafaf;font-weight:700}
 .f{fill:#5faf5f;font-weight:700}
@@ -36,7 +36,6 @@
 </g>
 
 <!-- terminal -->
-<rect x="860" y="90" width="660" height="0" fill="none"/>
 <g transform="translate(930,110)">
 <rect width="640" height="660" rx="16" fill="#0f1011" stroke="#2a2c2f" stroke-width="2"/>
 <circle cx="32" cy="32" r="8" fill="#d75f5f"/><circle cx="60" cy="32" r="8" fill="#d7af5f"/><circle cx="88" cy="32" r="8" fill="#5faf5f"/>

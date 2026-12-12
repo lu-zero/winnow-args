@@ -407,7 +407,7 @@ release-card *version:
 
     version=${1:-$(cargo metadata --no-deps --format-version 1 |
       python3 -c 'import json, sys; print(next(p["version"] for p in json.load(sys.stdin)["packages"] if p["name"] == "winnow-args"))')}
-    sed "s/{{ '{{' }}VERSION{{ '}}' }}/$version/" docs/release-template.svg | rsvg-convert -w 1600 -o release.png
+    sed "s/{{ '{{' }}VERSION{{ '}}' }}/$version/" docs/release-template.svg | resvg -w 1600 --resources-dir docs - release.png
     echo "release.png: winnow-args $version"
 
 # The site, from README.md and docs/ staged into target/site-src by site/stage.py.
