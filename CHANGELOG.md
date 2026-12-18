@@ -4,6 +4,21 @@ What changed in each release of `winnow-args`, `winnow-args-derive`,
 `winnow-args-spec`, `winnow-args-man` and `winnow-args-markdown`, which are
 released together. Versions follow [semver](https://semver.org).
 
+## 0.6.9 (2026-12-18)
+
+- **Changed**: the five derives are parsed with
+  [winnow-syn](https://crates.io/crates/winnow-syn) 0.2.1 instead of syn 3.
+  `winnow-args-derive` drops syn and gains winnow-syn and winnow; the
+  generated code, the runtime API and the documentation fragments are
+  unchanged, winnow-syn compiles faster than syn, and the proc-macro's
+  stripped dylib is 22–43 % smaller. One known difference: a bare value
+  option, one missing its `= value`, words its compile error differently
+  than 0.6.8 did; every other accept, refusal and message is the same.
+- **Fixed**: an environment variable or group member whose name contains
+  ", " was reported as several names, under the wrong prefixes; the report
+  now reads the refused names from their list instead of splitting the
+  joined display.
+
 ## 0.6.8 (2026-12-05)
 
 - **Added**: `#[arg(unknown_env(prefix = "MOQ_", check = judge))]` judges
