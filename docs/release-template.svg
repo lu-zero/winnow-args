@@ -21,18 +21,14 @@
 
 <g transform="translate(80,470)">
 <text y="0" class="s" font-size="30" fill="#5fafaf" font-weight="700">What's new</text>
-<text y="58" class="m f" font-size="26">unknown_env(prefix)</text>
-<text y="108" class="m f" font-size="26">|name, value| -&gt; Verdict</text>
-<text y="158" class="m f" font-size="26">Depth::detect_with</text>
-<text y="208" class="m f" font-size="26">syn 3</text>
-<text y="258" class="m f" font-size="26">tutorial</text>
+<text y="58" class="m f" font-size="26">winnow-syn 0.2</text>
+<text y="108" class="m f" font-size="26">22–43 % smaller</text>
+<text y="158" class="m f" font-size="26">"A, B"</text>
 </g>
 <g class="s" font-size="22" fill="#8a8a8a">
-<text x="500" y="528">catches or collects stray vars</text>
-<text x="500" y="578">ignore/warn/error on unsupported vars</text>
-<text x="500" y="628">eval custom env</text>
-<text x="500" y="678">up from syn 2</text>
-<text x="500" y="728">6 examples</text>
+<text x="500" y="528">the derives, without syn</text>
+<text x="500" y="578">the proc-macro dylib</text>
+<text x="500" y="628">names with commas report whole</text>
 </g>
 
 <!-- terminal -->
