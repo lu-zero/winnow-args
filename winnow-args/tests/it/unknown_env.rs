@@ -337,6 +337,25 @@ fn the_longest_prefix_judges() {
 }
 
 #[test]
+fn a_name_containing_a_comma_is_not_split() {
+    // The report reads the refused names from their list, not by splitting
+    // the joined display: a name containing ", " stays one name, under the
+    // longest prefix it starts with.
+    let error = parse(&[], &[("MOQ_A, B", "1")]).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "unknown environment variable under `MOQ_`: `MOQ_A, B`"
+    );
+    let env = [("DB_A, B", "1"), ("DEBUG", "1")];
+    let error = with_env(&env, || Wide::parse_from([""; 0])).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "unknown environment variable under `DB_`: `DB_A, B`\n\
+         unknown environment variable under `D`: `DEBUG`"
+    );
+}
+
+#[test]
 fn a_field_holds_what_a_flattened_policy_passes() {
     let env = [("DB_POOL", "4"), ("DB_URL", "x")];
     let kept = with_env(&env, || AppKept::parse_from([""; 0])).unwrap();
