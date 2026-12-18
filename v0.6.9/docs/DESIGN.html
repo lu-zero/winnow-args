@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en" data-guidebook>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Design notes | winnow-args</title>
+    
+    <link rel="stylesheet" href="..&#x2F;gitbook/gitbook.css">
+    
+    <link rel="stylesheet" href="..&#x2F;gitbook/style.css">
+    
+    <link rel="apple-touch-icon-precomposed" sizes="152x152" href="..&#x2F;gitbook/images/apple-touch-icon-precomposed-152.png">
+    <link rel="shortcut icon" href="..&#x2F;gitbook/images/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <script>mermaid.initialize({startOnLoad:true});</script>
+    
+    
+</head>
+<body class="book font-family-1" data-root-path="..&#x2F;">
+    <div class="book-summary">
+        <div class="search-wrapper">
+            <input type="text" class="search-input" placeholder="Search..." aria-label="Search">
+            <div class="search-results"></div>
+        </div>
+        <nav role="navigation">
+            <ul class="summary">
+                <li class="chapter"><a href="../README.html">winnow-args</a></li><li class="part-title"><span>Tutorial</span></li><li class="chapter expandable expanded"><a href="../docs/tutorial/README.html">About the examples</a><ul class="articles"><li class="chapter"><a href="../docs/tutorial/first-command.html">A first command</a></li><li class="chapter"><a href="../docs/tutorial/values.html">Values and defaults</a></li><li class="chapter"><a href="../docs/tutorial/rules.html">Rules and errors</a></li><li class="chapter"><a href="../docs/tutorial/groups.html">One of several flags</a></li><li class="chapter"><a href="../docs/tutorial/subcommands.html">Subcommands</a></li><li class="chapter"><a href="../docs/tutorial/help-and-pages.html">Help and pages</a></li></ul></li><li class="part-title"><span>Reference</span></li><li class="chapter"><a href="../api.html">API reference</a></li><li class="part-title"><span>Internals</span></li><li class="chapter expandable expanded"><a href="../docs/ARCHITECTURE.html">Architecture</a><ul class="articles"><li class="chapter active"><a href="../docs/DESIGN.html">Design notes</a></li><li class="chapter"><a href="../docs/PERF.html">Performance log</a></li></ul></li><li class="part-title"><span>Project</span></li><li class="chapter"><a href="../CHANGELOG.html">Changelog</a></li><li class="chapter"><a href="../CONTRIBUTING.html">Contributing</a></li><li class="chapter expandable expanded"><a href="../docs/CHECKLIST.html">Checklist</a><ul class="articles"><li class="chapter"><a href="../docs/COMPARISON.html">Compared with usage, bpaf and clap</a></li></ul></li>
+            </ul>
+        </nav>
+    </div>
+
+    <div class="book-body">
+        <div class="sidebar-toggle" title="Toggle Sidebar">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+        </div>
+        
+        <div class="fontsettings-toolbar" title="Font Settings">
+            <button class="fontsettings-decrease" title="Decrease font size">A-</button>
+            <button class="fontsettings-increase" title="Increase font size">A+</button>
+            <span class="fontsettings-separator"></span>
+            <button class="fontsettings-theme" data-theme="white" title="White theme"></button>
+            <button class="fontsettings-theme" data-theme="sepia" title="Sepia theme"></button>
+            <button class="fontsettings-theme" data-theme="night" title="Night theme"></button>
+        </div>
+        
+        
+        <div class="toc-toggle" title="Toggle Table of Contents">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="3" y1="6" x2="15" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="18" y2="18"></line>
+                <polyline points="17 4 21 6 17 8"></polyline>
+            </svg>
+        </div>
+        <nav class="page-toc">
+            <div class="toc-header">On This Page</div>
+            <ul class="toc-list"><li class="toc-h2"><a href="#what-the-references-taught">What the references taught</a></li><li class="toc-h2"><a href="#the-stream-one-token-per-word">The stream: , one token per word</a></li><li class="toc-h2"><a href="#the-checkpoint-is-the-whole-state">The checkpoint is the whole state</a></li><li class="toc-h2"><a href="#lexer-then-continuation">Lexer, then continuation</a></li><li class="toc-h2"><a href="#an-error-that-is-its-own-mode">An error that is its own mode</a></li><li class="toc-h2"><a href="#a-loop-and-a-fold-not">A loop and a fold, not </a></li><li class="toc-h2"><a href="#why-the-derive-is-the-fast-path">Why the derive is the fast path</a></li><li class="toc-h2"><a href="#a-signed-word-is-a-value-by-declaration">A signed word is a value by declaration</a></li><li class="toc-h2"><a href="#order-as-meaning">Order as meaning</a></li><li class="toc-h2"><a href="#flatten-checked-at-compile-time">Flatten, checked at compile time</a></li><li class="toc-h2"><a href="#help-is-data-off-the-parse-path">Help is data, off the parse path</a></li><li class="toc-h2"><a href="#completion-asks-the-program">Completion asks the program</a></li><li class="toc-h2"><a href="#generated-codes-contract">Generated code's contract</a></li><li class="toc-h2"><a href="#choices-that-are-suggestions-a-catch-all-variant-planned-for-07">Choices that are suggestions: a catch-all variant (planned for 0.7)</a></li></ul>
+        </nav>
+        
+        <div class="body-inner">
+            
+            <a class="page-nav prev" href="..&#x2F;docs/ARCHITECTURE.html" title="Architecture">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+            </a>
+            
+            
+            <a class="page-nav next" href="..&#x2F;docs/PERF.html" title="Performance log">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+            </a>
+            
+            <div class="page-wrapper">
+                <div class="page-inner">
+                    <section class="markdown-section">
+                        <h1 id="winnow-args-design-notes">winnow-args design notes</h1>
+<p>Why winnow-args is built the way it is. What each piece does is in its rustdoc;
+what it costs is in <a href="./PERF.html">PERF.md</a>.</p>
+<h2 id="what-the-references-taught">What the references taught</h2>
+<ul>
+<li><strong>usage</strong> is the one to beat. Its derive emits <code>static</code> tables, its runtime
+walks argv once, yields events borrowed as <code>&amp;[u8]</code> and allocates nothing.
+Its bench measures a <em>cold</em> parse (<code>PARSE_N=1</code> minus <code>PARSE_N=0</code>, in
+instructions), because a CLI parses once and construction counts.</li>
+<li><strong>clap</strong> builds its command tree at runtime on every start, so the tree is
+most of its cost.</li>
+<li><strong>bpaf</strong> has the nicest composition vocabulary
+(<code>short('p').long("path").argument("PATH")</code>), but builds its tree of parsers
+at runtime on each run, as clap does.</li>
+</ul>
+<p>The goal: bpaf's composition shape, winnow's combinators, usage's cost.</p>
+<h2 id="the-stream-one-token-per-word">The stream: <code>&amp;[&amp;BStr]</code>, one token per word</h2>
+<p>A word is never copied, joined or re-split, and any byte may appear in it; on
+Unix <code>&amp;OsStr</code> → <code>&amp;BStr</code> is free, so the only allocation is the list of words,
+which a caller holding <code>&amp;[&amp;BStr]</code> skips. Offsets count one separator after each
+word, so a position inside a bundle is still one number that shrinks as
+letters are read: <code>repeat</code>'s progress check and error offsets work inside <code>-vq</code>.</p>
+<h2 id="the-checkpoint-is-the-whole-state">The checkpoint is the whole state</h2>
+<p>A word position alone cannot say whether we are inside <code>-vp</code> or past <code>--</code>, so
+<code>Argv</code> carries the byte inside the word and a <code>Mode</code>, and its checkpoint is a
+copy of the whole 32-byte struct: when <code>alt</code> backtracks, the lexer state goes
+back with the position.</p>
+<p>winnow's <code>Stateful</code> does not fit. It is for state that outlives backtracking
+(a counter, a recursion limit), so its <code>reset</code> restores the input and leaves
+the state alone; a lexer state kept there would stay mid-bundle after a failed
+branch. <code>Argv</code> is its own <code>Stream</code> instead, with <code>Checkpoint = Self</code>.</p>
+<h2 id="lexer-then-continuation">Lexer, then continuation</h2>
+<p><code>token::arg</code> reads one item (long flag, short letter, word, <code>--</code>) and never
+decides whether a flag takes a value: the caller knows the flag and finishes it
+with <code>Arg::read_value</code> or <code>Arg::check_switch</code>. One lexer then serves the
+combinators, a hand-written <code>dispatch!</code> and the derive.</p>
+<h2 id="an-error-that-is-its-own-mode">An error that is its own mode</h2>
+<p>winnow 1.0 lets the error type be modal: <code>alt</code> asks <code>is_backtrack</code>, <code>cut_err</code>
+needs <code>ModalError</code>. <code>Error</code> implements both with a flag, so a failed <code>alt</code>
+branch is a 24-byte value with no heap; the token and message are boxed only
+when the error is final.</p>
+<h2 id="a-loop-and-a-fold-not">A loop and a fold, not <code>unordered_seq!</code></h2>
+<p>winnow's permutation macro applies each parser exactly once. Options occur 0 to
+n times, each with its own policy (default, last wins, count, collect), so
+accumulation is a loop plus a fold, as in bpaf's product and usage's <code>Partial</code>.</p>
+<h2 id="why-the-derive-is-the-fast-path">Why the derive is the fast path</h2>
+<p>The derive lexes each item once, looks its name up in a <code>match</code> rustc compiles,
+and keeps every field in a local of one function. Combinators pay winnow's
+<code>repeat</code>/<code>alt</code> bookkeeping per item, and <code>Named</code> re-lexes and rewinds per flag
+that does not match. Layout matters as much as instruction count: <code>token::arg</code>
+is <code>#[inline(always)]</code> so its <code>Result</code> never goes through memory (PERF.md step 5).</p>
+<p>A feature costs nothing to a struct that does not use it: the derive emits
+only the arms and locals the struct declares, which each feature's PERF entry
+checks against the bench lines.</p>
+<h2 id="a-signed-word-is-a-value-by-declaration">A signed word is a value by declaration</h2>
+<p><code>#[arg(numeric)]</code> lets a field claim <code>+N</code> and <code>-N</code> words before the lexer can
+read them as flags. A plain word declines to the next positional, so one
+operand slot can hold a stack index or a path; a malformed <code>+</code> word errors
+rather than passing as a path. The sign is data, kept by <code>value::Signed&lt;T&gt;</code>;
+<code>--</code> and declared digit shorts still win. Signed detached flag values use
+their own read methods, so <code>ValueOptions</code> and its public struct literals stay
+as they were.</p>
+<h2 id="order-as-meaning">Order as meaning</h2>
+<p>A struct of fields keeps how often a flag came, not where. A linker needs
+<code>--as-needed a.o --no-as-needed b.o</code> in order, so <code>#[derive(Occurrence)]</code> makes
+an enum with one variant per flag or input, and <code>#[arg(sequence)]</code> collects
+them in order for the program to fold; ordinary fields hold the rest. mold's
+whole command line is one such enum.</p>
+<h2 id="flatten-checked-at-compile-time">Flatten, checked at compile time</h2>
+<p>A flattened struct's flags are parsed in the parent's loop. Every struct's help
+items are <code>const</code>, and a <code>const</code> assertion in the parent compares their
+spellings, so two fields spelling the same flag fail the build rather than the
+parse. The flattened struct is flags only, which keeps one positional counter
+and one subcommand per loop.</p>
+<h2 id="help-is-data-off-the-parse-path">Help is data, off the parse path</h2>
+<p>Help is <code>static</code> data (<code>help::Command</code>) emitted beside the parser and read only
+when help or an error is printed. A proc macro cannot see winnow-args'
+features, so prose goes through <code>winnow_args::__text!</code>, which winnow-args
+defines by its <code>help-text</code> feature: the literal, or <code>""</code>. The structure stays.</p>
+<p>Colour is a palette per terminal depth (<code>color::Theme</code>); escapes are constants,
+<code>std::io::IsTerminal</code> answers the rest, and widths are measured without them.
+No dependency. The default 16-colour palette uses only the basic colours, which
+the terminal's own theme defines, so it suits light and dark backgrounds.</p>
+<h2 id="completion-asks-the-program">Completion asks the program</h2>
+<p>A completion script only forwards the line to <code>PROG __complete_word__</code>, and the
+program answers from its own help data. The script stays a few lines per shell
+and never goes stale: what can be completed is what the binary parses.</p>
+<h2 id="generated-codes-contract">Generated code's contract</h2>
+<p>Generated code calls what users should not through <code>winnow_args::__private</code>,
+and builds <code>help::Item</code>, <code>help::Command</code> and <code>token::ValueOptions</code> by struct
+literal. Those types can gain fields in a release; the derive of the same
+release fills them, so the two crates are released together (<code>=</code> version).</p>
+<h2 id="choices-that-are-suggestions-a-catch-all-variant-planned-for-07">Choices that are suggestions: a catch-all variant (planned for 0.7)</h2>
+<p>usage's <code>choices_strict = false</code> keeps a field's choices for help and
+completion and accepts any other value. On a <code>String</code> field that is a flag.
+On a <code>ValueEnum</code> it cannot be one, since the enum has no variant for an
+unknown word, and usage rejects the combination. Here the enum says it:</p>
+<pre><code class="language-rust">#[derive(ValueEnum)]
+enum Backend {
+    Core,
+    Git,
+    #[arg(other)]
+    Other(String),
+}
+</code></pre>
+<ul>
+<li>Parsing tries the spellings first, folded when <code>ignore_case</code> is set, so a
+known word always wins. Anything else goes through <code>T::from_arg</code> into
+<code>Other(T)</code>. A bad value fails with <code>T</code>'s error, never <code>InvalidChoice</code>.</li>
+<li>Help and completion list the named variants and leave the catch-all out.
+A usage KDL emitter, when there is one, writes it as usage does:
+<code>choices strict=#false core git</code>. The pages of <code>winnow-args-spec</code> say
+"or any other value".</li>
+<li>Compile-time rules: at most one catch-all, holding exactly one field, with
+no <code>name</code>, <code>alias</code> or <code>hide</code>.</li>
+</ul>
+<p>The <code>ValueEnum</code> trait does not fit it, so this waits for a release that may
+break the API. <code>variants()</code> returns <code>&amp;'static [Self]</code> and cannot list a
+variant that holds data. <code>names(&amp;self)</code> returns <code>&amp;'static [&amp;'static str]</code> and
+cannot spell <code>Other("x")</code>. <code>name()</code> takes <code>names()[0]</code>, which panics on an
+empty slice. Keeping the signatures would leave <code>Other</code>'s names empty and
+<code>name()</code> guarded, and the caller to write an <code>Other(x)</code> back out by <code>match</code>.
+The fix is a <code>name(&amp;self) -&gt; Cow&lt;'_, str&gt;</code> with <code>names</code> to match, and a
+<code>variants()</code> that says it lists the named variants only.</p>
+<p>Until then <code>choices_strict = false</code> (0.6.3) is on a field whose type takes any
+text, such as <code>String</code>: no <code>InvalidChoice</code> check, the list kept for help,
+completion and the pages, which call them <code>suggested values</code> where usage keeps
+<code>possible values</code>. It is a compile error on a field whose type has choices of
+its own, as in usage.</p>
+
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+    <a href="#" class="back-to-top" title="Back to top">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 15l-6-6-6 6"/>
+        </svg>
+    </a>
+    
+
+    <script src="..&#x2F;gitbook/gitbook.js"></script>
+    
+    <script src="..&#x2F;gitbook/collapsible.js"></script>
+    
+    
+    <script src="..&#x2F;gitbook/fontsettings.js"></script>
+    
+    <script src="..&#x2F;gitbook/search.js"></script>
+</body>
+</html>
