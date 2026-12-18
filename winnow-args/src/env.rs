@@ -235,12 +235,14 @@ pub(crate) fn check_unknown(
     if refused.is_empty() && messages.is_empty() {
         return Ok(kept);
     }
-    let prefix = match prefixes.as_slice() {
-        [] => policies
-            .first()
-            .map_or("", |policy| policy.prefix)
-            .to_owned(),
-        prefixes => prefixes.join(", "),
+    let prefixes: Vec<String> = match prefixes.as_slice() {
+        [] => vec![
+            policies
+                .first()
+                .map_or("", |policy| policy.prefix)
+                .to_owned(),
+        ],
+        list => list.iter().map(|prefix| (*prefix).to_owned()).collect(),
     };
-    Err(Error::unknown_env(prefix, &refused).said(messages))
+    Err(Error::unknown_env_parts(prefixes, refused).said(messages))
 }

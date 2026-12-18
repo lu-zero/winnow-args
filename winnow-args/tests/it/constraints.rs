@@ -179,6 +179,19 @@ fn a_flag_requires_one_member_of_a_group() {
     );
 }
 
+#[test]
+fn a_member_whose_display_contains_a_comma_is_not_split() {
+    // The report reads the members from their list, not by splitting the
+    // joined display.
+    let e = Error::one_of_required_by(0, "loaded", &["--continue", "<A, B>"], "--check");
+    assert_eq!(e.kind(), ErrorKind::MissingOneOf);
+    assert_eq!(e.value(), Some("--continue, <A, B>"));
+    assert_eq!(
+        e.to_string(),
+        "`--check` requires one of `--continue`, `<A, B>`"
+    );
+}
+
 #[derive(Args, Debug)]
 #[arg(group("output"))]
 struct Exported {

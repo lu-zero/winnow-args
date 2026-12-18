@@ -111,6 +111,15 @@ struct Detail {
     wording: Option<&'static str>,
     /// The field whose `requires` named the group a `MissingOneOf` is about.
     by: Option<String>,
+    /// The prefixes an `UnknownEnv` names, kept apart so a prefix containing
+    /// ", " still attributes each variable to the right one.
+    env_prefixes: Vec<String>,
+    /// The variables an `UnknownEnv` refuses, kept apart so a name containing
+    /// ", " is not split in two when the report is worded.
+    env_names: Vec<String>,
+    /// The members of a `MissingOneOf` group, kept apart so a member whose
+    /// display contains ", " is not split in two.
+    one_of_members: Vec<String>,
     /// The program's own messages, each a line after the default one.
     said: Vec<String>,
 }
@@ -237,7 +246,20 @@ impl Error {
     pub fn unknown_env(prefix: impl Into<String>, names: &[impl AsRef<str>]) -> Self {
         let mut error = Self::with_token(ErrorKind::UnknownEnv, 0, prefix.into());
         let names: Vec<&str> = names.iter().map(AsRef::as_ref).collect();
-        error.detail_mut().value = Some(names.join(", "));
+        let detail = error.detail_mut();
+        detail.value = Some(names.join(", "));
+        detail.env_names = names.iter().map(|name| (*name).to_owned()).collect();
+        error
+    }
+
+    /// The refused variables under each prefix, as `check_unknown` holds
+    /// them: lists, not one joined string, so nothing is split apart later.
+    pub(crate) fn unknown_env_parts(prefixes: Vec<String>, names: Vec<String>) -> Self {
+        let mut error = Self::with_token(ErrorKind::UnknownEnv, 0, prefixes.join(", "));
+        let detail = error.detail_mut();
+        detail.value = Some(names.join(", "));
+        detail.env_prefixes = prefixes;
+        detail.env_names = names;
         error
     }
 
@@ -252,7 +274,9 @@ impl Error {
     /// The required group `group` had none of `members`.
     pub fn missing_one_of(offset: usize, group: impl Into<String>, members: &[&str]) -> Self {
         let mut error = Self::with_token(ErrorKind::MissingOneOf, offset, group.into());
-        error.detail_mut().value = Some(members.join(", "));
+        let detail = error.detail_mut();
+        detail.value = Some(members.join(", "));
+        detail.one_of_members = members.iter().map(|member| (*member).to_owned()).collect();
         error
     }
 
@@ -583,11 +607,18 @@ impl Error {
                 // Several prefixes, refused under each: a line for each, a
                 // name under the longest prefix it starts with (the first, for a
                 // name spelt in another case, as Windows allows).
-                let prefixes: Vec<&str> = token.split(", ").collect();
+                let detail = self.detail.as_deref();
+                let prefixes: Vec<&str> = match detail.map(|d| d.env_prefixes.as_slice()) {
+                    Some(list) if !list.is_empty() => list.iter().map(String::as_str).collect(),
+                    _ => token.split(", ").collect(),
+                };
                 let names: Vec<&str> = if value.is_empty() {
                     Vec::new()
                 } else {
-                    value.split(", ").collect()
+                    match detail.map(|d| d.env_names.as_slice()) {
+                        Some(list) if !list.is_empty() => list.iter().map(String::as_str).collect(),
+                        _ => value.split(", ").collect(),
+                    }
                 };
                 let longest = |name: &str| {
                     prefixes
@@ -633,10 +664,13 @@ impl Error {
             }
             ErrorKind::MissingOneOf => match by {
                 Some(by) => {
-                    let members: Vec<String> = value
-                        .split(", ")
-                        .map(|m| format!("`{}`", good(m)))
-                        .collect();
+                    let list = self.detail.as_deref().map(|d| d.one_of_members.as_slice());
+                    let split: Vec<&str> = match list {
+                        Some(list) if !list.is_empty() => list.iter().map(String::as_str).collect(),
+                        _ => value.split(", ").collect(),
+                    };
+                    let members: Vec<String> =
+                        split.iter().map(|m| format!("`{}`", good(m))).collect();
                     format!("`{}` requires one of {}", bad(by), members.join(", "))
                 }
                 None => format!("one of {} is required ({token})", good(value)),
