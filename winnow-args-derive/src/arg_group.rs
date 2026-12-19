@@ -37,7 +37,7 @@ fn variant_span(variant: &winnow_syn::derive::Variant) -> Span {
     variant
         .attrs
         .first()
-        .map(|attr| attr.span)
+        .map(|attr| attr.span())
         .unwrap_or(variant.span)
 }
 
