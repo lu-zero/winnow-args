@@ -11,7 +11,7 @@ use winnow::prelude::*;
 use winnow::stream::Stream;
 use winnow::token::any;
 use winnow_syn::attrs::{
-    AttrPath, Attribute, MetaKind, eq, key, list, lit_str, opaque, parens_list, value_or,
+    AttrKind, AttrPath, Attribute, eq, key, list, lit_str, opaque, parens_list, value_or,
 };
 use winnow_syn::{P, SpanError, Tokens};
 
@@ -58,9 +58,9 @@ pub fn options<'a, T>(
     attr: &'a Attribute,
     option: impl Parser<Tokens<'a>, T, SpanError>,
 ) -> crate::common::Result<Vec<T>> {
-    if let Ok(MetaKind::Flag) = attr.kind() {
+    if let AttrKind::Flag = attr.kind() {
         // syn points at the attribute's path, not its `#`.
-        let span = attr.meta_item().map_or(attr.span, |item| item.span);
+        let span = attr.meta_item().map_or(attr.span(), |item| item.span);
         return Err(crate::common::Error::new(
             span,
             "expected attribute arguments in parentheses: #[arg(...)]",
