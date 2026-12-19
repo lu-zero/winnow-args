@@ -98,7 +98,7 @@ pub fn finish(result: Result<TokenStream2>) -> TokenStream2 {
 
 /// `#[arg(...)]` and `#[winnow_args(...)]`, as the released derive reads them.
 pub fn ours(attr: &Attribute) -> bool {
-    attr.path == "arg" || attr.path == "winnow_args"
+    attr.path() == "arg" || attr.path() == "winnow_args"
 }
 
 pub fn ours_attrs(attrs: &[Attribute]) -> impl Iterator<Item = &Attribute> {

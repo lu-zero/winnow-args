@@ -7,7 +7,7 @@
 use proc_macro2::{Delimiter, Ident, Literal, Span, TokenStream as TokenStream2, TokenTree};
 use quote::{format_ident, quote};
 use winnow_syn::TokenStream;
-use winnow_syn::attrs::{Attribute, MetaKind, unquote};
+use winnow_syn::attrs::{AttrKind, Attribute, unquote};
 use winnow_syn::derive::{Data, DeriveInput, Field as SynField, Fields};
 use winnow_syn::emit::type_tokens;
 use winnow_syn::path::GenericArgs;
@@ -181,10 +181,10 @@ pub(crate) fn docs(attrs: &[Attribute], verbatim: bool) -> Result<(String, Strin
     let mut lines = Vec::new();
     for attr in attrs.iter().filter(|a| a.is_doc()) {
         let value = match attr.kind() {
-            Ok(MetaKind::Value(value)) => value,
-            Ok(MetaKind::Flag | MetaKind::List(_)) | Err(_) => TokenStream::new(),
+            AttrKind::Value(value) => value.clone(),
+            AttrKind::Flag | AttrKind::List(_) => TokenStream::new(),
         };
-        lines.extend(doc_text(&value, attr.span)?);
+        lines.extend(doc_text(&value, attr.span())?);
     }
     let lines = lines.into_iter().map(|line| {
         line.strip_prefix(' ')
@@ -221,7 +221,7 @@ fn field_span(f: &SynField) -> Span {
     f.attrs
         .iter()
         .find(|a| ours(a))
-        .map(|a| a.span)
+        .map(|a| a.span())
         .unwrap_or(f.span)
 }
 
@@ -369,7 +369,7 @@ fn is_bytes(ty: &Type) -> bool {
 
 /// `T` of a `(bool, T)` tuple.
 fn signed(ty: &Type) -> Option<Type> {
-    let Type::Tuple(elems) = ty else {
+    let Type::Tuple { elems, .. } = ty else {
         return None;
     };
     match &elems[..] {
