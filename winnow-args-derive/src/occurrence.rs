@@ -884,13 +884,13 @@ fn variant_span(variant: &Variant) -> proc_macro2::Span {
     variant
         .attrs
         .first()
-        .map(|attr| attr.span)
+        .map(|attr| attr.span())
         .unwrap_or(variant.span)
 }
 
 /// `T` of a `(bool, T)` tuple: the sign and the value of `V((bool, T))`.
 fn signed(ty: &Type) -> Option<Type> {
-    let Type::Tuple(elems) = ty else {
+    let Type::Tuple { elems, .. } = ty else {
         return None;
     };
     match elems.as_slice() {

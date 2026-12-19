@@ -6,7 +6,7 @@ use proc_macro2::{Literal, Span, TokenStream as TokenStream2, TokenTree};
 use quote::quote;
 use winnow::combinator::{alt, cut_err, eof, opt, terminated};
 use winnow::prelude::*;
-use winnow_syn::attrs::{AttrPath, Attribute, MetaKind, eq, key, list, lit_str, opaque, parens};
+use winnow_syn::attrs::{AttrKind, AttrPath, Attribute, eq, key, list, lit_str, opaque, parens};
 use winnow_syn::derive::{Data, DeriveInput, Fields, Variant};
 use winnow_syn::{SpanError, Tokens};
 
@@ -18,7 +18,7 @@ fn variant_span(variant: &Variant) -> Span {
     variant
         .attrs
         .first()
-        .map(|a| a.span)
+        .map(|a| a.span())
         .unwrap_or(variant.span)
 }
 
@@ -29,10 +29,10 @@ fn about(attrs: &[Attribute], verbatim: bool) -> Result<String> {
     let mut lines = Vec::new();
     for attr in attrs.iter().filter(|a| a.is_doc()) {
         let value = match attr.kind() {
-            Ok(MetaKind::Value(value)) => value,
-            Ok(MetaKind::Flag | MetaKind::List(_)) | Err(_) => TokenStream2::new(),
+            AttrKind::Value(value) => value.clone(),
+            AttrKind::Flag | AttrKind::List(_) => TokenStream2::new(),
         };
-        if let Some(text) = crate::args::doc_text(&value, attr.span)? {
+        if let Some(text) = crate::args::doc_text(&value, attr.span())? {
             let text = text.trim_end();
             lines.push(text.strip_prefix(' ').unwrap_or(text).to_string());
         }

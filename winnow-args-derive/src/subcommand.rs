@@ -7,13 +7,11 @@ use proc_macro2::{Delimiter, Literal, Span, TokenStream as TokenStream2, TokenTr
 use quote::{format_ident, quote, quote_spanned};
 use winnow::Parser;
 use winnow::combinator::{eof, opt, terminated};
-use winnow_syn::attrs::{Attribute, MetaKind, attributes, item_or};
+use winnow_syn::attrs::{AttrKind, Attribute, attributes, item_or};
 
 use crate::grammar::{Raw, TEXT_EXPECTED, options_list, raw_options, strings, text, text_only};
 use winnow_syn::derive::{Data, DeriveInput, Field, Fields, Variant};
-use winnow_syn::emit::{
-    bound_tokens, lifetime_names, lifetime_tokens, type_tokens, where_predicate_tokens_with,
-};
+use winnow_syn::emit::{lifetime_tokens, type_tokens, where_predicate_tokens};
 use winnow_syn::generics::{GenericParam, Generics};
 use winnow_syn::path::Path;
 use winnow_syn::ty::Type;
@@ -238,9 +236,9 @@ fn enum_options(input: &DeriveInput, options: &mut EnumOptions) -> common::Resul
 fn docs(attrs: &[Attribute]) -> common::Result<(String, String)> {
     let verbatim = common::flag(attrs, "verbatim_doc_comment");
     let mut text = Vec::new();
-    for attr in attrs.iter().filter(|a| a.path == "doc") {
-        if let Ok(MetaKind::Value(value)) = attr.kind() {
-            text.extend(strings(&winnow_syn::token_vec(value)).and_then(|mut s| s.pop()));
+    for attr in attrs.iter().filter(|a| a.path() == "doc") {
+        if let AttrKind::Value(value) = attr.kind() {
+            text.extend(strings(&winnow_syn::token_vec(value.clone())).and_then(|mut s| s.pop()));
         }
     }
     let lines = text.into_iter().map(|line| {
@@ -487,7 +485,7 @@ fn variant_struct(
     let mut attrs: Vec<Attribute> = variant
         .attrs
         .iter()
-        .filter(|a| a.path == "doc")
+        .filter(|a| a.path() == "doc")
         .cloned()
         .collect();
     let arg = quote_spanned!(variant.span=> #[arg(#(#options),*)]);
@@ -496,6 +494,7 @@ fn variant_struct(
     let derived = DeriveInput {
         span: variant.span,
         keyword_span: variant.span,
+        close_span: variant.close_span,
         attrs,
         vis: TokenStream2::new(),
         ident: name.clone(),
@@ -506,7 +505,7 @@ fn variant_struct(
     // The definition has no derive, so no attribute of ours or of another
     // derive of the enum: only what the compiler itself reads.
     let plain = fields.iter().map(|field: &Field| {
-        let attrs = field.attrs.iter().filter(|a| a.path == "cfg");
+        let attrs = field.attrs.iter().filter(|a| a.path() == "cfg");
         let ident = field.ident.as_ref().expect("a named field");
         let ty = type_tokens(&field.ty);
         quote!(#(#attrs)* #ident: #ty)
@@ -520,10 +519,7 @@ fn variant_struct(
     Ok((name, tokens, stated, validate))
 }
 
-fn generic_param_tokens(
-    param: &GenericParam,
-    lifetimes: &std::collections::HashSet<String>,
-) -> TokenStream2 {
+fn generic_param_tokens(param: &GenericParam) -> TokenStream2 {
     match param {
         GenericParam::Lifetime {
             ident: l, bounds, ..
@@ -532,7 +528,7 @@ fn generic_param_tokens(
             if bounds.is_empty() {
                 l
             } else {
-                let bounds = bounds.iter().map(|b| bound_tokens(b, lifetimes));
+                let bounds = bounds.iter().map(|b| b.tokens());
                 quote!(#l : #(#bounds)+*)
             }
         }
@@ -540,7 +536,7 @@ fn generic_param_tokens(
             if bounds.is_empty() {
                 quote!(#ident)
             } else {
-                let bounds = bounds.iter().map(|b| bound_tokens(b, lifetimes));
+                let bounds = bounds.iter().map(|b| b.tokens());
                 quote!(#ident : #(#bounds)+*)
             }
         }
@@ -558,12 +554,7 @@ fn run_impl(input: &DeriveInput, runs: Runs, held: &[(Ident, Type, bool)]) -> To
     }
     let name = &input.ident;
     let (_, ty_generics, _) = common::split_for_impl(&input.generics);
-    let lifetimes = lifetime_names(Some(&input.generics));
-    let params = input
-        .generics
-        .params
-        .iter()
-        .map(|p| generic_param_tokens(p, &lifetimes));
+    let params = input.generics.params.iter().map(generic_param_tokens);
     let (the_trait, method) = match runs {
         Runs::Sync => (quote!(::winnow_args::run::Run), quote!(run)),
         Runs::Async => (quote!(::winnow_args::run::RunAsync), quote!(run_async)),
@@ -577,7 +568,7 @@ fn run_impl(input: &DeriveInput, runs: Runs, held: &[(Ident, Type, bool)]) -> To
         .where_clause
         .iter()
         .flat_map(|clause| clause.predicates.iter())
-        .map(|p| where_predicate_tokens_with(p, &lifetimes));
+        .map(where_predicate_tokens);
     let arms = held.iter().map(|(ident, ty, is_boxed)| {
         let ty = type_tokens(ty);
         let command = match is_boxed {

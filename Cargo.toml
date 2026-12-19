@@ -38,7 +38,7 @@ winnow-args-markdown = { path = "winnow-args-markdown", version = "0.6.9" }
 winnow-args-man = { path = "winnow-args-man", version = "0.6.9" }
 proc-macro2 = "1"
 quote = "1"
-winnow-syn = { version = "0.2.1", default-features = false, features = ["derive", "attr-values", "diagnostics"] }
+winnow-syn = { version = "0.3.0", default-features = false, features = ["derive", "attr-values", "diagnostics"] }
 
 # Debug info in a release build, for profiling: `cargo build --profile
 # release-debug`. Kept out of `release` so binaries built or installed from

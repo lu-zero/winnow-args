@@ -4,6 +4,16 @@ What changed in each release of `winnow-args`, `winnow-args-derive`,
 `winnow-args-spec`, `winnow-args-man` and `winnow-args-markdown`, which are
 released together. Versions follow [semver](https://semver.org).
 
+## Unreleased
+
+- **Changed**: `winnow-args-derive` builds on
+  [winnow-syn](https://crates.io/crates/winnow-syn) 0.3.0 instead of 0.2.1.
+  The generated code, the runtime API and the documentation fragments are
+  unchanged: the fragments the derive writes are byte-identical to 0.6.9's
+  over the spec suite, and `just perf` shows no parse-cost change beyond
+  counter noise, with an identical stripped binary. The proc-macro's
+  stripped dylib is 3.0 % smaller (2 188 624 to 2 122 984 bytes).
+
 ## 0.6.9 (2026-12-18)
 
 - **Changed**: the five derives are parsed with
