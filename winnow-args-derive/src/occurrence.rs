@@ -122,10 +122,13 @@ pub fn expand(input: &DeriveInput) -> Result<TokenStream2> {
                             "an `Occurrence` variant has one `short`",
                         ));
                     }
-                    short = Some(
-                        item.char_value()
-                            .ok_or_else(|| meta_error(item, "expected character literal"))?,
-                    );
+                    short = Some(item.char_value().ok_or_else(|| {
+                        if item.eq_value().is_none() {
+                            meta_error(item, grammar::takes_value_message(&item.key, "'x'"))
+                        } else {
+                            meta_error(item, "expected character literal")
+                        }
+                    })?);
                 }
                 "plus" => {
                     if plus.is_some() {
@@ -134,10 +137,13 @@ pub fn expand(input: &DeriveInput) -> Result<TokenStream2> {
                             "an `Occurrence` variant has one `plus`",
                         ));
                     }
-                    plus = Some(
-                        item.char_value()
-                            .ok_or_else(|| meta_error(item, "expected character literal"))?,
-                    );
+                    plus = Some(item.char_value().ok_or_else(|| {
+                        if item.eq_value().is_none() {
+                            meta_error(item, grammar::takes_value_message(&item.key, "'+'"))
+                        } else {
+                            meta_error(item, "expected character literal")
+                        }
+                    })?);
                 }
                 "long" => {
                     if item.eq_value().is_some() {
@@ -810,7 +816,10 @@ fn meta_error(raw: &Raw<'_>, message: impl Into<winnow_syn::SharedStr>) -> Error
 /// loop reports it.
 fn lit_text(raw: &Raw<'_>) -> Result<String> {
     let Some(value) = raw.eq_value() else {
-        return Err(Error::new(raw.key.span, grammar::TEXT_EXPECTED));
+        return Err(Error::new(
+            raw.key.span,
+            grammar::takes_value_message(&raw.key, "\"…\""),
+        ));
     };
     let mut input = Tokens::new(value);
     let span = input.first().map_or(raw.key.span, token_span);

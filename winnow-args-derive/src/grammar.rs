@@ -158,12 +158,16 @@ impl<'a> Raw<'a> {
     }
 
     /// The text of `key = value` as the released derive's `lit_text` reads
-    /// it: a string literal or `env!("VAR")`, read at derive time; anything
-    /// else is an error with TEXT_EXPECTED at the value's first token.  A cut
-    /// error from `env!` (a missing variable) propagates with its own message.
+    /// it: a string literal or `env!("VAR")`, read at derive time. A bare `key`
+    /// fails naming the assignment to write; a bad value errors with
+    /// TEXT_EXPECTED at the value's first token. A cut `env!` error (a missing
+    /// variable) propagates with its own message.
     pub fn text_value(&self) -> crate::common::Result<String> {
         let Some(value) = self.eq_value() else {
-            return Err(crate::common::Error::new(self.key.span, TEXT_EXPECTED));
+            return Err(crate::common::Error::new(
+                self.key.span,
+                takes_value_message(&self.key, "\"…\""),
+            ));
         };
         let span = value.first().map_or(self.key.span, TokenTree::span);
         match opt(terminated(text, eof)).parse_next(&mut Tokens::new(value)) {
@@ -186,12 +190,24 @@ pub fn strings(tokens: &[TokenTree]) -> Option<Vec<String>> {
         .ok()
 }
 
-/// `key` must be followed by `= ...`.
-pub fn needs_value(input: &Tokens<'_>, key: Span) -> Parsed<()> {
+/// The message for a value-taking option given bare: names the assignment to
+/// write. `example` is the value shape shown, like `"\"…\""` or `'x'`.
+pub fn takes_value_message(key: &AttrPath, example: &str) -> String {
+    let name = key
+        .ident()
+        .map_or_else(|| "the option".to_string(), |ident| ident.to_string());
+    format!("`{name}` takes a value: write `{name} = {example}`")
+}
+
+/// `key` takes a value: without `=` or a parenthesised value, fail naming the
+/// assignment to write.
+pub fn takes_value(input: &Tokens<'_>, key: &AttrPath, example: &str) -> Parsed<()> {
     match input.first() {
-        Some(TokenTree::Punct(p)) if p.as_char() == '=' => Ok(()),
-        _ => fail(key, "expected a value"),
+        Some(TokenTree::Punct(p)) if p.as_char() == '=' => return Ok(()),
+        Some(TokenTree::Group(_)) => return Ok(()),
+        _ => {}
     }
+    fail(key.span, takes_value_message(key, example))
 }
 
 /// `key` must be followed by `(...)`.

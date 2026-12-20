@@ -13,6 +13,13 @@ released together. Versions follow [semver](https://semver.org).
   over the spec suite, and `just perf` shows no parse-cost change beyond
   counter noise, with an identical stripped binary. The proc-macro's
   stripped dylib is 3.0 % smaller (2 188 624 to 2 122 984 bytes).
+- **Fixed**: a bare value option, one missing its `= value` such as
+  `#[arg(long, default)]`, words its compile error as
+  `` `default` takes a value: write `default = "…"` `` — the option
+  named, and the assignment to write — in every derive, where 0.6.9
+  worded it generically. This mends the one known difference 0.6.9
+  listed. A bad value keeps its value-type error, and an option whose
+  value is optional, like `env`, is still accepted bare.
 
 ## 0.6.9 (2026-12-18)
 

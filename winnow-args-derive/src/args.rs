@@ -15,8 +15,8 @@ use winnow_syn::ty::Type;
 
 use crate::common::{self, DOC_LEFT_OUT, Error, Result};
 use crate::grammar::{
-    self, ENV_READ, TEXT_EXPECTED, entry_end, entry_span, expression, names, needs_group,
-    needs_value, one_of, skip_value, text_of, text_only,
+    self, ENV_READ, TEXT_EXPECTED, entry_end, entry_span, expression, names, needs_group, one_of,
+    skip_value, text_of, text_only,
 };
 use winnow::combinator::{alt, eof, opt, peek, preceded, terminated};
 use winnow::prelude::*;
@@ -1923,7 +1923,12 @@ fn unknown_env_policy(input: &mut Tokens<'_>, key: Span) -> grammar::Parsed<Unkn
                     }
                     prefix = Some(grammar::text.parse_next(input)?);
                 }
-                "check" => check = Some(grammar::expression(key).parse_next(input)?),
+                "check" => {
+                    if !grammar::has_eq(input) {
+                        return grammar::fail(at, "expected `check = …`");
+                    }
+                    check = Some(grammar::expression(key).parse_next(input)?)
+                }
                 _ => return grammar::fail(at, "expected `prefix = \"…\"` or `check = …`"),
             }
             if P(',').parse_next(input).is_err() || input.is_empty() {
@@ -1956,21 +1961,28 @@ fn struct_option(input: &mut Tokens<'_>, o: &mut StructOptions) -> grammar::Pars
         // A flag, read from the raw options by `common::flag`.
     } else if is("spec") {
         // Read by `common::filed`; read here too, so a bad value errors here.
+        grammar::takes_value(input, &key, "\"…\"")?;
         text_of(k).void().parse_next(input)?;
     } else if is("restart_token") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         o.restart_token = Some(text_of(k).parse_next(input)?);
     } else if is("default_subcommand") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         o.default_subcommand = Some(text_of(k).parse_next(input)?);
     } else if is("next_help_heading") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         o.next_help_heading = Some(text_of(k).parse_next(input)?);
     } else if is("heading") {
         let (title, [help]) = titled(input, k, ["help"])?;
         o.headings.push((title, help));
     } else if is("surface") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         o.surface = Some(text_of(k).parse_next(input)?);
     } else if is("available_if") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         o.available_if.extend(names(k).parse_next(input)?);
     } else if is("effect") {
+        grammar::takes_value(input, &key, "\"read\"")?;
         let words = &["read", "write", "destructive"];
         o.effect = Some(
             one_of(k, words, "expected \"read\", \"write\" or \"destructive\"")
@@ -1985,12 +1997,13 @@ fn struct_option(input: &mut Tokens<'_>, o: &mut StructOptions) -> grammar::Pars
         };
         o.examples.push(example);
     } else if is("validate") {
-        needs_value(input, k)?;
+        grammar::takes_value(input, &key, "…")?;
         let validate = expression(k).parse_next(input)?;
         if o.validate.replace(validate).is_some() {
             return grammar::fail(entry_span(start, input), "`validate` is given twice");
         }
     } else if is("override_self") {
+        grammar::takes_value(input, &key, "\"last\"")?;
         let mode = one_of(
             k,
             &["last", "first", "error"],
@@ -2003,10 +2016,12 @@ fn struct_option(input: &mut Tokens<'_>, o: &mut StructOptions) -> grammar::Pars
             _ => OverrideSelf::Error,
         });
     } else if is("unknown_flags") {
+        grammar::takes_value(input, &key, "\"value\"")?;
         let mode =
             one_of(k, &["value", "error"], "expected \"value\" or \"error\"").parse_next(input)?;
         o.unknown_flags_value = mode == "value";
     } else if is("name") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         o.name = text_of(k).parse_next(input)?;
     } else if is("author") {
         o.author = if grammar::has_eq(input) {
@@ -2025,20 +2040,28 @@ fn struct_option(input: &mut Tokens<'_>, o: &mut StructOptions) -> grammar::Pars
         o.version = Some(version);
         o.version_text = text.unwrap_or_default();
     } else if is("about") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         o.about = Some(said(k).parse_next(input)?);
     } else if is("long_about") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         o.long_about = Some(said(k).parse_next(input)?);
     } else if is("long_version") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         o.long_version = Some(constant_text(k).parse_next(input)?.0);
     } else if is("after_help") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         o.after_help = said(k).parse_next(input)?;
     } else if is("after_long_help") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         o.after_long_help = said(k).parse_next(input)?;
     } else if is("before_help") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         o.before_help = said(k).parse_next(input)?;
     } else if is("before_long_help") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         o.before_long_help = said(k).parse_next(input)?;
     } else if is("usage") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         o.usage = said(k).parse_next(input)?;
     } else if is("output") {
         output_option(input, k, &mut o.outputs)?;
@@ -2166,6 +2189,7 @@ fn field_option(input: &mut Tokens<'_>, o: &mut FieldOpts) -> grammar::Parsed<()
     };
     let texts = |input: &mut Tokens<'_>| parens_list(TEXT_EXPECTED, text_only).parse_next(input);
     if is("hint") {
+        grammar::takes_value(input, &key, "\"file\"")?;
         let words = &["file", "dir", "command", "none"];
         let name = one_of(
             k,
@@ -2177,6 +2201,7 @@ fn field_option(input: &mut Tokens<'_>, o: &mut FieldOpts) -> grammar::Parsed<()
             [words.iter().position(|w| *w == name).expect("checked")];
         o.hint = Some(hint.to_owned());
     } else if is("complete") {
+        grammar::takes_value(input, &key, "…")?;
         o.complete = Some(grammar::path_expression(k).parse_next(input)?);
     } else if is("short") {
         let c = match input.first() {
@@ -2201,20 +2226,28 @@ fn field_option(input: &mut Tokens<'_>, o: &mut FieldOpts) -> grammar::Parsed<()
             Some(_) => o.alias.push(name),
         }
     } else if is("alias") {
+        grammar::takes_value(input, &key, "\"--x\"")?;
         o.alias.extend(names(k).parse_next(input)?);
     } else if is("visible_alias") {
+        grammar::takes_value(input, &key, "\"--x\"")?;
         o.visible.extend(names(k).parse_next(input)?);
     } else if is("available_if") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         o.available_if.extend(names(k).parse_next(input)?);
     } else if is("env_fallback") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         o.env_fallback.extend(names(k).parse_next(input)?);
     } else if is("deprecated_env") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         o.deprecated_env.extend(names(k).parse_next(input)?);
     } else if is("overrides") {
+        grammar::takes_value(input, &key, "\"--x\"")?;
         o.overrides.extend(names(k).parse_next(input)?);
     } else if is("value_names") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         o.value_names.extend(names(k).parse_next(input)?);
     } else if is("help") || is("long_help") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         let said = said(k).parse_next(input)?;
         let (text, expr) = if is("help") {
             (&mut o.help, &mut o.help_expr)
@@ -2226,18 +2259,25 @@ fn field_option(input: &mut Tokens<'_>, o: &mut FieldOpts) -> grammar::Parsed<()
             constant => *expr = constant,
         }
     } else if is("help_heading") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         o.heading = Some(text_of(k).parse_next(input)?);
     } else if is("surface") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         o.surface = Some(text_of(k).parse_next(input)?);
     } else if is("value_terminator") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         o.value_terminator = Some(text_of(k).parse_next(input)?);
     } else if is("default_missing") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         o.default_missing = Some(text_of(k).parse_next(input)?);
     } else if is("group") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         o.group = Some(text_of(k).parse_next(input)?);
     } else if is("value_name") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         o.value_name = Some(text_of(k).parse_next(input)?);
     } else if is("default") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         o.defaults.push(text_of(k).parse_next(input)?);
     } else if is("env") {
         o.env = Some(match input.first() {
@@ -2245,7 +2285,7 @@ fn field_option(input: &mut Tokens<'_>, o: &mut FieldOpts) -> grammar::Parsed<()
             _ => o.bare.to_uppercase(),
         });
     } else if is("choices_strict") {
-        needs_value(input, k)?;
+        grammar::takes_value(input, &key, "true")?;
         let open = alt((
             grammar::word("true").value(false),
             grammar::word("false").value(true),
@@ -2254,8 +2294,10 @@ fn field_option(input: &mut Tokens<'_>, o: &mut FieldOpts) -> grammar::Parsed<()
     } else if is("deprecated") || is("deprecated_warn_at") || is("deprecated_remove_at") {
         let doc = o.deprecation.get_or_insert_with(DeprecationDoc::default);
         if is("deprecated_warn_at") {
+            grammar::takes_value(input, &key, "\"…\"")?;
             doc.warn_at = Some(text_of(k).parse_next(input)?);
         } else if is("deprecated_remove_at") {
+            grammar::takes_value(input, &key, "\"…\"")?;
             doc.remove_at = Some(text_of(k).parse_next(input)?);
         } else if input
             .first()
@@ -2264,14 +2306,17 @@ fn field_option(input: &mut Tokens<'_>, o: &mut FieldOpts) -> grammar::Parsed<()
             doc.message = said(k).parse_next(input)?;
         }
     } else if is("parse_with") {
+        grammar::takes_value(input, &key, "…")?;
         o.parse_with = Some(expression(k).parse_next(input)?);
     } else if is("default_fn") {
+        grammar::takes_value(input, &key, "…")?;
         o.default_fn = Some(grammar::path_expression(k).parse_next(input)?);
     } else if is("display_order") {
-        needs_value(input, k)?;
+        grammar::takes_value(input, &key, "3")?;
         o.display_order =
             Some(value_or(k, "expected a number", grammar::usize_lit).parse_next(input)?);
     } else if is("note") || is("warning") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         let kind = if is("note") {
             Admonition::Note
         } else {
@@ -2279,6 +2324,7 @@ fn field_option(input: &mut Tokens<'_>, o: &mut FieldOpts) -> grammar::Parsed<()
         };
         o.admonitions.push((kind, said(k).parse_next(input)?));
     } else if is("effect") {
+        grammar::takes_value(input, &key, "\"read\"")?;
         let words = &["read", "write", "destructive"];
         o.effect = Some(
             one_of(k, words, "expected \"read\", \"write\" or \"destructive\"")
@@ -2302,12 +2348,14 @@ fn field_option(input: &mut Tokens<'_>, o: &mut FieldOpts) -> grammar::Parsed<()
             }
             o.short_aliases.extend(letters);
         } else {
+            grammar::takes_value(input, &key, "\'x\'")?;
             o.short_aliases.push(char_value(input)?);
         }
     } else if is("plus") {
+        grammar::takes_value(input, &key, "\'+\'")?;
         o.plus = Some(char_value(input)?);
     } else if is("values") {
-        needs_value(input, k)?;
+        grammar::takes_value(input, &key, "2")?;
         (o.values, o.values_max) =
             value_or(k, "expected a number", value_range).parse_next(input)?;
     } else if is("default_from") {
@@ -2330,6 +2378,7 @@ fn field_option(input: &mut Tokens<'_>, o: &mut FieldOpts) -> grammar::Parsed<()
             .collect::<grammar::Parsed<Vec<_>>>()?;
         o.default_from = Some((names, function));
     } else if is("default_note") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         o.default_note = Some(said(k).parse_next(input)?);
     } else if is("default_if") {
         let usage = "expected `default_if(\"--flag\", \"value\")` or `default_if(\"--flag\", \"its value\", \"value\")`";
@@ -2352,6 +2401,7 @@ fn field_option(input: &mut Tokens<'_>, o: &mut FieldOpts) -> grammar::Parsed<()
             _ => return Err(SpanError::ranged(k, end, usage).cut()),
         }
     } else if is("double_dash") {
+        grammar::takes_value(input, &key, "\"required\"")?;
         let mode = one_of(
             k,
             &["required", "automatic", "optional", "preserve"],
@@ -2365,6 +2415,7 @@ fn field_option(input: &mut Tokens<'_>, o: &mut FieldOpts) -> grammar::Parsed<()
             _ => DoubleDash::Preserve,
         });
     } else if is("conflicts") || is("requires") {
+        grammar::takes_value(input, &key, "\"--x\"")?;
         let related = if grammar::is_parens(input) {
             let parts = parens_list(TEXT_EXPECTED, related_part).parse_next(input)?;
             let message = parts.iter().rev().find_map(|part| match part {
@@ -2387,6 +2438,7 @@ fn field_option(input: &mut Tokens<'_>, o: &mut FieldOpts) -> grammar::Parsed<()
             o.requires.extend(related)
         }
     } else if is("override_self") {
+        grammar::takes_value(input, &key, "\"last\"")?;
         let mode = one_of(
             k,
             &["last", "first", "error"],
@@ -2399,6 +2451,7 @@ fn field_option(input: &mut Tokens<'_>, o: &mut FieldOpts) -> grammar::Parsed<()
             _ => OverrideSelf::Error,
         });
     } else if is("required_unless") || is("required_unless_all") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         let others = names(k).parse_next(input)?;
         if others.is_empty() {
             let end = entry_end(start, input, k);
@@ -2454,6 +2507,7 @@ fn field_option(input: &mut Tokens<'_>, o: &mut FieldOpts) -> grammar::Parsed<()
         }
     } else if is("delimiter") {
         let at = input.get(1).map_or(k, TokenTree::span);
+        grammar::takes_value(input, &key, "\';\'")?;
         let c = char_value(input)?;
         if !c.is_ascii() {
             return grammar::fail(at, "a delimiter is one ASCII character");
@@ -2463,6 +2517,7 @@ fn field_option(input: &mut Tokens<'_>, o: &mut FieldOpts) -> grammar::Parsed<()
         // A flag, read from the raw options by `common::flag`.
     } else if is("spec") {
         // Read by `spec_name`; read here too, so a bad value errors here.
+        grammar::takes_value(input, &key, "\"…\"")?;
         text_of(k).void().parse_next(input)?;
     } else {
         let flag = match () {
