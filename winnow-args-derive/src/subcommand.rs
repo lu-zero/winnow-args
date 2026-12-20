@@ -9,7 +9,9 @@ use winnow::Parser;
 use winnow::combinator::{eof, opt, terminated};
 use winnow_syn::attrs::{AttrKind, Attribute, attributes, item_or};
 
-use crate::grammar::{Raw, TEXT_EXPECTED, options_list, raw_options, strings, text, text_only};
+use crate::grammar::{
+    Raw, TEXT_EXPECTED, options_list, raw_options, strings, takes_value_message, text, text_only,
+};
 use winnow_syn::derive::{Data, DeriveInput, Field, Fields, Variant};
 use winnow_syn::emit::{lifetime_tokens, type_tokens, where_predicate_tokens};
 use winnow_syn::generics::{GenericParam, Generics};
@@ -84,7 +86,10 @@ fn separator_error(raw: &Raw<'_>) -> common::Error {
 /// derive time, as the released derive's `lit_text` reads it.
 fn lit_text(raw: &Raw<'_>) -> common::Result<String> {
     let Some(value) = raw.eq_value() else {
-        return Err(error(raw.value_span(), TEXT_EXPECTED));
+        return Err(error(
+            raw.value_span(),
+            takes_value_message(&raw.key, "\"…\""),
+        ));
     };
     match opt(terminated(text, eof)).parse_next(&mut Tokens::new(value)) {
         Ok(Some((text, _))) => Ok(text),
@@ -99,7 +104,7 @@ fn lit_text(raw: &Raw<'_>) -> common::Result<String> {
 fn const_text(raw: &Raw<'_>) -> common::Result<(TokenStream2, Option<String>)> {
     let value = raw
         .eq_value()
-        .ok_or_else(|| error(raw.key.span, "expected `=`"))?;
+        .ok_or_else(|| error(raw.key.span, takes_value_message(&raw.key, "\"…\"")))?;
     match opt(terminated(text, eof)).parse_next(&mut Tokens::new(value)) {
         Ok(Some((text, _))) => Ok((quote!(#text), Some(text))),
         Ok(None) => Ok((value.iter().cloned().collect(), None)),
@@ -453,10 +458,10 @@ fn variant_struct(
             ));
         } else if key.is("validate") && !raw.value.is_empty() {
             let [TokenTree::Punct(eq), given @ ..] = raw.value else {
-                return Err(item_error(&raw, "expected `=`"));
+                return Err(item_error(&raw, takes_value_message(&raw.key, "…")));
             };
             if eq.as_char() != '=' {
-                return Err(item_error(&raw, "expected `=`"));
+                return Err(item_error(&raw, takes_value_message(&raw.key, "…")));
             }
             if validate
                 .replace(given.iter().cloned().collect::<TokenStream2>())

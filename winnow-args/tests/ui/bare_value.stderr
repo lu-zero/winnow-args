@@ -1,0 +1,47 @@
+error: `default` takes a value: write `default = "…"`
+ --> tests/ui/bare_value.rs:6:17
+  |
+6 |     #[arg(long, default)]
+  |                 ^^^^^^^
+
+error: `value_name` takes a value: write `value_name = "…"`
+  --> tests/ui/bare_value.rs:12:17
+   |
+12 |     #[arg(long, value_name)]
+   |                 ^^^^^^^^^^
+
+error: `help` takes a value: write `help = "…"`
+  --> tests/ui/bare_value.rs:18:17
+   |
+18 |     #[arg(long, help)]
+   |                 ^^^^
+
+error: `note` takes a value: write `note = "…"`
+  --> tests/ui/bare_value.rs:24:17
+   |
+24 |     #[arg(long, note)]
+   |                 ^^^^
+
+error: `alias` takes a value: write `alias = "--x"`
+  --> tests/ui/bare_value.rs:30:17
+   |
+30 |     #[arg(long, alias)]
+   |                 ^^^^^
+
+error: `display_order` takes a value: write `display_order = 3`
+  --> tests/ui/bare_value.rs:36:17
+   |
+36 |     #[arg(long, display_order)]
+   |                 ^^^^^^^^^^^^^
+
+error: `delimiter` takes a value: write `delimiter = ';'`
+  --> tests/ui/bare_value.rs:42:17
+   |
+42 |     #[arg(long, delimiter)]
+   |                 ^^^^^^^^^
+
+error: `values` takes a value: write `values = 2`
+  --> tests/ui/bare_value.rs:48:17
+   |
+48 |     #[arg(long, values)]
+   |                 ^^^^^^

@@ -97,10 +97,13 @@ fn member_options(variant: &winnow_syn::derive::Variant) -> Result<MemberOpts> {
         if key.is("long") {
             opts.long = Some(lit_text(&raw)?);
         } else if key.is("short") {
-            opts.short = Some(
-                raw.char_value()
-                    .ok_or_else(|| Error::new(raw.value_span(), "expected character literal"))?,
-            );
+            opts.short = Some(raw.char_value().ok_or_else(|| {
+                if raw.eq_value().is_none() {
+                    Error::new(raw.key.span, grammar::takes_value_message(&raw.key, "'x'"))
+                } else {
+                    Error::new(raw.value_span(), "expected character literal")
+                }
+            })?);
         } else if key.is("alias") || key.is("visible_alias") {
             let names = aliases(&raw)?;
             if key.is("alias") {
@@ -142,7 +145,10 @@ fn member_options(variant: &winnow_syn::derive::Variant) -> Result<MemberOpts> {
 /// loop reports it.
 fn lit_text(raw: &grammar::Raw<'_>) -> Result<String> {
     let Some(value) = raw.eq_value() else {
-        return Err(Error::new(raw.key.span, grammar::TEXT_EXPECTED));
+        return Err(Error::new(
+            raw.key.span,
+            grammar::takes_value_message(&raw.key, "\"…\""),
+        ));
     };
     let mut input = Tokens::new(value);
     let span = input.first().map_or(raw.key.span, token_span);

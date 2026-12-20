@@ -106,11 +106,13 @@ fn enum_option(input: &mut Tokens<'_>) -> Parsed<EnumOpt> {
     if key.is("ignore_case") {
         Ok(EnumOpt::IgnoreCase)
     } else if key.is("rename_all") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         let span = input.get(1).map_or(key.span, TokenTree::span);
         cut_err(eq(lit_str))
             .map(|s| EnumOpt::RenameAll(span, s.to_string()))
             .parse_next(input)
     } else if key.is("spec") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         // The name itself is read by `common::filed`; read it here too, so a
         // bad value errors here.
         cut_err(eq(text_value))
@@ -160,11 +162,13 @@ fn first_paragraph(text: &str) -> String {
 fn variant_option(input: &mut Tokens<'_>) -> Parsed<VariantOpt> {
     let key = key(input)?;
     if key.is("name") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         cut_err(eq(text_value))
             .map(VariantOpt::Name)
             .parse_next(input)
     } else if key.is("alias") || key.is("alias_hidden") {
         let hidden = key.is("alias_hidden");
+        grammar::takes_value(input, &key, "\"…\"")?;
         let (value, end) = rest_of_entry(&key, input)?;
         Ok(
             match terminated(aliases, eof).parse_next(&mut Tokens::new(value)) {
@@ -179,6 +183,7 @@ fn variant_option(input: &mut Tokens<'_>) -> Parsed<VariantOpt> {
     } else if key.is("hide") {
         Ok(VariantOpt::Hide)
     } else if key.is("help") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         if let Some(text) = opt(eq(text_value)).parse_next(input)? {
             return Ok(VariantOpt::Help(first_paragraph(&text)));
         }
@@ -189,6 +194,7 @@ fn variant_option(input: &mut Tokens<'_>) -> Parsed<VariantOpt> {
             _ => Err(SpanError::new_owned(key.span, "expected a string or an expression").cut()),
         }
     } else if key.is("long_help") || key.is("surface") {
+        grammar::takes_value(input, &key, "\"…\"")?;
         cut_err(eq(text_value))
             .map(|_| VariantOpt::Ignored)
             .parse_next(input)
