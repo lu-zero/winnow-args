@@ -10,8 +10,10 @@
 //! A program that keeps variables of its own, as a shell does, detects from
 //! them instead with [`Depth::detect_with`].
 
+use alloc::string::String;
+use core::fmt::Write as _;
+#[cfg(feature = "std")]
 use std::ffi::OsString;
-use std::fmt::Write as _;
 
 /// How many colors a terminal shows. Ordered: a deeper terminal shows
 /// everything a shallower one does.
@@ -45,6 +47,7 @@ impl Depth {
     ///
     /// Under [`with_env`](crate::with_env) the stream never counts as a
     /// terminal, so the answer depends only on the variables given.
+    #[cfg(feature = "std")]
     pub fn detect(is_terminal: bool) -> Depth {
         let is_terminal = is_terminal && !crate::env::overridden();
         Depth::detect_with(is_terminal, crate::env::var)
@@ -67,6 +70,7 @@ impl Depth {
     /// assert_eq!(Depth::detect_with(true, vars), Depth::Ansi256);
     /// assert_eq!(Depth::detect_with(false, vars), Depth::None);
     /// ```
+    #[cfg(feature = "std")]
     pub fn detect_with(is_terminal: bool, var: impl Fn(&str) -> Option<OsString>) -> Depth {
         let text = |name| var(name).and_then(|v| v.into_string().ok());
         if var("NO_COLOR").is_some_and(|v| !v.is_empty()) {
@@ -650,6 +654,7 @@ impl Palette {
 
     /// [`with_spec`](Palette::with_spec) for the environment variable `var`,
     /// if it is set: the user's palette, as `GCC_COLORS` is.
+    #[cfg(feature = "std")]
     pub fn with_env(self, var: &str) -> Palette {
         match crate::env::var(var).and_then(|spec| spec.into_string().ok()) {
             Some(spec) => self.with_spec(&spec),
@@ -803,6 +808,7 @@ mod tests {
         assert_eq!(palette.header, Palette::DEFAULT.header);
     }
 
+    #[cfg(feature = "std")]
     #[test]
     fn the_environment_names_the_spec() {
         let colors = |vars: &[(&str, &str)]| {

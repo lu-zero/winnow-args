@@ -12,6 +12,7 @@ members = [
     "winnow-args-markdown",
     "winnow-args-man",
     "examples/just-docs",
+    "examples/no-std",
     "examples/xtask-docs",
     "xtask",
 ]
@@ -29,7 +30,7 @@ rust-version = "1.88"
 repository = "https://github.com/lu-zero/winnow-args"
 
 [workspace.dependencies]
-winnow = { version = "1.0.4", default-features = false, features = ["std", "parser"] }
+winnow = { version = "1.0.4", default-features = false, features = ["parser", "alloc"] }
 bpaf = { version = "0.9", features = ["derive"] }
 winnow-args = { path = "winnow-args", version = "0.6.9", default-features = false, features = ["derive"] }
 winnow-args-derive = { path = "winnow-args-derive", version = "=0.6.9" }

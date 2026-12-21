@@ -9,7 +9,10 @@ edition.workspace = true
 publish = false
 
 [features]
-default = ["help-text"]
+default = ["std", "help-text"]
+# The runtime's full API; without it winnow-args is no_std on alloc, which the
+# benchmarks do not build as.
+std = ["winnow-args/std"]
 # `--no-default-features` builds every winnow-args binary without help prose.
 help-text = ["winnow-args/help-text"]
 # Wrap help to the terminal, for measuring what probing it costs.

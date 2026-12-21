@@ -5,7 +5,13 @@
 //! [`ErrorKind::HelpRequested`](crate::ErrorKind::HelpRequested), and
 //! [`render`] turns it into text.
 
-use std::fmt::Write as _;
+use core::fmt::Write as _;
+
+use alloc::borrow::ToOwned;
+use alloc::format;
+use alloc::string::String;
+use alloc::vec;
+use alloc::vec::Vec;
 
 use winnow::combinator::{alt, delimited, dispatch, fail, peek, repeat};
 use winnow::prelude::*;
@@ -171,6 +177,7 @@ pub struct UnknownEnv {
     /// it, warn, or fail the parse. Without one, or for a name that is not
     /// UTF-8, each fails the parse with
     /// [`ErrorKind::UnknownEnv`](crate::ErrorKind::UnknownEnv).
+    #[cfg(feature = "std")]
     pub check: Option<fn(&str, &std::ffi::OsStr) -> crate::env::Verdict>,
 }
 
@@ -178,6 +185,7 @@ impl UnknownEnv {
     /// No prefix and no check: what [`concat_unknown_env`] starts from.
     pub const EMPTY: UnknownEnv = UnknownEnv {
         prefix: "",
+        #[cfg(feature = "std")]
         check: None,
     };
 }
@@ -756,11 +764,13 @@ pub fn resolve_topic<'w>(
 /// Under [`with_env`](crate::with_env) the terminal is not asked: the page
 /// depends only on the environment given.
 pub fn width() -> usize {
-    crate::env::var("COLUMNS")
+    #[cfg(feature = "std")]
+    let columns = crate::env::var("COLUMNS")
         .and_then(|columns| columns.to_str()?.trim().parse().ok())
-        .filter(|&columns| columns > 0)
-        .or_else(terminal_width)
-        .unwrap_or(100)
+        .filter(|&columns| columns > 0);
+    #[cfg(not(feature = "std"))]
+    let columns: Option<usize> = None;
+    columns.or_else(terminal_width).unwrap_or(100)
 }
 
 #[cfg(feature = "terminal-size")]
@@ -820,18 +830,21 @@ impl Style {
 
     /// [`Theme::DEFAULT`] for standard output, at the depth
     /// [`Depth::detect`] finds.
+    #[cfg(feature = "std")]
     pub fn auto() -> Style {
         use std::io::IsTerminal as _;
         Style::themed(&Theme::DEFAULT, std::io::stdout().is_terminal())
     }
 
     /// [`Style::auto`] for standard error, where errors go.
+    #[cfg(feature = "std")]
     pub fn auto_stderr() -> Style {
         use std::io::IsTerminal as _;
         Style::themed(&Theme::DEFAULT, std::io::stderr().is_terminal())
     }
 
     /// [`Theme::DEFAULT`] for a stream that is (or is not) a terminal.
+    #[cfg(feature = "std")]
     pub fn auto_for(is_terminal: bool) -> Style {
         Style::themed(&Theme::DEFAULT, is_terminal)
     }
@@ -839,6 +852,7 @@ impl Style {
     /// `theme`'s palette for the depth [`Depth::detect`] finds for a stream
     /// that is (or is not) a terminal. With variables of the program's own,
     /// pass the depth [`Depth::detect_with`] finds to [`Style::at`] instead.
+    #[cfg(feature = "std")]
     pub fn themed(theme: &Theme, is_terminal: bool) -> Style {
         let depth = Depth::detect(is_terminal);
         Style::at(theme.palette(depth), depth)
@@ -846,6 +860,7 @@ impl Style {
 
     /// The style with its palette repainted by the user's variable `var`, as
     /// [`Palette::with_env`] reads it: `Style::auto().with_env("PROG_COLORS")`.
+    #[cfg(feature = "std")]
     pub fn with_env(self, var: &str) -> Style {
         Style {
             palette: self.palette.with_env(var),
@@ -1817,7 +1832,11 @@ fn describe_env(env: &EnvVar, long: bool, style: Style) -> String {
         add(default_note(env.default_note, style));
     }
     let helps: Vec<&str> = if long {
-        let helps = env.choice_help.iter().copied().chain(std::iter::repeat(""));
+        let helps = env
+            .choice_help
+            .iter()
+            .copied()
+            .chain(core::iter::repeat(""));
         helps.take(env.choices.len()).collect()
     } else {
         Vec::new()

@@ -1,5 +1,5 @@
 //! The behaviour tests: one module per feature, in one binary.
-#![cfg(feature = "derive")]
+#![cfg(all(feature = "derive", feature = "std"))]
 
 use winnow_args::BStr;
 

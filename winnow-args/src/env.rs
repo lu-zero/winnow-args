@@ -1,8 +1,8 @@
 //! Environment variables as a source of values, after the command line and
 //! before defaults.
 
-use std::borrow::Cow;
-use std::cell::RefCell;
+use alloc::borrow::Cow;
+use core::cell::RefCell;
 use std::ffi::{OsStr, OsString};
 
 use winnow::stream::BStr;

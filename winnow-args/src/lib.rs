@@ -99,6 +99,11 @@
 //!
 //! # Cargo features
 //!
+//! - `std` (default): the full API. Without it the crate is `no_std` on
+//!   `alloc`: the parser, help, errors and completion scripts still build,
+//!   while environment variables, `@file` response files, terminal
+//!   detection, `PathBuf` and `OsString` values, the process entry points
+//!   ([`Args::parse`], [`report`]) and deprecation warnings are left out.
 //! - `derive` (default): the derives.
 //! - `help-text` (default): the prose of derived help. Without it, help still
 //!   lists commands, flags, values and defaults, and the binary is smaller.
@@ -132,9 +137,19 @@
 //! | a subcommand field | `#[command(subcommand)]` | `#[usage(subcommand)]` | `#[arg(subcommand)]` |
 //! | an unknown flag | an error | a value, unless `unknown_flags = "error"` | an error, unless `unknown_flags = "value"` |
 
+#![cfg_attr(all(not(feature = "std"), not(test)), no_std)]
+// The crate docs describe the whole API; without `std` some of it is absent.
+#![cfg_attr(not(feature = "std"), allow(rustdoc::broken_intra_doc_links))]
+
+extern crate alloc;
+
+use alloc::string::String;
+use alloc::vec;
+
 pub mod color;
 pub mod combinator;
 pub mod complete;
+#[cfg(feature = "std")]
 pub mod env;
 pub mod error;
 pub mod help;
@@ -145,9 +160,12 @@ pub mod token;
 pub mod value;
 pub mod warn;
 
+#[cfg(feature = "std")]
 pub use env::with_env;
 pub use error::{Error, ErrorKind};
-pub use stream::{Argv, words};
+pub use stream::Argv;
+#[cfg(feature = "std")]
+pub use stream::words;
 pub use token::Arg;
 pub use value::{ChoiceError, FromArg, ValueEnum};
 /// A word of the command line, and a flag's value: bytes, not necessarily
@@ -342,8 +360,15 @@ pub trait Args: Sized {
     /// Answer a completion script's callback (`PROG __complete_word__ …`)
     /// from this command's help data; `None` when `args` (the command line
     /// after the program's name) is not one. See [`complete`].
+    #[cfg(feature = "std")]
     fn completion_request(args: &[std::ffi::OsString]) -> Option<String> {
         complete::answer(Self::help_data(), args)
+    }
+
+    /// [`completion_request`](Args::completion_request) from words already
+    /// bytes, the program's name first. Without `std` this is the callback.
+    fn completion_request_words(args: &[&BStr]) -> Option<String> {
+        complete::answer_words(Self::help_data(), args)
     }
 
     /// The completion script for `shell`, calling back the program named in
@@ -361,7 +386,7 @@ pub trait Args: Sized {
         }
         // Each command it may be linked as, by every name help shows.
         let shown = help.subcommands.iter().filter(|sub| !sub.hide);
-        let names = shown.flat_map(|sub| std::iter::once(&sub.name).chain(sub.aliases));
+        let names = shown.flat_map(|sub| core::iter::once(&sub.name).chain(sub.aliases));
         let mut bins = vec![help.name];
         for &name in names {
             if complete::plain_name(name) && !bins.contains(&name) {
@@ -386,13 +411,18 @@ pub trait Args: Sized {
             Self::parse_argv(&mut Argv::new(words))
                 .map_err(|error| error.suggested(Self::help_data()))
         };
+        #[cfg(not(feature = "std"))]
+        return parsed();
         // Decided at compile time, before the parse: a command without a
         // policy returns it directly. Matching on the help const after the
         // parse kept the value in a temporary, so every program copied it.
-        if const { Self::HELP.unknown_env.is_empty() } {
-            return parsed();
+        #[cfg(feature = "std")]
+        {
+            if const { Self::HELP.unknown_env.is_empty() } {
+                return parsed();
+            }
+            Self::judge_unknown_env(parsed())
         }
-        Self::judge_unknown_env(parsed())
     }
 
     /// Judge variables under [`unknown_env`](help::Command::unknown_env) that
@@ -400,6 +430,7 @@ pub trait Args: Sized {
     /// default [`Args::parse_words`] calls this for a command that lists a
     /// policy. An implementation that writes its own `parse_words` calls it
     /// from there.
+    #[cfg(feature = "std")]
     fn judge_unknown_env(parsed: Result<Self, Error>) -> Result<Self, Error> {
         let help = Self::help_data();
         if help.unknown_env.is_empty() || parsed.is_err() {
@@ -411,6 +442,7 @@ pub trait Args: Sized {
     /// Parse `argv`, the whole command line, program name first. The name is
     /// skipped, unless the command is `multicall` and the name is one of its
     /// subcommands': the line is then that subcommand's.
+    #[cfg(feature = "std")]
     fn parse_from_argv<I, S>(argv: I) -> Result<Self, Error>
     where
         I: IntoIterator<Item = S>,
@@ -447,6 +479,7 @@ pub trait Args: Sized {
     /// assert_eq!(error.kind(), ErrorKind::UnknownFlag);
     /// # }
     /// ```
+    #[cfg(feature = "std")]
     fn parse_from<I, S>(args: I) -> Result<Self, Error>
     where
         I: IntoIterator<Item = S>,
@@ -461,6 +494,7 @@ pub trait Args: Sized {
     /// [`Args::completion_request`] first if the program has [`complete`] scripts.
     ///
     /// The [`warn::Warning`]s due are printed on standard error first.
+    #[cfg(feature = "std")]
     fn parse() -> Self {
         let parsed = Self::try_parse();
         for warning in Self::warnings() {
@@ -478,6 +512,7 @@ pub trait Args: Sized {
     /// `deprecated_warn_at` is a later release than this program's `version`
     /// are left out. [`Args::parse`] prints them; after any other entry
     /// point the program reports them its own way, or not at all.
+    #[cfg(feature = "std")]
     fn warnings() -> Vec<warn::Warning> {
         warn::take(Self::help_data().version)
     }
@@ -502,6 +537,7 @@ pub trait Args: Sized {
     /// # let _ = cli.verbose;
     /// # }
     /// ```
+    #[cfg(feature = "std")]
     fn try_parse() -> Result<Self, Error> {
         Self::parse_from_argv(std::env::args_os())
     }
@@ -509,6 +545,7 @@ pub trait Args: Sized {
     /// The program's name, as messages give it: `#[arg(name = "…")]`, else
     /// the file name the process was run as. A `multicall` program run under
     /// a subcommand's name is that name.
+    #[cfg(feature = "std")]
     fn program() -> String {
         let argv0 = || std::env::args_os().next().unwrap_or_default();
         if Self::HELP.multicall
@@ -528,6 +565,7 @@ pub trait Args: Sized {
 
 /// The spelling of `command`'s subcommand that `argv0`, the program's path,
 /// is named: `/bin/ls` and, on Windows, `ls.exe` and `LS.EXE` are `ls`.
+#[cfg(feature = "std")]
 pub(crate) fn applet(
     command: &'static help::Command,
     argv0: &std::ffi::OsStr,
@@ -550,6 +588,7 @@ pub(crate) fn applet(
 /// with 2, anything else as an error on stderr with 2. Colored with
 /// [`color::Theme::DEFAULT`] where the stream written to shows color; see
 /// [`report_with`] for another theme.
+#[cfg(feature = "std")]
 pub fn report(error: &Error, program: &str) -> i32 {
     report_with(error, program, &color::Theme::DEFAULT)
 }
@@ -557,6 +596,7 @@ pub fn report(error: &Error, program: &str) -> i32 {
 /// [`report`] with the command line the parser read, so an error's report
 /// shows the words and a caret under the byte that failed. `words` excludes
 /// the program name, as [`Argv::new`] does.
+#[cfg(feature = "std")]
 pub fn report_argv(error: &Error, program: &str, words: &[&BStr]) -> i32 {
     report_with_argv(error, program, words, &color::Theme::DEFAULT)
 }
@@ -574,12 +614,14 @@ pub fn report_argv(error: &Error, program: &str, words: &[&BStr]) -> i32 {
 /// };
 /// # let _ = |e: &winnow_args::Error| winnow_args::report_with(e, "prog", &THEME);
 /// ```
+#[cfg(feature = "std")]
 pub fn report_with(error: &Error, program: &str, theme: &color::Theme) -> i32 {
     report_impl(error, program, None, theme)
 }
 
 /// [`report_with`] with the command line the parser read, so an error's report
 /// shows the words and a caret under the byte that failed.
+#[cfg(feature = "std")]
 pub fn report_with_argv(
     error: &Error,
     program: &str,
@@ -589,6 +631,7 @@ pub fn report_with_argv(
     report_impl(error, program, Some(words), theme)
 }
 
+#[cfg(feature = "std")]
 fn report_impl(error: &Error, program: &str, words: Option<&[&BStr]>, theme: &color::Theme) -> i32 {
     use std::io::IsTerminal as _;
     let stdout = || help::Style::themed(theme, std::io::stdout().is_terminal());
@@ -832,7 +875,7 @@ pub fn inherit<'a, F>(
     parent: &'a mut dyn Globals,
     handle: F,
     specs: &'static [crate::__private::GlobalSpec],
-    given: &'a std::cell::Cell<u128>,
+    given: &'a core::cell::Cell<u128>,
 ) -> impl Globals + 'a
 where
     F: for<'i> FnMut(
@@ -848,7 +891,7 @@ where
         parent: &'a mut dyn Globals,
         handle: F,
         specs: &'static [crate::__private::GlobalSpec],
-        given: &'a std::cell::Cell<u128>,
+        given: &'a core::cell::Cell<u128>,
     }
     impl<F> Globals for Inherit<'_, F>
     where
@@ -879,11 +922,14 @@ where
                 // Probe the `env` chain without applying it: the fallbacks run
                 // after the subcommand returns. The first variable that is set
                 // is the one that applies, as the derive reads the chain.
+                #[cfg(feature = "std")]
                 let from_env = spec
                     .env
                     .iter()
                     .find_map(|name| crate::env::var(name))
                     .is_some_and(|value| !spec.env_truthy || crate::env::truthy(&value));
+                #[cfg(not(feature = "std"))]
+                let from_env = false;
                 let given = from_env || (self.given.get() >> i) & 1 == 1;
                 return Supplied {
                     given,
@@ -999,11 +1045,16 @@ macro_rules! __text {
 
 #[doc(hidden)]
 pub mod __private {
+    use alloc::borrow::ToOwned;
+    use alloc::string::String;
+    use alloc::vec::Vec;
+
+    #[cfg(feature = "std")]
     pub use crate::env;
     pub use crate::error::Error;
-    pub use crate::help::{
-        concat_env_vars, concat_headings, concat_items, concat_unknown_env, has_flag,
-    };
+    #[cfg(feature = "std")]
+    pub use crate::help::concat_unknown_env;
+    pub use crate::help::{concat_env_vars, concat_headings, concat_items, has_flag};
     pub use crate::stream::Argv;
     pub use crate::token::{
         Arg, ValueOptions, Word, arg, arg_plus, long_only, number, signed_number, split,
@@ -1382,6 +1433,7 @@ pub mod __private {
 
     /// The variables under `command`'s `unknown_env` prefix that nothing
     /// reads and its check lets pass, for an `#[arg(unknown_env)]` field.
+    #[cfg(feature = "std")]
     pub fn unknown_env(
         command: &'static crate::help::Command,
     ) -> Result<Vec<(String, std::ffi::OsString)>, Error> {

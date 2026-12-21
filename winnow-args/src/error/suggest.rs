@@ -2,6 +2,11 @@
 //!
 //! Only an error reaches this: a parse that succeeds builds none of it.
 
+use alloc::format;
+use alloc::string::{String, ToString};
+use alloc::vec;
+use alloc::vec::Vec;
+
 use crate::help::{Command, Item};
 
 /// The command the names of `path` lead to from `root`, and the global flags

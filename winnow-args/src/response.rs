@@ -12,6 +12,7 @@
 //! had quotes or backslashes removed is copied.
 //!
 //! ```
+//! # #[cfg(feature = "std")] {
 //! use winnow_args::response::{ResponseFiles, expand};
 //!
 //! let dir = std::env::temp_dir().join("winnow-args-response-doc");
@@ -25,6 +26,7 @@
 //! let words = expand(&args, &mut files).unwrap();
 //! let words: Vec<&[u8]> = words.iter().map(|w| w.as_ref()).collect();
 //! assert_eq!(words, [&b"-shared"[..], b"-o", b"my out", b"main.o", b"-lc"]);
+//! # }
 //! ```
 //!
 //! A program expands its arguments, then parses the words with
@@ -46,23 +48,32 @@
 //! assert_eq!(quoted[1], Cow::<str>::Owned("sys-apps/foo bar".to_owned()));
 //! ```
 
-use std::borrow::Cow;
+use alloc::borrow::Cow;
+use alloc::string::String;
+use alloc::vec::Vec;
+use core::fmt;
+
+#[cfg(feature = "std")]
 use std::ffi::OsStr;
-use std::fmt;
+#[cfg(feature = "std")]
 use std::path::{Path, PathBuf};
 
+#[cfg(feature = "std")]
 use winnow::stream::BStr;
 
 /// How many response files deep `@file` may nest: a file named on the command
 /// line is at depth 1. mold's limit.
+#[cfg(feature = "std")]
 pub const MAX_DEPTH: usize = 10;
 
 /// How many response files one command line may read in all: nesting fans
 /// out, and a file that names several others ten deep would never end.
+#[cfg(feature = "std")]
 pub const MAX_FILES: usize = 4096;
 
 /// The storage [`expand`]'s words borrow from: the files' contents and the
 /// words that had to be unquoted.
+#[cfg(feature = "std")]
 #[derive(Default, Debug)]
 pub struct ResponseFiles {
     files: Vec<Vec<u8>>,
@@ -70,6 +81,7 @@ pub struct ResponseFiles {
 }
 
 /// Why a response file could not be read.
+#[cfg(feature = "std")]
 #[derive(Debug)]
 pub struct ResponseError {
     /// The file, as it was named.
@@ -79,6 +91,7 @@ pub struct ResponseError {
 }
 
 /// What went wrong reading a response file.
+#[cfg(feature = "std")]
 #[derive(Debug)]
 #[non_exhaustive]
 pub enum ResponseErrorKind {
@@ -93,6 +106,7 @@ pub enum ResponseErrorKind {
     TooMany,
 }
 
+#[cfg(feature = "std")]
 impl fmt::Display for ResponseError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let path = self.path.display();
@@ -105,8 +119,9 @@ impl fmt::Display for ResponseError {
     }
 }
 
-impl std::error::Error for ResponseError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+#[cfg(feature = "std")]
+impl core::error::Error for ResponseError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match &self.kind {
             ResponseErrorKind::Io(error) => Some(error),
             _ => None,
@@ -115,6 +130,7 @@ impl std::error::Error for ResponseError {
 }
 
 /// A word of the expanded command line, before the storage is borrowed.
+#[cfg(feature = "std")]
 #[derive(Clone, Copy)]
 enum Word {
     Arg(usize),
@@ -132,6 +148,7 @@ enum Word {
 /// with `@` once unquoted names a file too, as in GNU ld and mold. A file that
 /// cannot be read stays a word, as GNU ld does; a file that cannot be parsed,
 /// or a depth or count limit, is an error.
+#[cfg(feature = "std")]
 pub fn expand<'a, S: AsRef<OsStr>>(
     args: &'a [S],
     files: &'a mut ResponseFiles,
@@ -178,7 +195,7 @@ pub enum SplitError {
     TrailingBackslash,
     /// Unquoting a `\` before a byte of a multi-byte character left bytes
     /// that are not UTF-8.
-    InvalidUtf8(std::string::FromUtf8Error),
+    InvalidUtf8(alloc::string::FromUtf8Error),
 }
 
 impl fmt::Display for SplitError {
@@ -191,8 +208,8 @@ impl fmt::Display for SplitError {
     }
 }
 
-impl std::error::Error for SplitError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for SplitError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             SplitError::InvalidUtf8(error) => Some(error),
             _ => None,
@@ -221,6 +238,7 @@ pub fn split(text: &str) -> Result<Vec<Cow<'_, str>>, SplitError> {
         .collect()
 }
 
+#[cfg(feature = "std")]
 fn read(
     files: &mut ResponseFiles,
     path: &Path,
@@ -269,6 +287,7 @@ fn read(
     Ok(())
 }
 
+#[cfg(feature = "std")]
 fn word(files: &mut ResponseFiles, file: usize, token: Token) -> Word {
     match token {
         Token::Range(start, end) => Word::File { file, start, end },
@@ -279,21 +298,24 @@ fn word(files: &mut ResponseFiles, file: usize, token: Token) -> Word {
     }
 }
 
+#[cfg(feature = "std")]
 #[cfg(unix)]
 fn path_of(bytes: &[u8]) -> Result<&Path, ResponseError> {
     use std::os::unix::ffi::OsStrExt;
     Ok(Path::new(OsStr::from_bytes(bytes)))
 }
 
+#[cfg(feature = "std")]
 #[cfg(not(unix))]
 fn path_of(bytes: &[u8]) -> Result<&Path, ResponseError> {
     unicode_path(bytes)
 }
 
 /// A response path where the platform's paths are Unicode.
+#[cfg(feature = "std")]
 #[cfg(any(test, not(unix)))]
 fn unicode_path(bytes: &[u8]) -> Result<&Path, ResponseError> {
-    match std::str::from_utf8(bytes) {
+    match core::str::from_utf8(bytes) {
         Ok(text) => Ok(Path::new(text)),
         Err(error) => Err(ResponseError {
             path: PathBuf::from(String::from_utf8_lossy(bytes).into_owned()),
@@ -416,6 +438,7 @@ mod tests {
         assert!(words("trailing\\").is_none());
     }
 
+    #[cfg(feature = "std")]
     #[test]
     fn a_non_utf8_path_is_not_an_empty_name() {
         let error = unicode_path(b"\xff").unwrap_err();

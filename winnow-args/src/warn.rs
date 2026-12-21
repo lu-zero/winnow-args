@@ -12,11 +12,18 @@
 //! [`Args::parse`]: crate::Args::parse
 //! [`Args::warnings`]: crate::Args::warnings
 
-use std::cell::RefCell;
-use std::cmp::Ordering;
+use alloc::borrow::ToOwned;
+use alloc::format;
+use alloc::string::String;
+
+use alloc::vec::Vec;
+#[cfg(feature = "std")]
+use core::cell::RefCell;
+use core::cmp::Ordering;
 
 use crate::help::Style;
 
+#[cfg(feature = "std")]
 thread_local! {
     static RECORDED: RefCell<Vec<Warning>> = const { RefCell::new(Vec::new()) };
 }
@@ -138,18 +145,22 @@ impl Warning {
 #[cold]
 #[inline(never)]
 pub(crate) fn record(warning: Warning) {
+    #[cfg(feature = "std")]
     RECORDED.with(|recorded| {
         let mut recorded = recorded.borrow_mut();
         if !recorded.contains(&warning) {
             recorded.push(warning);
         }
     });
+    #[cfg(not(feature = "std"))]
+    let _ = warning;
 }
 
 /// The warnings parses on this thread recorded since the last call, those
 /// due at `version`.
+#[cfg(feature = "std")]
 pub(crate) fn take(version: Option<&str>) -> Vec<Warning> {
-    let mut taken = RECORDED.with(|recorded| std::mem::take(&mut *recorded.borrow_mut()));
+    let mut taken = RECORDED.with(|recorded| core::mem::take(&mut *recorded.borrow_mut()));
     taken.retain(|warning| warning.is_due(version));
     taken
 }
