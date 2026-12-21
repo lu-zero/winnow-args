@@ -342,7 +342,9 @@ Legend: `[x]` done, covered by a test · `[~]` partly · `[ ]` not yet.
       their flags and positionals in the documentation data, and on
       subcommand variants (a variant's `surface` replaces its type's, its
       conditions add to them)
-- [ ] `no_std` + `alloc`
+- [x] `no_std` + `alloc` (`std` is a default feature; without it the parser,
+      help, errors and completions build, and what needs the operating
+      system is left out)
 
 ### Conformance, size, ports
 
