@@ -6,6 +6,21 @@ released together. Versions follow [semver](https://semver.org).
 
 ## Unreleased
 
+- **Added**: a `std` feature, on by default. Without it `winnow-args` is
+  `no_std` on `alloc`: the lexer, parser and combinators, help and the errors
+  they render, the completion scripts, `FromArg` for text, numbers,
+  `Parsed`, `Signed` and `KeyValue`, the warning types and the color themes
+  still build. What needs an operating system is left out: the `env` and
+  `response` modules (so `with_env` and `@file` expansion), `PathBuf`,
+  `OsString` and the network address values, `Depth::detect` and the
+  terminal-aware styles, the process entry points (`Args::parse`,
+  `try_parse`, `parse_from`, `parse_from_argv`, `program`), `report`,
+  the OS-string completion callback and `unknown_env`; warnings are not
+  recorded. The workspace's `winnow` no longer asks for `std` itself, so the
+  rest of the workspace forwards it where it needs it. `examples/no-std`
+  derives a command in a `#![no_std]` crate, checked for
+  `riscv32im-unknown-none-elf`, and `just check` builds the crate for that
+  target with and without the derive.
 - **Changed**: `winnow-args-derive` builds on
   [winnow-syn](https://crates.io/crates/winnow-syn) 0.3.0 instead of 0.2.1.
   The generated code, the runtime API and the documentation fragments are

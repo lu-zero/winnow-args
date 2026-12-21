@@ -100,6 +100,11 @@ them. Man and markdown pages come from
 
 ## Cargo features
 
+- `std` (default): the full API. Without it the crate is `no_std` on `alloc`:
+  the parser, help, errors and completion scripts still build, while
+  environment variables, `@file` response files, terminal detection,
+  `PathBuf` and `OsString` values, the process entry points and deprecation
+  warnings are left out.
 - `derive` (default): the derives.
 - `help-text` (default): the prose of derived help. Without it, help still
   lists commands, flags, values and defaults, and the binary is smaller.
