@@ -12,7 +12,14 @@
 //! looks for one. [`Error::render_with_line`] adds the command line and a
 //! caret under the byte that failed when the caller has the words.
 
-use std::fmt;
+use core::fmt;
+
+use alloc::borrow::ToOwned;
+use alloc::boxed::Box;
+use alloc::format;
+use alloc::string::{String, ToString};
+use alloc::vec;
+use alloc::vec::Vec;
 
 use winnow::error::{FromExternalError, ModalError, ParserError};
 use winnow::stream::BStr;
@@ -25,7 +32,7 @@ const NOT_PROVIDED: &str = "the following required arguments were not provided";
 mod suggest;
 
 /// Boxed cause of an [`ErrorKind::InvalidValue`].
-pub type BoxError = Box<dyn std::error::Error + Send + Sync + 'static>;
+pub type BoxError = Box<dyn core::error::Error + Send + Sync + 'static>;
 
 /// The class of failure.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
@@ -254,6 +261,7 @@ impl Error {
 
     /// The refused variables under each prefix, as `check_unknown` holds
     /// them: lists, not one joined string, so nothing is split apart later.
+    #[cfg(feature = "std")]
     pub(crate) fn unknown_env_parts(prefixes: Vec<String>, names: Vec<String>) -> Self {
         let mut error = Self::with_token(ErrorKind::UnknownEnv, 0, prefixes.join(", "));
         let detail = error.detail_mut();
@@ -264,6 +272,7 @@ impl Error {
     }
 
     /// The program's own messages, each said on a line after this error's.
+    #[cfg(feature = "std")]
     pub(crate) fn said(mut self, messages: Vec<String>) -> Self {
         if !messages.is_empty() {
             self.detail_mut().said = messages;
@@ -380,6 +389,7 @@ impl Error {
     /// line was given `name` in front of.
     #[cold]
     #[inline(never)]
+    #[cfg(feature = "std")]
     pub(crate) fn applet(mut self, name: &str) -> Self {
         self.offset = self.offset.saturating_sub(name.len() + 1);
         if let Some(request) = self.detail.as_deref_mut().and_then(|d| d.request.as_mut()) {
@@ -782,7 +792,7 @@ impl Error {
         path.extend(names.unwrap_or_default());
         // The line from the program's own name, which runs the subcommand too.
         let full_path: Vec<&str> = match request.root {
-            Some(root) if request.applet => std::iter::once(root.name)
+            Some(root) if request.applet => core::iter::once(root.name)
                 .chain(request.path.iter().copied())
                 .collect(),
             _ => Vec::new(),
@@ -804,10 +814,10 @@ impl Error {
     }
 }
 
-impl std::error::Error for Error {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl core::error::Error for Error {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         let cause = self.detail.as_deref()?.cause.as_ref()?;
-        Some(&**cause as &(dyn std::error::Error + 'static))
+        Some(&**cause as &(dyn core::error::Error + 'static))
     }
 }
 
@@ -865,7 +875,7 @@ impl ModalError for Error {
 /// and commit, so their errors can name the flag.
 impl<'i, E> FromExternalError<Argv<'i>, E> for Error
 where
-    E: std::error::Error + Send + Sync + 'static,
+    E: core::error::Error + Send + Sync + 'static,
 {
     fn from_external_error(input: &Argv<'i>, e: E) -> Self {
         let mut error = Self::from_input(input);

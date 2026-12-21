@@ -57,8 +57,13 @@
 //! }
 //! ```
 
-use std::ffi::OsString;
-use std::fmt::Write as _;
+use alloc::borrow::ToOwned;
+use alloc::boxed::Box;
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
+
+use core::fmt::Write as _;
 
 use winnow::stream::BStr;
 
@@ -150,7 +155,7 @@ impl crate::FromArg for Shell {
     const CHOICES: &'static [&'static str] = &["bash", "zsh", "fish", "elvish", "powershell"];
 
     fn from_arg(value: &BStr) -> Result<Self, crate::error::BoxError> {
-        let name = std::str::from_utf8(value).ok();
+        let name = core::str::from_utf8(value).ok();
         match name.and_then(Shell::from_name) {
             Some(shell) => Ok(shell),
             None => Err(Box::new(crate::ChoiceError {
@@ -160,8 +165,8 @@ impl crate::FromArg for Shell {
     }
 }
 
-impl std::fmt::Display for Shell {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Display for Shell {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         f.write_str(self.as_str())
     }
 }
@@ -634,21 +639,24 @@ fn push(out: &mut Completions, value: &str, help: &'static str, typed: &str) {
 /// words at `=` and `:` too). A shell that hands over words already unquoted
 /// (elvish) ends with `--words WORD…`, the program's name first, instead of
 /// `--line`. The answer is one candidate a line, as [`render`] writes it.
-pub fn answer(root: &'static Command, args: &[OsString]) -> Option<String> {
-    let (first, rest) = args.split_first()?;
-    if first.to_str()? != REQUEST {
-        return None;
-    }
+/// What a completion callback's options say, read after the request word.
+struct Request {
+    shell: Shell,
+    line: String,
+    replaced: Option<String>,
+    given: Option<Vec<String>>,
+}
+
+fn request(mut options: impl Iterator<Item = String>) -> Option<Request> {
     let (mut shell, mut line, mut replaced) = (None, String::new(), None);
-    let mut given: Option<Vec<String>> = None;
-    let mut rest = rest.iter().map(|a| a.to_string_lossy().into_owned());
-    while let Some(option) = rest.next() {
+    let mut given = None;
+    while let Some(option) = options.next() {
         if option == "--words" {
             // Every later argument is a word, the program's name first.
-            given = Some(rest.by_ref().collect());
+            given = Some(options.by_ref().collect());
             break;
         }
-        let value = rest.next().unwrap_or_default();
+        let value = options.next().unwrap_or_default();
         match option.as_str() {
             "--shell" => shell = Shell::from_name(&value),
             "--line" => line = value,
@@ -656,11 +664,26 @@ pub fn answer(root: &'static Command, args: &[OsString]) -> Option<String> {
             _ => {}
         }
     }
-    let shell = shell?;
-    let mut words = given.unwrap_or_else(|| split_line(&line));
+    Some(Request {
+        shell: shell?,
+        line,
+        replaced,
+        given,
+    })
+}
+
+/// The answer for parsed words: a `multicall` name resolved by `applet`,
+/// then the candidates rendered.
+fn respond(
+    root: &'static Command,
+    shell: Shell,
+    replaced: Option<String>,
+    mut words: Vec<String>,
+    applet: impl FnOnce(&str) -> Option<&'static str>,
+) -> String {
     // A `multicall` program typed as one of its commands is that command.
-    let applet = words.first().filter(|_| root.multicall);
-    match applet.and_then(|first| crate::applet(root, std::ffi::OsStr::new(first))) {
+    let named = words.first().filter(|_| root.multicall);
+    match named.and_then(|first| applet(first)) {
         Some(name) => words[0] = name.to_owned(),
         None if !words.is_empty() => {
             words.remove(0);
@@ -672,12 +695,67 @@ pub fn answer(root: &'static Command, args: &[OsString]) -> Option<String> {
     }
     let words: Vec<&str> = words.iter().map(String::as_str).collect();
     let completions = complete(root, &words);
-    Some(match (shell, replaced) {
+    match (shell, replaced) {
         (Shell::Bash, Some(replaced)) => {
             render_bash(&completions, words.last().copied().unwrap_or(""), &replaced)
         }
         _ => render(&completions, shell),
-    })
+    }
+}
+
+/// [`answer`] from the words as bytes, the program's name first: the request
+/// word, then the options [`answer`] reads. Without `std` a `multicall` name
+/// is matched as written, with no path or executable suffix to strip.
+pub fn answer_words(root: &'static Command, args: &[&BStr]) -> Option<String> {
+    let (first, options) = args.split_first()?;
+    let first: &[u8] = first;
+    if first != REQUEST.as_bytes() {
+        return None;
+    }
+    let request = request(
+        options
+            .iter()
+            .map(|word| String::from_utf8_lossy(word).into_owned()),
+    )?;
+    let words = request.given.unwrap_or_else(|| split_line(&request.line));
+    Some(respond(
+        root,
+        request.shell,
+        request.replaced,
+        words,
+        |first| {
+            root.subcommands
+                .iter()
+                .flat_map(|sub| sub.names)
+                .find(|name| **name == first)
+                .copied()
+        },
+    ))
+}
+
+/// The callback's answer as [`render`] writes it.
+///
+/// The callback is `__complete_word__ --shell SHELL --line LINE`, `LINE`
+/// being the command line up to the cursor, program name first; bash adds
+/// `--bash-word WORD`, the part of the current word it will replace (it breaks
+/// words at `=` and `:` too). A shell that hands over words already unquoted
+/// (elvish) ends with `--words WORD…`, the program's name first, instead of
+/// `--line`. The answer is one candidate a line, as [`render`] writes it.
+#[cfg(feature = "std")]
+pub fn answer(root: &'static Command, args: &[std::ffi::OsString]) -> Option<String> {
+    let (first, rest) = args.split_first()?;
+    if first.to_str()? != REQUEST {
+        return None;
+    }
+    let request = request(rest.iter().map(|a| a.to_string_lossy().into_owned()))?;
+    let words = request.given.unwrap_or_else(|| split_line(&request.line));
+    Some(respond(
+        root,
+        request.shell,
+        request.replaced,
+        words,
+        |first| crate::applet(root, std::ffi::OsStr::new(first)),
+    ))
 }
 
 /// The answer as `shell`'s script reads it: one candidate a line, a
@@ -1028,6 +1106,18 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_callback_reads_its_request_from_words() {
+        let request = |args: &[&'static str]| {
+            let words: Vec<&BStr> = args.iter().map(BStr::new).collect();
+            answer_words(&Command::EMPTY, &words)
+        };
+        assert_eq!(request(&["--shell", "bash"]), None);
+        assert_eq!(request(&["__complete_word__", "--line", "prog "]), None);
+        assert!(request(&["__complete_word__", "--shell", "bash", "--line", "prog "]).is_some());
+    }
+
+    #[cfg(feature = "std")]
+    #[test]
     fn lines_split_as_a_shell_splits_them() {
         assert_eq!(
             split_line("prog -o 'a b' c\\ d"),
@@ -1038,6 +1128,7 @@ mod tests {
         assert_eq!(split_line("prog \"q\\\"x"), ["prog", "q\"x"]);
     }
 
+    #[cfg(feature = "std")]
     #[test]
     fn bash_gets_the_part_after_its_word_break() {
         let c = Completions {

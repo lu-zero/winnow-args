@@ -70,6 +70,10 @@ use winnow::combinator::{alt, repeat, trace};
 use winnow::error::{ModalError as _, ParserError as _};
 use winnow::prelude::*;
 
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
+
 use crate::error::Error;
 use crate::stream::Argv;
 use crate::token::{self, Arg, ValueOptions};

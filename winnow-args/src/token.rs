@@ -16,6 +16,11 @@
 //! | `-`          | `Word` `-`                                   |
 //! | `--`         | `Separator`; every later word is a `Word`    |
 
+use alloc::borrow::ToOwned;
+use alloc::format;
+use alloc::string::{String, ToString};
+use alloc::vec::Vec;
+
 use winnow::error::{ModalError as _, ParserError};
 use winnow::prelude::*;
 use winnow::stream::BStr;
@@ -688,7 +693,10 @@ pub(crate) fn decode_letter(bytes: &[u8]) -> (char, usize) {
         0xF0..=0xF4 => 4,
         _ => 1,
     };
-    match bytes.get(..width).and_then(|b| std::str::from_utf8(b).ok()) {
+    match bytes
+        .get(..width)
+        .and_then(|b| core::str::from_utf8(b).ok())
+    {
         Some(s) => (
             s.chars().next().unwrap_or(char::REPLACEMENT_CHARACTER),
             width,

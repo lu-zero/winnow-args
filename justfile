@@ -45,15 +45,22 @@ check:
     for profile in dev release release-lto; do
       run cargo build --workspace --all-targets --profile "$profile"
     done
-    for features in "--no-default-features" "--no-default-features --features derive" \
-      "--no-default-features --features help-text" "--all-features"; do
+    for features in "--no-default-features --features std" "--no-default-features --features std,derive" \
+      "--no-default-features --features std,help-text" "--all-features"; do
       # shellcheck disable=SC2086 # several flags on purpose
       run cargo clippy -p winnow-args --all-targets $features -- -D warnings
       # shellcheck disable=SC2086
       run cargo test -p winnow-args $features
     done
+    # Without `std` the crate is `no_std` on `alloc`: checked for a target
+    # that has no std to link.
+    if rustup target list --installed | grep -qx riscv32im-unknown-none-elf; then
+      run cargo check -p winnow-args --no-default-features --target riscv32im-unknown-none-elf
+      run cargo check -p winnow-args --no-default-features --features derive --target riscv32im-unknown-none-elf
+      run cargo check -p no-std-probe --target riscv32im-unknown-none-elf
+    fi
     run cargo clippy --workspace --all-targets --all-features -- -D warnings
-    run cargo clippy -p bench --all-targets --no-default-features -- -D warnings
+    run cargo clippy -p bench --all-targets --no-default-features --features std -- -D warnings
     RUSTDOCFLAGS='-D warnings' run cargo doc -p winnow-args -p winnow-args-derive -p winnow-args-spec -p winnow-args-markdown -p winnow-args-man --no-deps --all-features
     # A link to an item behind a feature only breaks with the feature off.
     RUSTDOCFLAGS='-D warnings' run cargo doc -p winnow-args --no-deps --no-default-features

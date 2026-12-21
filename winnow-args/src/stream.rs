@@ -10,12 +10,13 @@
 //! a single number that shrinks as the lexer reads a letter. That keeps
 //! `repeat`'s "parser must consume" check and error offsets meaningful.
 
-use std::ffi::OsStr;
+use alloc::vec::Vec;
 
 use winnow::stream::{BStr, Location, Needed, Offset, SliceLen, Stream, StreamIsPartial};
 
 /// Borrow each argument as a [`BStr`] word.
-pub fn words<S: AsRef<OsStr>>(args: &[S]) -> Vec<&BStr> {
+#[cfg(feature = "std")]
+pub fn words<S: AsRef<std::ffi::OsStr>>(args: &[S]) -> Vec<&BStr> {
     args.iter()
         .map(|arg| BStr::new(arg.as_ref().as_encoded_bytes()))
         .collect()
@@ -58,7 +59,7 @@ pub struct Argv<'i> {
 
 // The checkpoint is the whole `Argv`, copied on every `alt` branch: kept at
 // two 16-byte moves (docs/PERF.md, step 5). Smaller where pointers are 32 bits.
-const _: () = assert!(std::mem::size_of::<Argv<'static>>() <= 32);
+const _: () = assert!(core::mem::size_of::<Argv<'static>>() <= 32);
 
 impl<'i> Argv<'i> {
     /// Parse `words`, which should not include the program name.
@@ -194,8 +195,8 @@ impl<'i> Argv<'i> {
     }
 }
 
-impl std::fmt::Debug for Argv<'_> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Debug for Argv<'_> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         let mut words: Vec<&BStr> = self.words.to_vec();
         if let Some(first) = words.first_mut() {
             *first = BStr::new(&first[self.skip as usize..]);
@@ -210,7 +211,7 @@ impl std::fmt::Debug for Argv<'_> {
 /// Iterator over the remaining words with their offsets.
 #[derive(Clone, Debug)]
 pub struct IterOffsets<'i> {
-    words: std::slice::Iter<'i, &'i BStr>,
+    words: core::slice::Iter<'i, &'i BStr>,
     skip: usize,
     offset: usize,
 }
@@ -311,7 +312,7 @@ impl<'i> Stream for Argv<'i> {
     fn reset(&mut self, checkpoint: &Self::Checkpoint) {
         *self = *checkpoint;
     }
-    fn trace(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    fn trace(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         write!(f, "{self:?}")
     }
 }

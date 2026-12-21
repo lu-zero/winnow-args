@@ -16,7 +16,13 @@
 //! Any other type implements [`FromArg`] itself. In an `Occurrence` variant,
 //! [`Spanned<T>`] is a `T` with where it was found.
 
+use alloc::borrow::ToOwned;
+use alloc::string::String;
+use alloc::vec::Vec;
+
+#[cfg(feature = "std")]
 use std::ffi::OsString;
+#[cfg(feature = "std")]
 use std::path::PathBuf;
 
 use winnow::stream::BStr;
@@ -30,7 +36,7 @@ use crate::error::BoxError;
 /// parses — flags still match — and only a value that is actually converted to
 /// text can be rejected for it.
 ///
-/// For a type that is [`FromStr`](std::str::FromStr), [`Parsed<T>`] needs no
+/// For a type that is [`FromStr`](core::str::FromStr), [`Parsed<T>`] needs no
 /// impl. Otherwise:
 ///
 /// ```
@@ -42,7 +48,7 @@ use crate::error::BoxError;
 ///
 /// impl FromArg for Size {
 ///     fn from_arg(value: &BStr) -> Result<Self, BoxError> {
-///         let (w, h) = std::str::from_utf8(value)?
+///         let (w, h) = core::str::from_utf8(value)?
 ///             .split_once('x')
 ///             .ok_or("expected WIDTHxHEIGHT")?;
 ///         Ok(Size(w.parse()?, h.parse()?))
@@ -165,17 +171,17 @@ pub struct ChoiceError {
     pub choices: &'static [&'static str],
 }
 
-impl std::fmt::Display for ChoiceError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Display for ChoiceError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         write!(f, "expected one of {}", self.choices.join(", "))
     }
 }
 
-impl std::error::Error for ChoiceError {}
+impl core::error::Error for ChoiceError {}
 
 /// The value as `&str`.
-pub fn to_str(value: &BStr) -> Result<&str, std::str::Utf8Error> {
-    std::str::from_utf8(value)
+pub fn to_str(value: &BStr) -> Result<&str, core::str::Utf8Error> {
+    core::str::from_utf8(value)
 }
 
 impl FromArg for String {
@@ -192,6 +198,7 @@ impl FromArg for Vec<u8> {
     }
 }
 
+#[cfg(feature = "std")]
 impl FromArg for OsString {
     const HINT: crate::complete::Hint = crate::complete::Hint::Files;
 
@@ -207,6 +214,7 @@ impl FromArg for OsString {
     }
 }
 
+#[cfg(feature = "std")]
 impl FromArg for PathBuf {
     const HINT: crate::complete::Hint = crate::complete::Hint::Files;
 
@@ -226,29 +234,18 @@ macro_rules! from_str {
 }
 
 from_str!(
-    bool,
-    char,
-    u8,
-    u16,
-    u32,
-    u64,
-    u128,
-    usize,
-    i8,
-    i16,
-    i32,
-    i64,
-    i128,
-    isize,
-    f32,
-    f64,
+    bool, char, u8, u16, u32, u64, u128, usize, i8, i16, i32, i64, i128, isize, f32, f64,
+);
+
+#[cfg(feature = "std")]
+from_str!(
     std::net::IpAddr,
     std::net::Ipv4Addr,
     std::net::Ipv6Addr,
     std::net::SocketAddr,
 );
 
-/// Any [`FromStr`](std::str::FromStr) type as a value: the text is parsed with
+/// Any [`FromStr`](core::str::FromStr) type as a value: the text is parsed with
 /// `str::parse`, and its error becomes the invalid value's cause.
 ///
 /// For a type from another crate, which can implement neither [`FromArg`]
@@ -261,14 +258,14 @@ from_str!(
 /// let Parsed(ip) = Parsed::<std::net::Ipv4Addr>::from_arg("127.0.0.1".into())?;
 /// assert!(ip.is_loopback());
 /// assert!(Parsed::<std::net::Ipv4Addr>::from_arg("localhost".into()).is_err());
-/// # Ok::<(), Box<dyn std::error::Error + Send + Sync>>(())
+/// # Ok::<(), Box<dyn core::error::Error + Send + Sync>>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
 pub struct Parsed<T>(pub T);
 
 impl<T> FromArg for Parsed<T>
 where
-    T: std::str::FromStr,
+    T: core::str::FromStr,
     T::Err: Into<BoxError>,
 {
     fn from_arg(value: &BStr) -> Result<Self, BoxError> {
@@ -335,13 +332,13 @@ pub struct CInt<T>(pub T);
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CIntError(&'static str);
 
-impl std::fmt::Display for CIntError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Display for CIntError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         f.write_str(self.0)
     }
 }
 
-impl std::error::Error for CIntError {}
+impl core::error::Error for CIntError {}
 
 /// The sign, radix and digits of a C integer.
 fn c_digits(text: &str) -> Result<(bool, u32, &str), CIntError> {
@@ -397,13 +394,13 @@ pub struct KeyValue<K, V> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MissingEquals;
 
-impl std::fmt::Display for MissingEquals {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Display for MissingEquals {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         f.write_str("expected `key=value`")
     }
 }
 
-impl std::error::Error for MissingEquals {}
+impl core::error::Error for MissingEquals {}
 
 impl<K: FromArg, V: FromArg> FromArg for KeyValue<K, V> {
     fn from_arg(value: &BStr) -> Result<Self, BoxError> {
