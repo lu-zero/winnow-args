@@ -1,7 +1,7 @@
 <svg xml:space="preserve" xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
 <style>
-.m{font-family:Menlo,"SF Mono",Monaco,monospace;white-space:pre}
-.s{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}
+.m{font-family:"Geist Mono",Menlo,"SF Mono",Monaco,monospace;white-space:pre}
+.s{font-family:Geist,"Helvetica Neue",Helvetica,Arial,sans-serif}
 .h{fill:#5fafaf;font-weight:700}
 .f{fill:#5faf5f;font-weight:700}
 .p{fill:#87afaf}
@@ -21,14 +21,14 @@
 
 <g transform="translate(80,470)">
 <text y="0" class="s" font-size="30" fill="#5fafaf" font-weight="700">What's new</text>
-<text y="58" class="m f" font-size="26">winnow-syn 0.2</text>
-<text y="108" class="m f" font-size="26">22–43 % smaller</text>
-<text y="158" class="m f" font-size="26">"A, B"</text>
+<text y="58" class="m f" font-size="26">no_std + alloc</text>
+<text y="108" class="m f" font-size="26">winnow-syn 0.3</text>
+<text y="158" class="m f" font-size="26">default = "…"</text>
 </g>
 <g class="s" font-size="22" fill="#8a8a8a">
-<text x="500" y="528">the derives, without syn</text>
-<text x="500" y="578">the proc-macro dylib</text>
-<text x="500" y="628">names with commas report whole</text>
+<text x="500" y="528">the runtime without std</text>
+<text x="500" y="578">the derives move up</text>
+<text x="500" y="628">a bare option says what to write</text>
 </g>
 
 <!-- terminal -->
@@ -36,17 +36,16 @@
 <rect width="640" height="660" rx="16" fill="#0f1011" stroke="#2a2c2f" stroke-width="2"/>
 <circle cx="32" cy="32" r="8" fill="#d75f5f"/><circle cx="60" cy="32" r="8" fill="#d7af5f"/><circle cx="88" cy="32" r="8" fill="#5faf5f"/>
 <g transform="translate(32,100)">
-<text class="m t" style="font-size:23px">check = |name, _| match name {</text>
-<text y="38" class="m t" style="font-size:23px">  <tspan class="d">"MOQ_OLD_PORT"</tspan> =&gt;</text>
-<text y="76" class="m t" style="font-size:23px">    Verdict::<tspan class="p">warn</tspan>(<tspan class="d">"use MOQ_PORT"</tspan>),</text>
-<text y="114" class="m t" style="font-size:23px">  <tspan class="d">"MOQ_DEBUG"</tspan> =&gt; Verdict::<tspan class="p">Ignore</tspan>,</text>
-<text y="152" class="m t" style="font-size:23px">  _ =&gt; Verdict::<tspan class="p">Error</tspan>(None),</text>
-<text y="190" class="m t" style="font-size:23px">}</text>
-<text y="268" class="m t" font-size="21"><tspan class="g">$</tspan> MOQ_PROT=1 moq</text>
-<text y="306" class="m" font-size="21"><tspan class="r">error:</tspan><tspan class="t"> unknown environment</tspan></text>
-<text y="344" class="m t" font-size="21">  variable under `MOQ_`: <tspan class="r">`MOQ_PROT`</tspan></text>
-<text y="422" class="m t" font-size="21"><tspan class="g">$</tspan> MOQ_OLD_PORT=80 moq</text>
-<text y="460" class="m" font-size="21"><tspan class="r">warning:</tspan><tspan class="t"> use MOQ_PORT</tspan></text>
+<text class="m t" style="font-size:23px"><tspan class="g">$</tspan> cargo check</text>
+<text y="38" class="m t" style="font-size:23px"><tspan class="r">error:</tspan> <tspan class="d">`default`</tspan> takes a value:</text>
+<text y="76" class="m t" style="font-size:23px">       write <tspan class="d">`default = "…"`</tspan></text>
+<text y="114" class="m t" style="font-size:23px"> <tspan class="g">--&gt;</tspan> src/cli.rs:6:17</text>
+<text y="152" class="m t" style="font-size:23px">  <tspan class="g">|</tspan></text>
+<text y="190" class="m t" style="font-size:23px">6 <tspan class="g">|</tspan>    #[arg(long, default)]</text>
+<text y="228" class="m t" style="font-size:23px">  <tspan class="g">|</tspan>                <tspan class="r">^^^^^^^</tspan></text>
+<text y="304" class="m t" font-size="21"><tspan class="g">$</tspan> cargo build --no-default-features \</text>
+<text y="342" class="m t" font-size="21">    --target riscv32im-unknown-none-elf</text>
+<text y="380" class="m" font-size="21">    <tspan class="f">Finished</tspan><tspan class="t"> `dev` profile [unoptimized]</tspan></text>
 </g>
 </g>
 
