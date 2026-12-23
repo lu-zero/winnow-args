@@ -16,9 +16,9 @@ jobs:
     strategy:
       matrix:
         features:
-          - "--no-default-features"
-          - "--no-default-features --features derive"
-          - "--no-default-features --features help-text"
+          - "--no-default-features --features std"
+          - "--no-default-features --features std,derive"
+          - "--no-default-features --features std,help-text"
           - "--all-features"
     steps:
       - uses: actions/checkout@v4
@@ -48,6 +48,19 @@ jobs:
           toolchain: stable
           targets: wasm32-wasip2
       - run: cargo check -p winnow-args --target wasm32-wasip2 --all-features
+
+  no-std:
+    name: no_std target
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: stable
+          targets: riscv32im-unknown-none-elf
+      - run: cargo check -p winnow-args --no-default-features --target riscv32im-unknown-none-elf
+      - run: cargo check -p winnow-args --no-default-features --features derive --target riscv32im-unknown-none-elf
+      - run: cargo check -p no-std-probe --target riscv32im-unknown-none-elf
 
   workspace:
     name: Workspace
